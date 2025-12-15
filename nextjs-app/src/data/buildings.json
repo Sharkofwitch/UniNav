@@ -1,0 +1,146 @@
+[
+  {
+    "id": "building-a",
+    "name": "Mathematics & Computer Science Building",
+    "coords": [51.708056, 8.772222],
+    "floors": [
+      {
+        "id": "floor-0",
+        "name": "Ground Floor",
+        "rooms": [
+          { "id": "room-a001", "name": "Lecture Hall A001", "type": "lecture" },
+          { "id": "room-a002", "name": "Prof. Dr. Müller Office", "type": "office" },
+          { "id": "room-a003", "name": "Student Lounge", "type": "cafeteria" },
+          { "id": "room-a004", "name": "IT Support Center", "type": "office" }
+        ]
+      },
+      {
+        "id": "floor-1",
+        "name": "First Floor",
+        "rooms": [
+          { "id": "room-a101", "name": "Computer Lab A101", "type": "lab" },
+          { "id": "room-a102", "name": "Algorithms Classroom A102", "type": "classroom" },
+          { "id": "room-a103", "name": "Data Structures Lab A103", "type": "lab" },
+          { "id": "room-a104", "name": "Prof. Dr. Schmidt Office", "type": "office" },
+          { "id": "room-a105", "name": "Programming Lab A105", "type": "lab" }
+        ]
+      },
+      {
+        "id": "floor-2",
+        "name": "Second Floor",
+        "rooms": [
+          { "id": "room-a201", "name": "Database Systems Lab A201", "type": "lab" },
+          { "id": "room-a202", "name": "Software Engineering A202", "type": "classroom" },
+          { "id": "room-a203", "name": "AI Research Lab A203", "type": "lab" },
+          { "id": "room-a204", "name": "Prof. Dr. Wagner Office", "type": "office" },
+          { "id": "room-a205", "name": "Seminar Room A205", "type": "conference" }
+        ]
+      }
+    ],
+    "panorama": "https://pannellum.org/images/alma.jpg"
+  },
+  {
+    "id": "building-b",
+    "name": "Physics & Chemistry Building",
+    "coords": [51.707, 8.773],
+    "floors": [
+      {
+        "id": "floor-0",
+        "name": "Ground Floor",
+        "rooms": [
+          { "id": "room-b001", "name": "Cafeteria B001", "type": "cafeteria" },
+          { "id": "room-b002", "name": "Main Entrance Hall", "type": "auditorium" },
+          { "id": "room-b003", "name": "Security Office", "type": "office" }
+        ]
+      },
+      {
+        "id": "floor-1",
+        "name": "First Floor",
+        "rooms": [
+          { "id": "room-b101", "name": "Organic Chemistry Lab B101", "type": "lab" },
+          { "id": "room-b102", "name": "Physics Lecture Hall B102", "type": "lecture" },
+          { "id": "room-b103", "name": "Analytical Chemistry Lab B103", "type": "lab" },
+          { "id": "room-b104", "name": "Prof. Dr. Becker Office", "type": "office" },
+          { "id": "room-b105", "name": "Research Lab B105", "type": "lab" }
+        ]
+      },
+      {
+        "id": "floor-2",
+        "name": "Second Floor",
+        "rooms": [
+          { "id": "room-b201", "name": "Quantum Physics Lab B201", "type": "lab" },
+          { "id": "room-b202", "name": "Inorganic Chemistry B202", "type": "classroom" },
+          { "id": "room-b203", "name": "Nuclear Physics Lab B203", "type": "lab" },
+          { "id": "room-b204", "name": "Prof. Dr. Fischer Office", "type": "office" },
+          { "id": "room-b205", "name": "Conference Room B205", "type": "conference" }
+        ]
+      }
+    ],
+    "panorama": "https://pannellum.org/images/bma.jpg"
+  },
+  {
+    "id": "building-c",
+    "name": "Library & Administration Building",
+    "coords": [51.7085, 8.7715],
+    "floors": [
+      {
+        "id": "floor-0",
+        "name": "Ground Floor",
+        "rooms": [
+          { "id": "room-c001", "name": "Main Library Entrance", "type": "library" },
+          { "id": "room-c002", "name": "Student Services", "type": "office" },
+          { "id": "room-c003", "name": "Book Return Desk", "type": "office" }
+        ]
+      },
+      {
+        "id": "floor-1",
+        "name": "First Floor",
+        "rooms": [
+          { "id": "room-c101", "name": "Reading Room C101", "type": "library" },
+          { "id": "room-c102", "name": "Computer Science Section", "type": "library" },
+          { "id": "room-c103", "name": "Study Area C103", "type": "library" },
+          { "id": "room-c104", "name": "Administration Office", "type": "office" }
+        ]
+      },
+      {
+        "id": "floor-2",
+        "name": "Second Floor",
+        "rooms": [
+          { "id": "room-c201", "name": "Archives C201", "type": "library" },
+          { "id": "room-c202", "name": "Group Study Room C202", "type": "conference" },
+          { "id": "room-c203", "name": "Rare Books Collection", "type": "library" },
+          { "id": "room-c204", "name": "Librarian Office", "type": "office" }
+        ]
+      }
+    ],
+    "panorama": "https://pannellum.org/images/alma.jpg"
+  },
+  {
+    "id": "building-d",
+    "name": "Sports & Recreation Center",
+    "coords": [51.7065, 8.774],
+    "floors": [
+      {
+        "id": "floor-0",
+        "name": "Ground Floor",
+        "rooms": [
+          { "id": "room-d001", "name": "Main Gym D001", "type": "auditorium" },
+          { "id": "room-d002", "name": "Equipment Room", "type": "office" },
+          { "id": "room-d003", "name": "Locker Room A", "type": "office" },
+          { "id": "room-d004", "name": "Locker Room B", "type": "office" }
+        ]
+      },
+      {
+        "id": "floor-1",
+        "name": "First Floor",
+        "rooms": [
+          { "id": "room-d101", "name": "Basketball Court D101", "type": "auditorium" },
+          { "id": "room-d102", "name": "Fitness Center D102", "type": "auditorium" },
+          { "id": "room-d103", "name": "Yoga Studio D103", "type": "classroom" },
+          { "id": "room-d104", "name": "Sports Medicine Office", "type": "office" }
+        ]
+      }
+    ],
+    "panorama": "https://pannellum.org/images/bma.jpg"
+  }
+]
