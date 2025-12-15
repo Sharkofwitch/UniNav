@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UniNav - University of Paderborn Campus Navigation (Next.js)
+
+A modern, complex web-based navigation app replicating Apple Maps and Street View for the University of Paderborn campus, built with Next.js, React, and TypeScript.
+
+## Features
+- **Interactive Map**: Built with React Leaflet, centered on Paderborn University with clickable building markers.
+- **Room Search**: Global search bar to find any room across all buildings and floors.
+- **Building Selection**: Click on a building marker to open a detailed menu with floor selection and room options.
+- **360° Panoramas**: Immersive views using Pannellum, switchable via building menus.
+- **Admin Panel**: Complete campus management interface for adding, editing, and deleting buildings, floors, and rooms.
+- **Data Management**: Export/import building data, view statistics, and manage room types.
+- **Modern UI**: Tailwind CSS for responsive, gradient-based design with animations and modals.
+- **Complex Structures**: Hierarchical data for buildings, floors, and rooms with dynamic interactions.
 
 ## Getting Started
+1. Navigate to the `nextjs-app` directory.
+2. Install dependencies: `npm install`
+3. Run the development server: `npm run dev`
+4. Open `http://localhost:3000` in your browser.
 
-First, run the development server:
+## Usage
+- **Search**: Use the search bar to find rooms by name or ID.
+- **Map Interaction**: Click on building markers to open the building menu.
+- **Building Menu**: Select floors to view rooms, or click "View Panorama" to switch the panorama.
+- **Panorama**: Explore 360° views with interactive hotspots.
+- **Admin Mode**: Click "Admin Mode" in the header to access the management interface.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Admin Features
+- **Statistics Dashboard**: View total buildings, floors, rooms, and room type distribution.
+- **Building Management**: Add, edit, and delete buildings with GPS coordinates.
+- **Floor Management**: Create and remove floors within buildings.
+- **Room Management**: Add, edit, and delete rooms with different types (lecture halls, labs, offices, etc.).
+- **Data Export/Import**: Download campus data as JSON or upload existing configurations.
+- **Real-time Updates**: All changes are immediately reflected in the main application.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Data Structure
+- Buildings, floors, and rooms are stored in `src/data/buildings.json`.
+- Add more data or integrate with a backend for real-time updates.
+- Supports 8 room types: lecture halls, classrooms, labs, offices, cafeterias, libraries, auditoriums, and conference rooms.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Technologies
+- Next.js (React framework)
+- TypeScript
+- Tailwind CSS
+- React Leaflet (maps)
+- Pannellum React (panoramas)
+- Lucide React (icons)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Customization
+- Update `src/data/buildings.json` with real campus data.
+- Replace placeholder panoramas with actual 360° images.
+- Extend components for additional features like indoor maps or routing.
+- Modify room types and icons in the AdminPanel component.
