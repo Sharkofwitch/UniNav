@@ -49,6 +49,50 @@ for (const name of ["admin", "editor", "viewer"]) {
     expect((await post({ action: "read", campus })).status()).toBe(401);
   });
 }
+test("parallel drafts conflict and rollback preserves OSM provenance", async ({
+  request,
+  page,
+}) => {
+  const campus = "upb";
+  const clients = [request, page.request];
+  const snapshots = await Promise.all(
+    clients.map(async (client) => {
+      const login = await client.post(api, {
+        headers,
+        data: { action: "login", name: "admin", password: password("admin") },
+      });
+      expect(login.status()).toBe(200);
+      return (
+        await client.post(api, { headers, data: { action: "read", campus } })
+      ).json();
+    }),
+  );
+  const { published, history, version } = snapshots[0];
+  const writes = await Promise.all(
+    clients.map((client, i) => {
+      const data = snapshots[i].data;
+      data.places[0].name = `QA ${i}`;
+      return client.post(api, {
+        headers,
+        data: { action: "draft", campus, version, data },
+      });
+    }),
+  );
+  expect(writes.map((r) => r.status()).sort()).toEqual([200, 409]);
+  const saved = await writes.find((r) => r.ok())!.json();
+  expect(saved.data.places[0].provenance).toBe("manual");
+  const restored = await request.post(api, {
+    headers,
+    data: {
+      action: "rollback",
+      campus,
+      version: saved.version,
+      revision: history[0].id,
+    },
+  });
+  expect(restored.status()).toBe(200);
+  expect((await restored.json()).published).toEqual(published);
+});
 for (const width of [390, 820, 1440])
   for (const colorScheme of ["light", "dark"] as const)
     test(`S7 ${width} ${colorScheme} plan → room → graph → draft → publish → rollback`, async ({
@@ -74,13 +118,11 @@ for (const width of [390, 820, 1440])
         .png()
         .toBuffer();
       await page.getByText("Passpunkte", { exact: true }).click();
-      await page
-        .locator("input[type=file]")
-        .setInputFiles({
-          name: "demo.png",
-          mimeType: "image/png",
-          buffer: plan,
-        });
+      await page.locator("input[type=file]").setInputFiles({
+        name: "demo.png",
+        mimeType: "image/png",
+        buffer: plan,
+      });
       await expect(page.locator("image")).toHaveCount(1);
       const svg = page.locator(".drawing");
       async function click(x: number, y: number) {

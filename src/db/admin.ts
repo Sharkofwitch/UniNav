@@ -112,29 +112,32 @@ export function execute(user: Account, input: unknown) {
     for (const l of data.levels)
       if (l.plan && !media.get(l.plan.media, campus, "plan"))
         return { error: "Grundriss fehlt", status: 422 };
-    const now = new Date().toISOString();
-    for (const field of [
-      "places",
-      "levels",
-      "edges",
-      "nodes",
-      "panoramas",
-    ] as const) {
-      const previous = new Map(
-        (before.data[field] ?? []).map((x) => [x.id, x]),
-      );
-      for (const item of data[field] ?? []) {
-        const old = previous.get(item.id);
-        if (!isDeepStrictEqual(old, item)) {
-          item.updatedAt = now;
-          if (campus === "upb" && item.provenance === "osm")
-            item.provenance = "manual";
-          if (user.role === "editor" || (old?.verified && item.verified))
-            item.verified = false;
+    // Historical records already carry the provenance of the published revision.
+    if (action !== "rollback") {
+      const now = new Date().toISOString();
+      for (const field of [
+        "places",
+        "levels",
+        "edges",
+        "nodes",
+        "panoramas",
+      ] as const) {
+        const previous = new Map(
+          (before.data[field] ?? []).map((x) => [x.id, x]),
+        );
+        for (const item of data[field] ?? []) {
+          const old = previous.get(item.id);
+          if (!isDeepStrictEqual(old, item)) {
+            item.updatedAt = now;
+            if (campus === "upb" && item.provenance === "osm")
+              item.provenance = "manual";
+            if (user.role === "editor" || (old?.verified && item.verified))
+              item.verified = false;
+          }
         }
       }
+      data.updatedAt = now;
     }
-    data.updatedAt = now;
     try {
       sql.transaction(() => {
         write(data, version, user.login, action !== "draft");
