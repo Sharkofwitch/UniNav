@@ -5,7 +5,8 @@ import {find,type Index} from "@/lib/search"
 import {read,store} from "@/lib/preferences"
 import {Building2,Bus,DoorOpen,MapPin,MapPinned,Search,X,Sun,Moon,Monitor,Languages,Share2} from "lucide-react"
 import {Sheet} from "@/components/Sheet"
-import type {Campus,Place} from "@/lib/model"
+import type {Campus,Place,Point} from "@/lib/model"
+import {Directions} from "@/components/Directions"
 const CampusMap=dynamic(()=>import("@/components/CampusMap"),{ssr:false})
 type Snapshot={data:Campus;revision:number;index:Index}
 export default function Home(){
@@ -44,19 +45,26 @@ function Explorer({data,revision,index}:Snapshot){
  const [night,system]=useState(()=>matchMedia("(prefers-color-scheme: dark)").matches)
  const [message,report]=useState("")
  const [query,search]=useState("")
+ const [routing,plan]=useState(location.pathname==="/route")
+ const [picking,pick]=useState(false)
+ const [point,setPoint]=useState<Point>()
+ const [lines,draw]=useState<Point[][]>()
+ const stop=useCallback(()=>{plan(false);pick(false);setPoint(undefined);report("")},[])
  const [place,choose]=useState(()=>{
  const [,kind,key]=location.pathname.split("/")
+ if(kind==="route")return places.get(new URLSearchParams(location.search).get("to")??"")
  return data.places.find(p=>kind==="r"?p.kind==="room"&&encodeURIComponent(p.code)===key:p.id===key)
  })
  const [floor,level]=useState(place?.level)
  const selectedBuilding=place?.kind==="building"?place.id:place?.building
  const levels=data.levels.filter(l=>l.building===selectedBuilding)
  const select=useCallback((p:Place)=>{
+ stop()
  const ids=[p.id,...read(data.id+"-recent").filter(id=>id!==p.id)].slice(0,5)
  remember(ids);store(data.id+"-recent",ids);move(0)
  choose(p);level(p.level??data.levels.find(l=>l.building===p.id)?.id);search("");report("")
  document.querySelector(".scroll")?.scrollTo(0,0)
- },[data])
+ },[data,stop])
  useEffect(()=>{
  const media=matchMedia("(prefers-color-scheme: dark)")
  const update=()=>system(media.matches)
@@ -75,8 +83,8 @@ function Explorer({data,revision,index}:Snapshot){
  })}</div>
  const clear=()=>{choose(undefined);level(undefined);search("");report("")}
  return <main className="stage" data-theme={theme}>
- <CampusMap key={`${dark}-${en}`} {...{data,place,floor,dark,en,select,report}}/>
- {!!levels.length&&<div className="levels glass">{levels.toReversed().map(l=><button key={l.id} aria-pressed={floor===l.id} onClick={()=>{choose(data.places.find(p=>p.id===l.building));level(l.id)}}>{l.ordinal||t("EG","G")}</button>)}</div>}
+ <CampusMap key={`${dark}-${en}`} {...{data,place,floor,dark,en,select,report,lines}} pick={picking?p=>{setPoint(p);pick(false);report("")}:undefined}/>
+ {!routing&&!!levels.length&&<div className="levels glass">{levels.toReversed().map(l=><button key={l.id} aria-pressed={floor===l.id} onClick={()=>{choose(data.places.find(p=>p.id===l.building));level(l.id)}}>{l.ordinal||t("EG","G")}</button>)}</div>}
  <Sheet label={t("Ansicht vergrößern oder verkleinern","Resize panel")}>
  <div className="row"><h1 className="brand"><MapPinned className="logo" size={27}/>UniNav</h1><div className="row">
  <button className="icon" aria-label={t("Darstellung","Appearance")+": "+theme} onClick={()=>mode(theme==="auto"?"light":theme==="light"?"dark":"auto")}>{theme==="auto"?<Monitor/>:dark?<Moon/>:<Sun/>}</button>
@@ -92,12 +100,13 @@ function Explorer({data,revision,index}:Snapshot){
  }
  }} placeholder={t("Gebäude, Raum oder Ort","Building, room or place")}/></label>
  {message&&<p role="status">{message}</p>}
- {query?results.length?list(results):<p role="status">{t("Keine Treffer. Prüfe den Code oder suche ein Gebäude.","No match. Check the code or search for a building.")}</p>:place?<section className="block">
+ {query?results.length?list(results):<p role="status">{t("Keine Treffer. Prüfe den Code oder suche ein Gebäude.","No match. Check the code or search for a building.")}</p>:place&&routing?<Directions data={data} en={en} destination={place} close={stop} {...{draw,point,floor,level}} pick={()=>{pick(true);report(t("Tippe auf einen Außenweg.","Tap an outdoor path."))}}/>:place?<section className="block">
  <div className="row"><h2>{title(place)}</h2><button className="icon" aria-label={t("Schließen","Close")} onClick={clear}><X/></button></div>
  <p>{type(place)} {place.building&&`· ${t("Gebäude","Building")} ${place.building}`}</p>
  <small>{demo?"Demo":`${place.provenance.toUpperCase()} · ${place.verified?t("Geprüft","Verified"):t("Ungeprüft","Unverified")}`}</small>
  {place.capacity&&<p>{place.capacity} {t("Plätze","seats")} · {place.equipment?.join(", ")}</p>}
  {place.hours&&<p>{place.hours}</p>}
+ {place.node?<button className="primary" onClick={()=>plan(true)}>Route</button>:<p>{t("Keine Route: Ein verbundener Eingang fehlt.","No route: no connected entrance.")}</p>}
  <button aria-pressed={saved.includes(place.id)} onClick={()=>{
  const next=saved.includes(place.id)?saved.filter(x=>x!==place.id):[place.id,...saved]
  save(next)

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { sql, write,saveIndex } from "../src/db/store";
+import { sql, write,saveIndex,draft } from "../src/db/store";
 import { validate } from "../src/lib/model";
 import { demo } from "./demo";
 import { hash, argon2id } from "argon2";
@@ -19,6 +19,7 @@ async function setup() {
         .prepare("INSERT OR IGNORE INTO drafts VALUES (?,0,?)")
         .run(data.id, JSON.stringify(data));
       if (r.changes) write(data, 0, "setup", true);
+      else if(data.id==="simulation"&&draft(data.id).version===1&&draft(data.id).data.edges.some(e=>e.from==="O2stairs"&&e.to==="O2.267d"))write(data,1,"seed:hall",true)
       console.log(
         data.id,
         data.places.length,

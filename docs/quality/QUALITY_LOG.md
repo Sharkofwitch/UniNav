@@ -25,3 +25,6 @@ Funde P0:1 P1:0 P2:1 P3:0. Worker im Dev-Bundle lud nicht; lokale Originaldateie
 
 ## 2026-12-14 Phase 4/5 – Iteration 3
 Geprüft: `tests/e2e/campus.spec.ts` 6/6 inkl. verweigertem Standort, [Bilder](map/) angesehen; `npm test` 75/75, `tests/e2e/search.spec.ts` 1/1. Chromium, 20.011 Indexeinträge, Input bis DOM für O2.267/o2 267/O 2.267/O2.268: 12,4/10/8,9/35,7 ms. P0:0 P1:0 P2:1 P3:1. Kombinierte Typnamen verhinderten Tippfehlertoleranz → einzeln indizieren. Versionsnummer durch Datum ergänzt. Performance 8: synthetische Stichprobe, kein Referenzgerät. Offen: Treffergruppierung, Hervorhebung und Touch-Zielgrößen von Kartenlabels. Entscheidung: funktionale Erprobung Routing, kein Release.
+
+## 2026-12-14 Phase 6 – Iterationen 1/2
+Geprüft: Tests 81/81 inkl. Symmetrie und Dreiecksungleichung aller Demo-Ortstripel, OSM A → O, unbekannte/89-cm-Breite, Einbahnrichtung, S2/S3 in sechs [Browseransichten](routes/). Funde P0:0 P1:1 P2:1 P3:0. Zieltür hing ausschließlich an Treppenknoten: Test reproduzierte null, korrigiert durch Flurverbindung statt Lockerung der Sperre. Nur unveränderte Erst-Seeds werden aktualisiert. Profilwort brach um, Breite angepasst. Routing 8: Outdoor-Startpunkt kann auf gegenüberliegendem Weg liegen, Anweisungen nicht vor Ort erprobt, GPS-Follow nicht gerätegeprüft. Keine Freigabe für Orientierung ohne Gegenprüfung.

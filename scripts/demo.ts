@@ -114,7 +114,7 @@ export function demo() {
         const code = l + (side === 1 ? ".267" : ".101"),
           dx = x + side * 16;
         const door = add(code + "d", "door", dx, 5, l);
-        join(l + (side === 1 ? "stairs" : "lift"), door, "hall");
+        join(hall, door, "hall");
         c.places.push({
           ...meta,
           id: code,
