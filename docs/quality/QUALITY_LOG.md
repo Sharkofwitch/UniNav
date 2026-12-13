@@ -28,3 +28,9 @@ Geprüft: `tests/e2e/campus.spec.ts` 6/6 inkl. verweigertem Standort, [Bilder](m
 
 ## 2026-12-14 Phase 6 – Iterationen 1/2
 Geprüft: Tests 81/81 inkl. Symmetrie und Dreiecksungleichung aller Demo-Ortstripel, OSM A → O, unbekannte/89-cm-Breite, Einbahnrichtung, S2/S3 in sechs [Browseransichten](routes/). Funde P0:0 P1:1 P2:1 P3:0. Zieltür hing ausschließlich an Treppenknoten: Test reproduzierte null, korrigiert durch Flurverbindung statt Lockerung der Sperre. Nur unveränderte Erst-Seeds werden aktualisiert. Profilwort brach um, Breite angepasst. Routing 8: Outdoor-Startpunkt kann auf gegenüberliegendem Weg liegen, Anweisungen nicht vor Ort erprobt, GPS-Follow nicht gerätegeprüft. Keine Freigabe für Orientierung ohne Gegenprüfung.
+
+## 2026-12-14 Phase 7 – Iteration 1
+Geprüft: Lizenz und Seitenverhältnis des CC0-Fotos (8192 × 4096 → 4096 × 2048). P0:0 P1:1 P2:0 P3:0. Erster Viewer-Test blieb in Loading, Hotspot fehlte. Ein Bild für zwei simulierte Positionen ist kein fotografischer Nachweis eines Ortswechsels. Entscheidung: nochmal.
+
+## 2026-12-14 Phase 7 – Iteration 2
+Initialisierung erst im nächsten Frame, vorzeitigen Aufbau beim Entwicklungsmount abbrechen. S4 6/6 inkl. echtem Hotspot-Klick, Escape und [Bildern](tour/) geprüft. JS-Heap nach GC bei 5/10/15/20 Öffnungen 16,65/17,44/17,60/17,64 MB. Lint und Typen grün. P0:0 P1:0 P2:1 P3:1. Robustheit 8: keine Aussage zu GPU-Speicher oder iOS-Gyro, Minimap schematisch, teils Screenshots während der Überblendung. Fachlich weiterhin klar als Simulation ausweisen. Entscheidung: weiter.

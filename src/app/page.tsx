@@ -8,17 +8,18 @@ import {Sheet} from "@/components/Sheet"
 import type {Campus,Place,Point} from "@/lib/model"
 import {Directions} from "@/components/Directions"
 const CampusMap=dynamic(()=>import("@/components/CampusMap"),{ssr:false})
+const Tour=dynamic(()=>import("@/components/Tour"),{ssr:false})
 type Snapshot={data:Campus;revision:number;index:Index}
 export default function Home(){
  const [snapshot,load]=useState<Snapshot>(),[error,fail]=useState(false)
  useEffect(()=>{
  const ac=new AbortController()
  const demo=new URLSearchParams(location.search).has("demo")
- fetch("/api/campus"+(demo?"?demo":""),{signal:ac.signal}).then(r=>{
+ const frame=requestAnimationFrame(()=>{fetch("/api/campus"+(demo?"?demo":""),{signal:ac.signal}).then(r=>{
  if(!r.ok)throw Error("Campus")
  return r.json()
- }).then(load).catch(()=>{if(!ac.signal.aborted)fail(true)})
- return ()=>ac.abort()
+ }).then(load).catch(()=>{if(!ac.signal.aborted)fail(true)})})
+ return ()=>{cancelAnimationFrame(frame);ac.abort()}
  },[])
  if(!snapshot)return <main className="block"><h1>UniNav</h1>{error?<><p role="alert">Campusdaten nicht verfügbar · Campus unavailable</p><button onClick={()=>location.reload()}>Erneut versuchen · Retry</button><a href="https://www.uni-paderborn.de/universitaet/anreise-lageplan">Offizieller Lageplan</a></>:<p role="status">Campus …</p>}</main>
  return <Explorer {...snapshot}/>
@@ -49,6 +50,7 @@ function Explorer({data,revision,index}:Snapshot){
  const [picking,pick]=useState(false)
  const [point,setPoint]=useState<Point>()
  const [lines,draw]=useState<Point[][]>()
+ const [tour,show]=useState(false)
  const stop=useCallback(()=>{plan(false);pick(false);setPoint(undefined);report("")},[])
  const [place,choose]=useState(()=>{
  const [,kind,key]=location.pathname.split("/")
@@ -56,6 +58,7 @@ function Explorer({data,revision,index}:Snapshot){
  return data.places.find(p=>kind==="r"?p.kind==="room"&&encodeURIComponent(p.code)===key:p.id===key)
  })
  const [floor,level]=useState(place?.level)
+ const pano=data.panoramas?.find(p=>p.place===place?.id)
  const selectedBuilding=place?.kind==="building"?place.id:place?.building
  const levels=data.levels.filter(l=>l.building===selectedBuilding)
  const select=useCallback((p:Place)=>{
@@ -116,7 +119,7 @@ function Explorer({data,revision,index}:Snapshot){
  const link=`${location.origin}/${place.kind==="room"?"r/"+encodeURIComponent(place.code):(place.kind==="building"?"b/":"p/")+place.id}${demo?"?demo":""}`
  try{await navigator.clipboard.writeText(link);report(t("Link kopiert","Link copied"))}catch{report(link)}
  }}><Share2 size={18}/>{t("Link kopieren","Copy link")}</button>
- <small>{t("Für diesen Ort gibt es noch keinen Rundumblick.","There is no panorama for this place yet.")}</small>
+ {pano?<><button onClick={()=>show(true)}>360° · {t("Umsehen","Look around")}</button>{tour&&<Tour views={data.panoramas!} initial={pano.id} en={en} close={()=>show(false)}/>}</>:<small>{t("Für diesen Ort gibt es noch keinen Rundumblick.","There is no panorama for this place yet.")}</small>}
  {floor&&place.kind==="building"&&list(data.places.filter(p=>p.level===floor))}
  </section>:<>
  <div><h2>{t("Universität Paderborn","Paderborn University")}</h2><p>{demo?t("Nur zur Erprobung","For testing only"):t("Außenkarte · Ungeprüfte OSM-Daten","Outdoor map · Unverified OSM data")}</p></div>

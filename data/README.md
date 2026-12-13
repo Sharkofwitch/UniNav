@@ -1,2 +1,4 @@
 # OSM-Auszug
+
+`public/demo.webp`: [Empty Warehouse 01](https://polyhaven.com/a/empty_warehouse_01), Poly Haven, [CC0](https://polyhaven.com/license). Tonemapped JPEG auf 4096 × 2048 verkleinert und als WebP gespeichert. Beide simulierten Positionen nutzen dieselbe Aufnahme mit unterschiedlicher Anfangsrichtung. Kein Bild der Universität.
 `upb.json` und `../public/context.json`: © OpenStreetMap-Mitwirkende, [ODbL 1.0](https://www.openstreetmap.org/copyright), abgeleitete Daten ebenfalls ODbL 1.0. Abruf 13.12.2026 über https://api.openstreetmap.org/api/0.6/map.json?bbox=8.763,51.703,8.781,51.711 . Keine Nutzer- oder Bearbeiterdaten übernommen. Lokalen Ausschnitt mit `npm run osm:import -- /pfad/map.json` umwandeln. Nur einfache Wege, keine Multipolygone. Nicht als geprüfte Zugänglichkeit verwenden.

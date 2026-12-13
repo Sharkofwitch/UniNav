@@ -1,4 +1,9 @@
 @import "tailwindcss";
+.tour{width:100vw;height:100dvh;max-width:none;max-height:none;background:#151515;color:var(--ink)}
+.tour-head,.mini{position:absolute;z-index:5;padding:12px}
+.tour-head{top:max(16px,env(safe-area-inset-top));left:16px;width:min(350px,100% - 32px)}
+.mini{right:12px;bottom:60px}
+.jump{display:grid;place-items:center;background:var(--surface);color:var(--accent);border-radius:100%;width:52px;height:52px;font:700 32px system-ui}
 .block .group button{font-size:.875rem;white-space:nowrap;min-width:max-content;padding-inline:6px}
 .result[aria-current=step]{background:var(--accent);color:var(--on)}
 .map{position:absolute!important;inset:0}

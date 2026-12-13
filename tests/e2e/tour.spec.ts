@@ -1,0 +1,40 @@
+import {test,expect} from "@playwright/test"
+test("20 viewer cycles",async({page})=>{
+ test.setTimeout(120000)
+ await page.goto("/r/O2.267?demo")
+ const session=await page.context().newCDPSession(page)
+ const heaps:number[]=[]
+ for(let i=1;i<=20;i++){
+ await page.getByText(/360° ·/).click()
+ await expect(page.locator(".jump")).toBeVisible()
+ await page.keyboard.press("Escape")
+ await expect(page.locator(".tour canvas")).toHaveCount(0)
+ if(i%5===0){
+ await session.send("HeapProfiler.collectGarbage")
+ heaps.push((await session.send("Runtime.getHeapUsage")).usedSize)
+ }
+ }
+ console.log("Heap after GC",heaps)
+ expect(heaps[3]).toBeLessThan(heaps[0]*1.2)
+})
+for(const width of [390,820,1440])for(const colorScheme of ["light","dark"] as const){
+ test(`S4 ${width} ${colorScheme}`,async({page})=>{
+ const errors:string[]=[]
+ page.on("pageerror",e=>{errors.push(e.message);console.log(e.stack?.slice(0,400))})
+ page.on("console",m=>{if(m.type()==="error"){errors.push(m.text());console.log(m.text())}})
+ page.on("requestfailed",r=>console.log(r.url().slice(0,120),r.failure()))
+ await page.setViewportSize({width,height:844})
+ await page.emulateMedia({colorScheme})
+ await page.goto("/r/O2.267?demo")
+ await page.getByText(/360° ·/).click()
+ const jump=page.locator(".jump")
+ await expect(jump).toBeVisible({timeout:12000})
+ await page.screenshot({path:`docs/quality/tour/${width}-${colorScheme}.png`})
+ await jump.click()
+ await expect(page.getByText("360° · O",{exact:true})).toBeVisible()
+ await expect(jump).toBeVisible()
+ await page.keyboard.press("Escape")
+ await expect(page.getByRole("dialog")).toHaveCount(0)
+ expect(errors).toEqual([])
+ })
+}

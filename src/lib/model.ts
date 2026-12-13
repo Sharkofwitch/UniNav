@@ -103,6 +103,7 @@ export const schema = z.strictObject({
   levels: z.array(level),
   nodes: z.array(node),
   edges: z.array(edge),
+  panoramas:z.array(z.strictObject({...meta,place:id,media:id,position:point,heading:z.number().min(0).max(360),links:z.array(z.strictObject({to:id,yaw:z.number().min(-360).max(360),pitch:z.number().min(-90).max(90)}))})).optional(),
 });
 export type Campus = z.infer<typeof schema>;
 export type Place = z.infer<typeof place>;
@@ -186,6 +187,11 @@ export function graphCheck(c: Campus) {
   }
   for (const n of c.nodes)
     if (!reachable.has(n.id)) errors.push(`Insel: ${n.id}`);
+  for(const p of c.panoramas??[]){
+   if(seen.has(p.id)||!c.places.some(x=>x.id===p.place)||p.links.some(l=>!c.panoramas?.some(x=>x.id===l.to)))errors.push(`Panorama: ${p.id}`)
+   seen.add(p.id)
+   if(c.provenance==="demo"?p.provenance!=="demo"||p.verified:p.provenance==="demo"||p.media==="demo")errors.push(`Demo: ${p.id}`)
+  }
   return errors;
 }
 export function validate(data: unknown) {
