@@ -33,6 +33,8 @@ Auf `http://localhost:3000` einen Gebäudecode suchen (z. B. A), Ort öffnen und
 
 ## Qualität und Architektur
 
+[Abnahmestand](docs/06_FINAL_REPORT.md) · [Nachweismatrix](docs/quality/TRACE.md)
+
 ```sh
 npx playwright install chromium --only-shell
 npm run lint

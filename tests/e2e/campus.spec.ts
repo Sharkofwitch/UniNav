@@ -24,6 +24,15 @@ for (const width of [390, 820, 1440])
       await page.emulateMedia({ colorScheme });
       await page.goto("/");
       await expect(page.locator(".maplabel").first()).toBeAttached();
+      await page.locator(".overview").evaluate(async (map) => {
+        const image = new Image();
+        image.src = getComputedStyle(map).backgroundImage.slice(5, -2);
+        await image.decode();
+        await document.fonts.ready;
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+      });
       await page.screenshot({ path: evidence(`map/${width}-${colorScheme}`) });
       if (width === 390 && colorScheme === "light") {
         await page.mouse.move(150, 300);

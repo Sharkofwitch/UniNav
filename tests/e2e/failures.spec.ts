@@ -22,7 +22,7 @@ for (const width of [390, 1440])
       await expect(page.getByText(/noch keinen Rundumblick/)).toBeVisible();
       await page.getByRole("button", { name: "Route", exact: true }).click();
       await page
-        .getByLabel("Start", { exact: true })
+        .getByRole("combobox", { name: "Start", exact: true })
         .selectOption({ label: "O" });
       await page.getByRole("button", { name: "Barrierefrei" }).click();
       await expect(page.getByText(/Keine stufenlose Route/)).toBeVisible();

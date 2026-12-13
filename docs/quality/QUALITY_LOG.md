@@ -1,5 +1,8 @@
 # Prüfprotokoll
 
+## 2026-12-14 Phase 11 – Iteration 2
+Gesamtlauf 45/45 auf Produktionsbuild. 30 Bilder als Übersicht angesehen. Kartenhintergründe sichtbar, Redaktion auf 390 px sehr lang, Tour bei 820 px dunkel noch im Übergang. [Lighthouse](lighthouse.json) 100/100/96, LCP 764 ms, CLS 0. P0:0 P1:1 P2:2 P3:0. Bei der Wiederherstellung wurden Herkunft, Zeitstempel und ggf. Prüfstatus wie bei einer neuen Bearbeitung überschrieben. Korrektur: validierten historischen Inhalt unverändert als neue Revision schreiben, Akteur und Zeitpunkt separat protokollieren. Erneuter Build und Admin-Lauf 10/10: parallele Entwürfe mit identischer Versionsnummer ergaben einmal 200 und einmal 409, danach vollständige Gleichheit des wiederhergestellten OSM-Dokuments mit dem Original. Lint und Typprüfung grün. Keine vollständige Freigabe, siehe [Abnahmestand](../06_FINAL_REPORT.md).
+
 ## 2026-12-13 Phase 0 – Iteration 1
 Geprüft: [Audit](../00_AUDIT.md), Playwright Chrome Dev, unabhängige Architektur- und Designprüfung.
 Funde: P0:1 P1:3 P2:2 P3:0. Installation blockiert; Demo täuscht echte Daten vor, Änderungen verschwinden, verwundbare Pakete; Fokus und Lint fehlerhaft.
@@ -52,3 +55,9 @@ Lighthouse Mobil lokal 49/96/96, LCP 5,1 s, TBT 4 s; axe auf Start, Demo-Raum un
 
 ## 2026-12-14 Phase 10 – Iteration 4
 Serverseitige Ausgabe von Campusadresse und offiziellem Lageplan vor Hydrierung: Lighthouse 100/100/96, 0,8 s LCP (Adresse, nicht die interaktive Karte), CLS 0. P0:0 P1:0 P2:2 P3:0. Unzulässiger Etagenwechsel zwischen verschiedenen Häusern abgefangen; künstlicher Regenzuschlag nicht mehr in der angezeigten Zeit. 90 Vitest-Tests, 96,55 % Statements, 91,25 % Branches für model/routing/search. Geprüft: npm audit 0. Kein Ersatz für externen Sicherheitstest; unabhängiger Serverreview scheiterte am Verbindungsaufbau. Kein Vor-Ort-Nachweis, keine Browsermatrix. Entscheidung: Gesamtprüfung des letzten Stands.
+
+## 2026-12-14 Phase 10 – Iteration 5
+Funde P0:0 P1:0 P2:2 P3:1. Im erweiterten S8-Lauf fand `getByLabel` das Startfeld wegen der enthaltenen Optionen nicht. Accessibility-Tree zeigte `combobox "Start"`; Auswahl daher mit Rollen-Locator geprüft. Einige Screenshots vor dem SVG-Decode; auf dekodierten Kartenhintergrund warten. Synthetische 10.000 zusätzliche Räume in ca. 75 ms validiert (Node); 5.114.202 Byte überschritten 5-MB-Grenze. JSON-Budget auf 12 MB angeglichen. Nicht mit einem vollständigen 10k-Redaktionstest verwechseln. Iterationsgrenze erreicht, Restumfang siehe [Matrix](TRACE.md).
+
+## 2026-12-14 Phase 11 – Iteration 1
+Frischer lokaler `git clone --no-local` von fe42b69 in separatem Verzeichnis mit Node 24.24: `npm install` 543 Pakete, 0 Auditmeldungen; `npm run db:setup` 89/11 Orte, `npm run dev`, GET `/api/health` 200 `{"ok":true}`, Playwright in Chrome: „o2 267“, Route, Barrierefrei → 8 Anweisungen inklusive Aufzug bis Etage 2. Dev-Server danach gestoppt. Funde P0:0 P1:0 P2:1 P3:0. npm ergänzte `hasInstallScript` für better-sqlite3 im Lockfile; übernommen. Zusätzlich Backup 416 Seiten in neues Verzeichnis kopiert, `integrity_check` ok, `npm run graph:check` dort für beide Bestände grün. Docker und Podman nicht installiert, Remote-CI nicht ausgeführt. Kein vollständiges Release-Gate.

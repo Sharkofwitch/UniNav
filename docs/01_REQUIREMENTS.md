@@ -58,3 +58,5 @@ OSM-Stichprobe 13.12.2026: im Ausschnitt 8.763/51.703–8.781/51.711 liegen ME (
 |31|S|Nur anonyme optionale Statistik|Datenschutz|
 
 NFR 01–11 sind verbindliche Freigabeschranken gemäß [Testplan](05_TEST_PLAN.md).
+
+Abgleich mit dem tatsächlich umgesetzten Stand: [Nachweismatrix](quality/TRACE.md).
