@@ -1,0 +1,34 @@
+/* global version, assets */
+const required=["/","/info","/context.json","/api/campus","/api/campus?demo","/maplibre-gl-worker.mjs","/maplibre-gl-shared.mjs","/manifest.webmanifest","/nav-192.png","/nav-512.png","/demo.webp",...assets]
+self.addEventListener("install",event=>{
+ event.waitUntil(caches.open(version).then(cache=>cache.addAll(required)).then(()=>self.skipWaiting()))
+})
+self.addEventListener("activate",event=>{
+ event.waitUntil((async()=>{
+ for(const name of await caches.keys())if(name.startsWith("uninav-")&&name!==version)await caches.delete(name)
+ await self.clients.claim()
+ })())
+})
+self.addEventListener("fetch",event=>{
+ const request=event.request,url=new URL(request.url)
+ if(request.method!=="GET"||url.origin!==self.location.origin)return
+ const path=url.pathname
+ const navigation=request.mode==="navigate"&&/^\/(?:(?:r|b|p)\/[^/]+|route|info)?$/.test(path)
+ const snapshot=path==="/api/campus"
+ if(!navigation&&!snapshot&&!required.includes(path))return
+ if(!navigation&&(request.headers.has("rsc")||path==="/"||path==="/info"))return
+ event.respondWith((async()=>{
+ const cache=await caches.open(version)
+ const key=navigation?path==="/info"?"/info":"/":snapshot?url.searchParams.has("demo")?"/api/campus?demo":"/api/campus":path
+ const cached=await cache.match(key,{ignoreVary:true})
+ if(cached&&!navigation&&!snapshot)return cached
+ try{
+ const response=await fetch(request)
+ if(snapshot&&response.ok){
+ const {data,revision}=await response.clone().json()
+ if(data?.id===(url.searchParams.has("demo")?"simulation":"upb")&&revision)await cache.put(key,response.clone())
+ }
+ return !response.ok&&cached?cached:response
+ }catch(error){if(cached)return cached;throw error}
+ })())
+})

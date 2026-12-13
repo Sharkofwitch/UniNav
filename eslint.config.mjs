@@ -13,6 +13,7 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "storage/**",
     "public/maplibre-gl-*.mjs",
+    "public/sw.js",
     "out/**",
     "build/**",
     "next-env.d.ts",

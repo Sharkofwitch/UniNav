@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react"
 import {instructions,nearest,route,type Profile} from "@/lib/routing"
 import type {Campus,Place,Point} from "@/lib/model"
 import {ArrowDownUp,X} from "lucide-react"
+import {Share} from "./Share"
 
 export function Directions({data,en,destination,close,draw,pick,point,floor,level}:{data:Campus;en:boolean;destination:Place;close:()=>void;draw:(lines?:Point[][])=>void;pick:()=>void;point?:Point;floor?:string;level:(f?:string)=>void}){
  const t=(de:string,eng:string)=>en?eng:de
@@ -63,6 +64,7 @@ export function Directions({data,en,destination,close,draw,pick,point,floor,leve
  <div className="chipbar">{levels.map(l=><button key={l??"outside"} aria-pressed={floor===l} onClick={()=>level(l)}>{l?t("Etage ","Floor ")+data.levels.find(x=>x.id===l)?.ordinal:t("Draußen","Outside")}</button>)}</div>
  <button className="primary" onClick={()=>{const s=step+1>=steps.length?-1:step+1;advance(s);level(steps[s]?.level)}}>{step<0?t("Starten","Start"):step+1===steps.length?t("Beenden","Finish"):t("Weiter","Next")}</button>
  <ol className="list">{steps.map((s,i)=><li key={i}><button className="result" aria-current={step===i?"step":undefined} onClick={()=>{advance(i);level(s.level)}}>{i+1}. {s.label} · {Math.round(s.length)} m</button></li>)}</ol>
+ {!source&&<Share key={start+end+profile} en={en} demo={demo} label={`${start} → ${end}`} url={`${location.origin}/route?${new URLSearchParams({from:start,to:end,profile,...(demo?{demo:""}:{})})}`}/>}
  </>}
  </section>
 }

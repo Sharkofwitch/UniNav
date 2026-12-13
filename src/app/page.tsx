@@ -3,7 +3,9 @@ import dynamic from "next/dynamic"
 import {useCallback,useEffect,useState,useRef,useMemo} from "react"
 import {find,type Index} from "@/lib/search"
 import {read,store} from "@/lib/preferences"
-import {Building2,Bus,DoorOpen,MapPin,MapPinned,Search,X,Sun,Moon,Monitor,Languages,Share2} from "lucide-react"
+import {Building2,Bus,DoorOpen,MapPin,MapPinned,Search,X,Sun,Moon,Monitor,Languages} from "lucide-react"
+import {Share} from "@/components/Share"
+import {Offline} from "@/components/Offline"
 import {Sheet} from "@/components/Sheet"
 import type {Campus,Place,Point} from "@/lib/model"
 import {Directions} from "@/components/Directions"
@@ -115,10 +117,7 @@ function Explorer({data,revision,index}:Snapshot){
  save(next)
  if(!store(data.id+"-favorites",next))report(t("Nur für diese Sitzung gespeichert.","Saved for this session only."))
  }}>{saved.includes(place.id)?t("Gemerkt","Saved"):t("Merken","Save")}</button>
- <button onClick={async()=>{
- const link=`${location.origin}/${place.kind==="room"?"r/"+encodeURIComponent(place.code):(place.kind==="building"?"b/":"p/")+place.id}${demo?"?demo":""}`
- try{await navigator.clipboard.writeText(link);report(t("Link kopiert","Link copied"))}catch{report(link)}
- }}><Share2 size={18}/>{t("Link kopieren","Copy link")}</button>
+ <Share key={place.id} en={en} demo={demo} label={title(place)} url={`${location.origin}/${place.kind==="room"?"r/"+encodeURIComponent(place.code):(place.kind==="building"?"b/":"p/")+place.id}${demo?"?demo":""}`}/>
  {pano?<><button onClick={()=>show(true)}>360° · {t("Umsehen","Look around")}</button>{tour&&<Tour views={data.panoramas!} initial={pano.id} en={en} close={()=>show(false)}/>}</>:<small>{t("Für diesen Ort gibt es noch keinen Rundumblick.","There is no panorama for this place yet.")}</small>}
  {floor&&place.kind==="building"&&list(data.places.filter(p=>p.level===floor))}
  </section>:<>
@@ -131,5 +130,6 @@ function Explorer({data,revision,index}:Snapshot){
  {list(demo?data.places.filter(p=>p.kind!=="room"):data.places.filter(p=>["Audimax","Universitätsbibliothek","ME","O","A","C"].includes(p.code)))}
  <small>{new Date(data.updatedAt).toLocaleDateString(en?"en":"de")} · {t("Version","Revision")} {revision}</small>
  </>}
+ <Offline en={en}/><div className="row"><a href="/info">{t("Info & Datenschutz","Info & privacy")}</a><a href="/admin">{t("Verwaltung","Admin")}</a></div>
  </Sheet></main>
 }

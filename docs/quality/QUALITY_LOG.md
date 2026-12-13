@@ -37,3 +37,12 @@ Initialisierung erst im nächsten Frame, vorzeitigen Aufbau beim Entwicklungsmou
 
 ## 2026-12-14 Phase 8 – Iteration 1
 Geprüft: 85 Unit-Tests inkl. Austauschformate; Admin-API drei Rollen, fehlender Origin, Logout, Versionskonflikt, ungültiges PNG; S7 mit Upload, drei Passpunkten, Raum, Tür, Kante, Draft, Publish, öffentlichem GET und Rollback. [Erste Ansicht](editor.png). P0:0 P1:0 P2:2 P3:0. Demo-Hinweis beim Scrollen nicht zuverlässig sichtbar → direkt vor Arbeitsfläche ergänzt; Bedienung der Etagen über IDs für echte OSM-Gebäude unhandlich. Sicherheit 7: Rollenprüfung vorhanden, keine externe Prüfung. Betrieb ohne eingerichtete Konten gesperrt. Kein vollständiger CAD-Editor, keine Mehrfachauswahl. Entscheidung: weitere Bildschirmgrößen prüfen.
+
+## 2026-12-14 Phase 8 – Iteration 2
+Admin 9/9 einschließlich [S7 in 6 Ansichten](admin/), Bilder angesehen. P0:0 P1:0 P2:1 P3:0. Auf schmalen Geräten ist präzises Zeichnen schwierig, Desktop bevorzugen. Kein Beleg für touchoptimierte CAD-Bedienung. Entscheidung: weiter.
+
+## 2026-12-14 Phase 9 – Iteration 1
+Produktionsbuild mit Nonce-CSP. `npx playwright test offline` 4/4: Erstbesuch → Offline-Neuladen → Kartenlabels → Demo → Suche → PNG als QR dekodiert → Deep Link geöffnet → stufenlose Route. P0:0 P1:0 P2:2 P3:0. Offline-Verfügbarkeit nur nach vollständigem Cache. Keine Zusage für hochgeladene Fotos. DE/EN im öffentlichen Kern, Admin deutsch, keine ICU-Nachrichtendateien. Robustheit 8: Quota-Fehler und Upgrade bei mehreren Tabs offen.
+
+## 2026-12-14 Phase 10 – Iteration 1
+Lighthouse Mobil lokal 49/96/96, LCP 5,1 s, TBT 4 s; axe auf Start, Demo-Raum und Login ohne Verstöße. V8-Kernabdeckung 91,53 % Statements, 85,13 % Branches. P0:0 P1:1 P2:1 P3:0. MapLibre-Chunk bindet unter CPU-Drosselung die Hauptausführung, Kartenlabel E teilweise verdeckt. Entscheidung: erste Karte leichter rendern, WebGL bei Interaktion, erneut messen.
