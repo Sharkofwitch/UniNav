@@ -46,3 +46,9 @@ Produktionsbuild mit Nonce-CSP. `npx playwright test offline` 4/4: Erstbesuch �
 
 ## 2026-12-14 Phase 10 – Iteration 1
 Lighthouse Mobil lokal 49/96/96, LCP 5,1 s, TBT 4 s; axe auf Start, Demo-Raum und Login ohne Verstöße. V8-Kernabdeckung 91,53 % Statements, 85,13 % Branches. P0:0 P1:1 P2:1 P3:0. MapLibre-Chunk bindet unter CPU-Drosselung die Hauptausführung, Kartenlabel E teilweise verdeckt. Entscheidung: erste Karte leichter rendern, WebGL bei Interaktion, erneut messen.
+
+## 2026-12-14 Phase 10 – Iterationen 2/3
+2D-Übersicht aus demselben OSM-Ausschnitt, WebGL erst bei Detailwahl oder 3D. Lighthouse 91/100/96, LCP 3,5 s. 176.040 übertragene Script-Bytes im lokalen Browser (keine Garantie für alle Clients). 40/41 E2E: Ziehen über IW öffnete fälschlich A. Pointer-Capture inklusive Labels und separate Drag-Erkennung; neuer Test prüft erhaltenen Campus-Titel. 6/6 Kartenfälle nach Fix. P0:0 P1:1 P2:1 P3:0. Vorgeladener Datenabruf allein reicht nicht: 90/100/96, LCP 3,6 s.
+
+## 2026-12-14 Phase 10 – Iteration 4
+Serverseitige Ausgabe von Campusadresse und offiziellem Lageplan vor Hydrierung: Lighthouse 100/100/96, 0,8 s LCP (Adresse, nicht die interaktive Karte), CLS 0. P0:0 P1:0 P2:2 P3:0. Unzulässiger Etagenwechsel zwischen verschiedenen Häusern abgefangen; künstlicher Regenzuschlag nicht mehr in der angezeigten Zeit. 90 Vitest-Tests, 96,55 % Statements, 91,25 % Branches für model/routing/search. Geprüft: npm audit 0. Kein Ersatz für externen Sicherheitstest; unabhängiger Serverreview scheiterte am Verbindungsaufbau. Kein Vor-Ort-Nachweis, keine Browsermatrix. Entscheidung: Gesamtprüfung des letzten Stands.

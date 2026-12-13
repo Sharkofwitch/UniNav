@@ -15,4 +15,19 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - run: npm run db:setup
+      - run: npm run graph:check
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+      - run: npm test -- --coverage --coverage.include='src/lib/{routing,model,search}.ts' --coverage.thresholds.statements=85 --coverage.thresholds.branches=85
+      - run: |
+          npm start -- --hostname 127.0.0.1 --port 3223 &
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:3223/api/health
+          npx lighthouse http://127.0.0.1:3223 --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=./test-results/lighthouse.json
+          node scripts/metrics.mjs test-results/lighthouse.json
+      - run: npm audit --omit=dev
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: test-results

@@ -4,7 +4,7 @@ import { sqliteTable, integer, text } from "drizzle-orm/sqlite-core";
 import { eq, desc } from "drizzle-orm";
 import { type Campus, validate } from "../lib/model";
 import { mkdirSync } from "node:fs";
-import {indexPlaces,type Index} from "../lib/search"
+import { indexPlaces, type Index } from "../lib/search";
 const revisions = sqliteTable("revisions", {
   id: integer().primaryKey(),
   campus: text().notNull(),
@@ -17,12 +17,16 @@ export const sql = new Database(`${dir}/campus.sqlite`);
 sql.pragma("journal_mode=WAL");
 sql.pragma("foreign_keys=ON");
 const db = drizzle(sql);
-export function saveIndex(revision:number, c:Campus){
- sql.prepare("INSERT INTO search_index VALUES (?,?)").run(revision,JSON.stringify(indexPlaces(c.places)))
+export function saveIndex(revision: number, c: Campus) {
+  sql
+    .prepare("INSERT INTO search_index VALUES (?,?)")
+    .run(revision, JSON.stringify(indexPlaces(c.places)));
 }
-export function searchIndex(revision:number):Index{
- const row=sql.prepare("SELECT terms FROM search_index WHERE revision=?").get(revision) as {terms:string}
- return JSON.parse(row.terms)
+export function searchIndex(revision: number): Index {
+  const row = sql
+    .prepare("SELECT terms FROM search_index WHERE revision=?")
+    .get(revision) as { terms: string };
+  return JSON.parse(row.terms);
 }
 export function latest(key: string) {
   return db
@@ -48,11 +52,13 @@ export const write = sql.transaction(
       )
       .run(JSON.stringify(payload), key, version);
     if (result.changes !== 1) throw Error("conflict");
-    if (publish){
-      const {id}=db.insert(revisions)
+    if (publish) {
+      const { id } = db
+        .insert(revisions)
         .values({ campus: key, payload: validate(payload), author: actor })
-        .returning({id:revisions.id}).get()
-      saveIndex(id,payload)
+        .returning({ id: revisions.id })
+        .get();
+      saveIndex(id, payload);
     }
     sql
       .prepare("INSERT INTO audit(actor,action) VALUES (?,?)")

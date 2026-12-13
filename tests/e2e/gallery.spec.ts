@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { evidence } from "./evidence";
 for (const width of [390, 820, 1440])
   for (const colorScheme of ["light", "dark"] as const) {
     test(`gallery ${width} ${colorScheme}`, async ({ page }) => {
@@ -19,7 +20,7 @@ for (const width of [390, 820, 1440])
       await expect(page.getByText("Gemerkt")).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
-        path: `docs/quality/gallery/${width}-${colorScheme}.png`,
+        path: evidence(`gallery/${width}-${colorScheme}`),
       });
       await expect(page.locator("body")).toHaveJSProperty("scrollWidth", width);
       expect(errors).toEqual([]);

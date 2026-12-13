@@ -134,9 +134,25 @@ export function demo() {
       }
     }
   }
-  c.panoramas=[
-    {...meta,id:"view1",place:"O2.267",media:"demo",position:at(58,5),heading:0,links:[{to:"view2",yaw:0,pitch:-12}]},
-    {...meta,id:"view2",place:"O",media:"demo",position:at(42,-16),heading:180,links:[{to:"view1",yaw:180,pitch:-12}]},
-  ]
+  c.panoramas = [
+    {
+      ...meta,
+      id: "view1",
+      place: "O2.267",
+      media: "demo",
+      position: at(58, 5),
+      heading: 0,
+      links: [{ to: "view2", yaw: 0, pitch: -12 }],
+    },
+    {
+      ...meta,
+      id: "view2",
+      place: "O",
+      media: "demo",
+      position: at(42, -16),
+      heading: 180,
+      links: [{ to: "view1", yaw: 180, pitch: -12 }],
+    },
+  ];
   return validate(c);
 }

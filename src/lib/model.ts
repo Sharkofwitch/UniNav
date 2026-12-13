@@ -71,7 +71,12 @@ const place = z.strictObject({
 });
 const level = z.strictObject({
   ...meta,
-  plan:z.strictObject({media:id,controls:z.array(z.tuple([point,point])).length(3)}).optional(),
+  plan: z
+    .strictObject({
+      media: id,
+      controls: z.array(z.tuple([point, point])).length(3),
+    })
+    .optional(),
   building: id,
   ordinal: z.int(),
   name: text,
@@ -104,7 +109,24 @@ export const schema = z.strictObject({
   levels: z.array(level),
   nodes: z.array(node),
   edges: z.array(edge),
-  panoramas:z.array(z.strictObject({...meta,place:id,media:id,position:point,heading:z.number().min(0).max(360),links:z.array(z.strictObject({to:id,yaw:z.number().min(-360).max(360),pitch:z.number().min(-90).max(90)}))})).optional(),
+  panoramas: z
+    .array(
+      z.strictObject({
+        ...meta,
+        place: id,
+        media: id,
+        position: point,
+        heading: z.number().min(0).max(360),
+        links: z.array(
+          z.strictObject({
+            to: id,
+            yaw: z.number().min(-360).max(360),
+            pitch: z.number().min(-90).max(90),
+          }),
+        ),
+      }),
+    )
+    .optional(),
 });
 export type Campus = z.infer<typeof schema>;
 export type Place = z.infer<typeof place>;
@@ -130,6 +152,20 @@ export function graphCheck(c: Campus) {
     );
   const nodes = new Map(c.nodes.map((n) => [n.id, n])),
     adj = new Map(c.nodes.map((n) => [n.id, [] as string[]]));
+  const ordinals = new Set<string>();
+  for (const l of c.levels) {
+    const key = `${l.building}:${l.ordinal}`;
+    if (ordinals.has(key)) errors.push(`Etage doppelt: ${key}`);
+    ordinals.add(key);
+    if (l.plan) {
+      const [a, b, d] = l.plan.controls;
+      if (
+        Math.abs(cross(a[1], b[1], d[1])) < 1e-12 ||
+        Math.abs(cross(a[0], b[0], d[0])) < 1e-12
+      )
+        errors.push(`Passpunkte: ${l.id}`);
+    }
+  }
   for (const n of c.nodes)
     if (n.level && !levels.has(n.level)) errors.push(`Etage: ${n.id}`);
   for (const e of c.edges) {
@@ -142,7 +178,10 @@ export function graphCheck(c: Campus) {
     if (
       a.level !== b.level &&
       (a.level && b.level
-        ? !["lift", "stairs", "ramp"].includes(e.kind)
+        ? !["lift", "stairs", "ramp"].includes(e.kind) ||
+          levels.get(a.level)?.building !== levels.get(b.level)?.building ||
+          a.kind !== e.kind ||
+          b.kind !== e.kind
         : ![a.kind, b.kind].includes("entrance"))
     )
       errors.push(`Übergang: ${e.id}`);
@@ -150,7 +189,7 @@ export function graphCheck(c: Campus) {
     if (!e.oneWay) adj.get(b.id)!.push(a.id);
   }
   const reachable = new Set(
-    c.nodes.filter((n) => n.kind === "entrance").map((n) => n.id),
+    c.nodes.filter((n) => n.kind === "entrance" && !n.level).map((n) => n.id),
   );
   const weak = new Map(c.nodes.map((n) => [n.id, [...adj.get(n.id)!]]));
   for (const e of c.edges) if (nodes.has(e.from)) weak.get(e.to)?.push(e.from);
@@ -188,10 +227,20 @@ export function graphCheck(c: Campus) {
   }
   for (const n of c.nodes)
     if (!reachable.has(n.id)) errors.push(`Insel: ${n.id}`);
-  for(const p of c.panoramas??[]){
-   if(seen.has(p.id)||!c.places.some(x=>x.id===p.place)||p.links.some(l=>!c.panoramas?.some(x=>x.id===l.to)))errors.push(`Panorama: ${p.id}`)
-   seen.add(p.id)
-   if(c.provenance==="demo"?p.provenance!=="demo"||p.verified:p.provenance==="demo"||p.media==="demo")errors.push(`Demo: ${p.id}`)
+  for (const p of c.panoramas ?? []) {
+    if (
+      seen.has(p.id) ||
+      !c.places.some((x) => x.id === p.place) ||
+      p.links.some((l) => !c.panoramas?.some((x) => x.id === l.to))
+    )
+      errors.push(`Panorama: ${p.id}`);
+    seen.add(p.id);
+    if (
+      c.provenance === "demo"
+        ? p.provenance !== "demo" || p.verified
+        : p.provenance === "demo" || p.media === "demo"
+    )
+      errors.push(`Demo: ${p.id}`);
   }
   return errors;
 }
