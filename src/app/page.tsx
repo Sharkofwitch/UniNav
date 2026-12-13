@@ -1,11 +1,13 @@
 "use client"
 import dynamic from "next/dynamic"
-import {useCallback,useEffect,useState} from "react"
+import {useCallback,useEffect,useState,useRef,useMemo} from "react"
+import {find,type Index} from "@/lib/search"
+import {read,store} from "@/lib/preferences"
 import {Building2,Bus,DoorOpen,MapPin,MapPinned,Search,X,Sun,Moon,Monitor,Languages,Share2} from "lucide-react"
 import {Sheet} from "@/components/Sheet"
 import type {Campus,Place} from "@/lib/model"
 const CampusMap=dynamic(()=>import("@/components/CampusMap"),{ssr:false})
-type Snapshot={data:Campus;revision:number}
+type Snapshot={data:Campus;revision:number;index:Index}
 export default function Home(){
  const [snapshot,load]=useState<Snapshot>(),[error,fail]=useState(false)
  useEffect(()=>{
@@ -20,9 +22,24 @@ export default function Home(){
  if(!snapshot)return <main className="block"><h1>UniNav</h1>{error?<><p role="alert">Campusdaten nicht verfügbar · Campus unavailable</p><button onClick={()=>location.reload()}>Erneut versuchen · Retry</button><a href="https://www.uni-paderborn.de/universitaet/anreise-lageplan">Offizieller Lageplan</a></>:<p role="status">Campus …</p>}</main>
  return <Explorer {...snapshot}/>
 }
-function Explorer({data,revision}:Snapshot){
+function Explorer({data,revision,index}:Snapshot){
  const demo=data.provenance==="demo"
- const [en,language]=useState(()=>navigator.language.startsWith("en"))
+ const [en,language]=useState(()=>(read("language")[0]??navigator.language).startsWith("en"))
+ const [saved,save]=useState(()=>read(data.id+"-favorites"))
+ const [recent,remember]=useState(()=>read(data.id+"-recent"))
+ const [cursor,move]=useState(0)
+ const input=useRef<HTMLInputElement>(null)
+ const places=useMemo(()=>new Map(data.places.map(p=>[p.id,p])),[data])
+ const lookup=(ids:string[])=>ids.flatMap(id=>places.get(id)??[])
+ useEffect(()=>{
+ function shortcut(e:KeyboardEvent){
+ if((e.metaKey||e.ctrlKey)&&e.key==="k"||e.key==="/"&&!(e.target instanceof HTMLInputElement)){
+ e.preventDefault();input.current?.focus()
+ }
+ }
+ window.addEventListener("keydown",shortcut)
+ return ()=>window.removeEventListener("keydown",shortcut)
+ },[])
  const [theme,mode]=useState<"light"|"dark"|"auto">("auto")
  const [night,system]=useState(()=>matchMedia("(prefers-color-scheme: dark)").matches)
  const [message,report]=useState("")
@@ -35,6 +52,8 @@ function Explorer({data,revision}:Snapshot){
  const selectedBuilding=place?.kind==="building"?place.id:place?.building
  const levels=data.levels.filter(l=>l.building===selectedBuilding)
  const select=useCallback((p:Place)=>{
+ const ids=[p.id,...read(data.id+"-recent").filter(id=>id!==p.id)].slice(0,5)
+ remember(ids);store(data.id+"-recent",ids);move(0)
  choose(p);level(p.level??data.levels.find(l=>l.building===p.id)?.id);search("");report("")
  document.querySelector(".scroll")?.scrollTo(0,0)
  },[data])
@@ -49,10 +68,10 @@ function Explorer({data,revision}:Snapshot){
  const t=(de:string,eng:string)=>en?eng:de
  const title=(p:Place)=>p.kind==="room"?p.code:en?p.en:p.name
  const type=(p:Place)=>p.kind==="room"?`${en?p.en:p.name} · ${t("Etage","Floor")} ${data.levels.find(l=>l.id===p.level)?.ordinal}`:p.kind==="building"?t("Gebäude","Building"):p.category==="bus"?t("Haltestelle","Bus stop"):p.category
- const results=data.places.filter(p=>[p.code,p.name,p.en].some(s=>s.toLowerCase().replace(/[\s.]/g,"").includes(query.toLowerCase().replace(/[\s.]/g,""))))
+ const results=useMemo(()=>find(index,query).flatMap(id=>places.get(id)??[]),[query,index,places])
  const list=(items:Place[])=> <div className="list">{items.map(p=>{
  const Icon=p.kind==="building"?Building2:p.kind==="room"?DoorOpen:p.category==="bus"?Bus:MapPin
- return <button className="result" key={p.id} onClick={()=>select(p)}><Icon/><span>{title(p)}<small>{type(p)}</small></span></button>
+ return <button className="result" id={query?`choice-${p.id}`:undefined} aria-current={query&&results[cursor]===p?"true":undefined} key={p.id} onClick={()=>select(p)}><Icon/><span>{title(p)}<small>{type(p)}</small></span></button>
  })}</div>
  const clear=()=>{choose(undefined);level(undefined);search("");report("")}
  return <main className="stage" data-theme={theme}>
@@ -61,9 +80,17 @@ function Explorer({data,revision}:Snapshot){
  <Sheet label={t("Ansicht vergrößern oder verkleinern","Resize panel")}>
  <div className="row"><h1 className="brand"><MapPinned className="logo" size={27}/>UniNav</h1><div className="row">
  <button className="icon" aria-label={t("Darstellung","Appearance")+": "+theme} onClick={()=>mode(theme==="auto"?"light":theme==="light"?"dark":"auto")}>{theme==="auto"?<Monitor/>:dark?<Moon/>:<Sun/>}</button>
- <button onClick={()=>language(!en)}><Languages size={18}/>{en?"DE":"EN"}</button></div></div>
+ <button onClick={()=>{store("language",[en?"de":"en"]);language(!en)}}><Languages size={18}/>{en?"DE":"EN"}</button></div></div>
  {demo&&<div className="demo row">{t("Demo · Fiktive Wege und Räume","Demo · Fictional paths and rooms")} <button onClick={()=>{location.href=new URL("/",location.origin).href}}>{t("Beenden","Exit")}</button></div>}
- <label className="field"><Search size={20}/><input aria-label={t("Campus durchsuchen","Search campus")} type="search" value={query} onChange={e=>search(e.target.value)} placeholder={t("Gebäude, Raum oder Ort","Building, room or place")}/></label>
+ <label className="field"><Search size={20}/><input ref={input} aria-label={t("Campus durchsuchen","Search campus")} type="search" value={query} onChange={e=>{move(0);search(e.target.value)}} onKeyDown={e=>{
+ if(e.key==="Escape"){search("");move(0)}
+ if(e.key==="Enter"&&results[cursor])select(results[cursor])
+ if(results.length&&["ArrowUp","ArrowDown"].includes(e.key)){
+ e.preventDefault()
+ const next=(cursor+results.length+(e.key==="ArrowUp"?-1:1))%results.length
+ move(next);document.getElementById("choice-"+results[next].id)?.scrollIntoView({block:"nearest"})
+ }
+ }} placeholder={t("Gebäude, Raum oder Ort","Building, room or place")}/></label>
  {message&&<p role="status">{message}</p>}
  {query?results.length?list(results):<p role="status">{t("Keine Treffer. Prüfe den Code oder suche ein Gebäude.","No match. Check the code or search for a building.")}</p>:place?<section className="block">
  <div className="row"><h2>{title(place)}</h2><button className="icon" aria-label={t("Schließen","Close")} onClick={clear}><X/></button></div>
@@ -71,6 +98,11 @@ function Explorer({data,revision}:Snapshot){
  <small>{demo?"Demo":`${place.provenance.toUpperCase()} · ${place.verified?t("Geprüft","Verified"):t("Ungeprüft","Unverified")}`}</small>
  {place.capacity&&<p>{place.capacity} {t("Plätze","seats")} · {place.equipment?.join(", ")}</p>}
  {place.hours&&<p>{place.hours}</p>}
+ <button aria-pressed={saved.includes(place.id)} onClick={()=>{
+ const next=saved.includes(place.id)?saved.filter(x=>x!==place.id):[place.id,...saved]
+ save(next)
+ if(!store(data.id+"-favorites",next))report(t("Nur für diese Sitzung gespeichert.","Saved for this session only."))
+ }}>{saved.includes(place.id)?t("Gemerkt","Saved"):t("Merken","Save")}</button>
  <button onClick={async()=>{
  const link=`${location.origin}/${place.kind==="room"?"r/"+encodeURIComponent(place.code):(place.kind==="building"?"b/":"p/")+place.id}${demo?"?demo":""}`
  try{await navigator.clipboard.writeText(link);report(t("Link kopiert","Link copied"))}catch{report(link)}
@@ -80,8 +112,12 @@ function Explorer({data,revision}:Snapshot){
  </section>:<>
  <div><h2>{t("Universität Paderborn","Paderborn University")}</h2><p>{demo?t("Nur zur Erprobung","For testing only"):t("Außenkarte · Ungeprüfte OSM-Daten","Outdoor map · Unverified OSM data")}</p></div>
  {!demo&&<button onClick={()=>{location.href=new URL("/?demo",location.origin).href}}>{t("Indoor-Navigation als Demo testen","Try the indoor navigation demo")}</button>}
+ <div className="chipbar">{[...new Set(data.places.map(p=>p.category))].map(k=><button key={k} onClick={()=>{search(k);move(0)}}>{({building:t("Gebäude","Buildings"),bus:"Bus",seminar:"Seminar",study:t("Lernplätze","Study") } as Record<string,string>)[k]??k}</button>)}</div>
+ {!!saved.length&&<><h3>{t("Favoriten","Favorites")}</h3>{list(lookup(saved))}</>}
+ {!!recent.length&&<><div className="row"><h3>{t("Zuletzt gesucht","Recent")}</h3><button onClick={()=>{remember([]);store(data.id+"-recent",[])}}>{t("Löschen","Clear")}</button></div>{list(lookup(recent))}</>}
+ <h3>{t("Orte entdecken","Explore places")}</h3>
  {list(demo?data.places.filter(p=>p.kind!=="room"):data.places.filter(p=>["Audimax","Universitätsbibliothek","ME","O","A","C"].includes(p.code)))}
- <small>{t("Datenstand","Revision")} {revision}</small>
+ <small>{new Date(data.updatedAt).toLocaleDateString(en?"en":"de")} · {t("Version","Revision")} {revision}</small>
  </>}
  </Sheet></main>
 }

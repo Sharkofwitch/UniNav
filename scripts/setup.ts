@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { sql, write } from "../src/db/store";
+import { sql, write,saveIndex } from "../src/db/store";
 import { validate } from "../src/lib/model";
 import { demo } from "./demo";
 import { hash, argon2id } from "argon2";
@@ -7,6 +7,10 @@ async function setup() {
   sql.transaction(() => {
     if (sql.pragma("user_version", { simple: true }) === 0)
       sql.exec(readFileSync("src/db/001.sql", "utf8"));
+    if(sql.pragma("user_version",{simple:true})===1){
+     sql.exec(readFileSync("src/db/002.sql","utf8"))
+     for(const row of sql.prepare("SELECT id,payload FROM revisions").all() as {id:number;payload:string}[])saveIndex(row.id,validate(JSON.parse(row.payload)))
+    }
     for (const data of [
       validate(JSON.parse(readFileSync("data/upb.json", "utf8"))),
       demo(),

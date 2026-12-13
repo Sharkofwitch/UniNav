@@ -22,3 +22,6 @@ Geprüft: `npm run osm:import -- …/upb.json`, `npm run db:setup`, `npm run gra
 
 ## 2026-12-13 Phase 4 – Iterationen 1/2
 Funde P0:1 P1:0 P2:1 P3:0. Worker im Dev-Bundle lud nicht; lokale Originaldateien per postinstall und explizite URL. Regression: Maplabels in Playwright. SwiftShader meldet ReadPixels-Stalls bei Screenshots; als GPU-Annotation erhalten, keine Anwendungswarnung. Die Eingaberate ist kein FPS-Beleg. 60 fps auf Android offen. Nutzer könnten 3D als Höhenmessung verstehen: ohne Höhe keine Extrusion. Weiter prüfen.
+
+## 2026-12-14 Phase 4/5 – Iteration 3
+Geprüft: `tests/e2e/campus.spec.ts` 6/6 inkl. verweigertem Standort, [Bilder](map/) angesehen; `npm test` 75/75, `tests/e2e/search.spec.ts` 1/1. Chromium, 20.011 Indexeinträge, Input bis DOM für O2.267/o2 267/O 2.267/O2.268: 12,4/10/8,9/35,7 ms. P0:0 P1:0 P2:1 P3:1. Kombinierte Typnamen verhinderten Tippfehlertoleranz → einzeln indizieren. Versionsnummer durch Datum ergänzt. Performance 8: synthetische Stichprobe, kein Referenzgerät. Offen: Treffergruppierung, Hervorhebung und Touch-Zielgrößen von Kartenlabels. Entscheidung: funktionale Erprobung Routing, kein Release.
