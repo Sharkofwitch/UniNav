@@ -11,6 +11,7 @@ async function setup() {
      sql.exec(readFileSync("src/db/002.sql","utf8"))
      for(const row of sql.prepare("SELECT id,payload FROM revisions").all() as {id:number;payload:string}[])saveIndex(row.id,validate(JSON.parse(row.payload)))
     }
+    if(sql.pragma("user_version",{simple:true})===2)sql.exec(readFileSync("src/db/003.sql","utf8"))
     for (const data of [
       validate(JSON.parse(readFileSync("data/upb.json", "utf8"))),
       demo(),

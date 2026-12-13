@@ -34,3 +34,6 @@ Geprüft: Lizenz und Seitenverhältnis des CC0-Fotos (8192 × 4096 → 4096 × 2
 
 ## 2026-12-14 Phase 7 – Iteration 2
 Initialisierung erst im nächsten Frame, vorzeitigen Aufbau beim Entwicklungsmount abbrechen. S4 6/6 inkl. echtem Hotspot-Klick, Escape und [Bildern](tour/) geprüft. JS-Heap nach GC bei 5/10/15/20 Öffnungen 16,65/17,44/17,60/17,64 MB. Lint und Typen grün. P0:0 P1:0 P2:1 P3:1. Robustheit 8: keine Aussage zu GPU-Speicher oder iOS-Gyro, Minimap schematisch, teils Screenshots während der Überblendung. Fachlich weiterhin klar als Simulation ausweisen. Entscheidung: weiter.
+
+## 2026-12-14 Phase 8 – Iteration 1
+Geprüft: 85 Unit-Tests inkl. Austauschformate; Admin-API drei Rollen, fehlender Origin, Logout, Versionskonflikt, ungültiges PNG; S7 mit Upload, drei Passpunkten, Raum, Tür, Kante, Draft, Publish, öffentlichem GET und Rollback. [Erste Ansicht](editor.png). P0:0 P1:0 P2:2 P3:0. Demo-Hinweis beim Scrollen nicht zuverlässig sichtbar → direkt vor Arbeitsfläche ergänzt; Bedienung der Etagen über IDs für echte OSM-Gebäude unhandlich. Sicherheit 7: Rollenprüfung vorhanden, keine externe Prüfung. Betrieb ohne eingerichtete Konten gesperrt. Kein vollständiger CAD-Editor, keine Mehrfachauswahl. Entscheidung: weitere Bildschirmgrößen prüfen.

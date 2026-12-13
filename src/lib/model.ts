@@ -71,6 +71,7 @@ const place = z.strictObject({
 });
 const level = z.strictObject({
   ...meta,
+  plan:z.strictObject({media:id,controls:z.array(z.tuple([point,point])).length(3)}).optional(),
   building: id,
   ordinal: z.int(),
   name: text,
