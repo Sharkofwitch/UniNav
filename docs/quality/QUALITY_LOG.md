@@ -10,3 +10,9 @@ Geprüft: `npm view next version` → 16.5.1, Installation ohne Legacy-Flag, `np
 Funde im Setup: P0:0 P1:0 P2:0 P3:0. Rubrik Wartbarkeit 7/10: Checks lokal grün, Remote-CI offen. Produktwerte noch nicht bewertbar.
 Risiken: Docker fehlt lokal, Node 25 außerhalb Testmatrix, Overpass liefert Fehlerobjekt trotz HTTP 200. Kein Beleg für Produktionsbetrieb. Nutzer könnten die Beispielräume für echte Ziele halten; bis zum validierten Import verweist der Leerzustand auf den offiziellen Lageplan. Nächste Verbesserung: eindeutiger Demo-Modus.
 Entscheidung: Setup-Gate grün, weiter zur Spezifikation.
+
+## 2026-12-13 Phase 1 – Iterationen 1/2
+Geprüft: Matrix, Universitätsseite Raumangaben, Kartenausschnitt mit 18.808 Elementen, Architekturreview. P0:0 P1:1 P2:2 P3:2. Offline-Invalidierung, QR-Standort und Suchbudget präzisiert (ADR 005 und Architektur). Host ist nicht Zielplattform. Risiko: S1 könnte als echter Raum verstanden werden. Demo strikt trennen. Rubrik Dokumentation 8: Soll und Ist getrennt, Evidenzmatrix nach Implementierung ergänzen. Entscheidung: weiter.
+
+## 2026-12-13 Phase 2 – Iteration 1
+Geprüft: `npm run lint`, `npm run typecheck`, `npm test` (noch leer), `npm run test:e2e` 6/6, [Galerie](gallery/) alle sechs Bilder angesehen. Funde P0:0 P1:0 P2:0 P3:1. Auf 390 px benötigt der Griff Erklärung; Tastaturbezeichnung vorhanden. Kartenhintergrund ist ausschließlich ein Farbmuster der Galerie. Design 8/10: Produktzustände, Gesten auf Gerät und Screenreader noch offen. Nächster Schritt: Daten statt Muster.

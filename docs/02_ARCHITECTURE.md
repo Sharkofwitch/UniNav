@@ -18,3 +18,5 @@ Editor → gleichursprüngliche API → Sitzung und Objektprüfung → Schema �
 10. Ausfall der Quelle: geprüften lokalen Extrakt erhalten, Fehlerobjekte erkennen.
 
 Siehe [Daten](adr/001-data.md), [Karte](adr/002-map.md), [Zugriff](adr/003-access.md), [Client](adr/004-client.md).
+
+[Offline und QR](adr/005-offline.md). Node 25 war der Audit-Host; Ziel ist bewusst Node 24 LTS. Suchbudget 50 ms für die Berechnung, unter 100 ms einschließlich Anzeige. Keine Konten oder schreibbaren Daten aus dem Prototyp migrieren; initial leere Rechtevergabe, Aufbau über lokale Betreiberkonfiguration. ICU-Ausbau jenseits DE/EN ist keine Lieferanforderung.

@@ -13,17 +13,32 @@
     "format": "prettier --write src tests"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@photo-sphere-viewer/core": "^5.15.1",
+    "@photo-sphere-viewer/gyroscope-plugin": "^5.15.1",
+    "@photo-sphere-viewer/markers-plugin": "^5.15.1",
+    "argon2": "^0.45.3",
+    "better-sqlite3": "^13.2.0",
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^0.561.0",
+    "maplibre-gl": "^6.22.0",
     "next": "16.5.1",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "latest",
     "@tailwindcss/postcss": "^4",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.19.5",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "axe-core": "^4.14.1",
     "eslint": "^9",
     "eslint-config-next": "16.5.1",
     "prettier": "latest",
