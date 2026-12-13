@@ -1,0 +1,22 @@
+# Datenvertrag
+
+WGS84 `[Länge,Breite]`, Längen in Metern, Zeiten in Sekunden. Fachobjekte haben stabile ID, `provenance` (osm, official, manual, demo), `verified` und Änderungszeit. Demo nie verifiziert. Import-IDs mit Quellpräfix, sonst UUIDv7. Gelöschtes bleibt in alten Revisionen. Keine personenbezogenen Daten in öffentlichen Dokumenten.
+
+|Objekt|Schlüssel und Invarianten|Beispiel (Demo)|
+|---|---|---|
+|Campus|ID, Zentrum innerhalb Bounds, Zoom, Name|Testcampus|
+|Building|Campus, Code, DE/EN, geschlossener einfacher Ring, Höhe, Eingänge, Adresse, Zeiten, Hinweise|O|
+|Level|Gebäude + Ordinal eindeutig, Titel, Plan mit ≥3 nicht kollinearen Punktpaaren|O/2|
+|Room|Ebene, eindeutiger Campuscode, Typ, Titel, Aliasse, Ring, Tür, Kapazität, Ausstattung, buchbar, Breite, stufenlos|O2.267|
+|POI|Kategorie, Punkt, optionale Ebene, Zeiten|Haltestelle|
+|PathNode|Punkt, Ebene oder draußen, Art|Tür|
+|PathEdge|gültige Enden, Richtung, Länge, Art, Zusatzzeit, Breite, überdacht, innen, stufenlos|Aufzug|
+|Panorama|Punkt, Ebene, Medium, Nordoffset, Höhe, Links mit Ziel, yaw, pitch, Text|Eingang|
+|Media|ID, Typ, Varianten, Rechte, Zuordnung|Plan|
+|User / Session|Login eindeutig, Hash, Rolle, Gebäudemenge / Tokenhash, Ablauf|Editor O|
+|Revision / AuditLog|aufsteigende Version, Inhalt / Akteur, Zeitpunkt, Aktion und Bezug|Publish 2|
+|Setting|Campus und Schlüssel eindeutig|Wartezeit 25|
+
+Arbeitsdokument und Revisionen speichern die zusammengehörigen Fachobjekte als validiertes JSON statt separater räumlicher Tabellen. ID- und Adjazenzindizes beim Einlesen bilden. Vor Veröffentlichung Duplikate, Referenzen, Selbstschnitte, gerichtete Erreichbarkeit vom Eingang und Verbindungen der Ebenen prüfen. Öffentlicher Export enthält keine Konten, Sitzungstoken oder internen Pläne.
+
+Getrennte Namensräume: ein Demo-Dokument mit beiden Testgebäuden, ein reales Dokument. Beim Umschalten Auswahl und Route verwerfen. Ein Demo-Link muss den Modus explizit enthalten. Reale Standorte dürfen nie in das Testnetz einrasten. Bei echten Daten sind unbekannte und ungeprüfte Zugänglichkeitsmerkmale ein Ausschlussgrund im stufenlosen Profil. Im Testnetz ist die Simulation an jedem Ergebnis zu kennzeichnen.
