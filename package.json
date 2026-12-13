@@ -8,7 +8,11 @@
     "start": "next start",
     "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/unit --passWithNoTests",
+    "test": "vitest run tests/unit",
+    "osm:import": "tsx scripts/osm.ts",
+    "db:setup": "tsx scripts/setup.ts",
+    "graph:check": "tsx scripts/check.ts",
+    "db:backup": "tsx scripts/backup.ts",
     "test:e2e": "playwright test",
     "format": "prettier --write src tests"
   },

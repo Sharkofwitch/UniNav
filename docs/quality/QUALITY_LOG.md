@@ -16,3 +16,6 @@ Geprüft: Matrix, Universitätsseite Raumangaben, Kartenausschnitt mit 18.808 El
 
 ## 2026-12-13 Phase 2 – Iteration 1
 Geprüft: `npm run lint`, `npm run typecheck`, `npm test` (noch leer), `npm run test:e2e` 6/6, [Galerie](gallery/) alle sechs Bilder angesehen. Funde P0:0 P1:0 P2:0 P3:1. Auf 390 px benötigt der Griff Erklärung; Tastaturbezeichnung vorhanden. Kartenhintergrund ist ausschließlich ein Farbmuster der Galerie. Design 8/10: Produktzustände, Gesten auf Gerät und Screenreader noch offen. Nächster Schritt: Daten statt Muster.
+
+## 2026-12-13 Phase 3 – Iterationen 1/2
+Geprüft: `npm run osm:import -- …/upb.json`, `npm run db:setup`, `npm run graph:check`, direkter Aufruf GET für beide Datenstände (200, ausschließlich osm bzw. demo), `npm run db:backup` 398 Seiten, Lint, Typecheck, Vitest 3/3. Funde P0:0 P1:1 P2:1 P3:0. Mehrere getrennte Inseln mit eigenem Eingang bestanden den ersten Entwurf. Jetzt größte Komponente importiert und zusätzlicher Zusammenhangstest. Gemischte Provenienz gesperrt. 21 echte Ziele mit direktem Eingangsknoten; 89 Orte sind keine 89 routbaren Ziele. Keine Barrierefreiheitsfreigabe. Datenintegrität 8: offene Vor-Ort-Prüfung, keine Multipolygone, Wegeattribute unvollständig. Entscheidung: Kartenansicht mit explizitem Hinweis.

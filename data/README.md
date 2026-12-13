@@ -1,0 +1,2 @@
+# OSM-Auszug
+`upb.json` und `../public/context.json`: © OpenStreetMap-Mitwirkende, [ODbL 1.0](https://www.openstreetmap.org/copyright), abgeleitete Daten ebenfalls ODbL 1.0. Abruf 13.12.2026 über https://api.openstreetmap.org/api/0.6/map.json?bbox=8.763,51.703,8.781,51.711 . Keine Nutzer- oder Bearbeiterdaten übernommen. Lokalen Ausschnitt mit `npm run osm:import -- /pfad/map.json` umwandeln. Nur einfache Wege, keine Multipolygone. Nicht als geprüfte Zugänglichkeit verwenden.
