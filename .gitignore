@@ -43,4 +43,5 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /storage/
+/public/maplibre-gl-*.mjs
 !.env.example

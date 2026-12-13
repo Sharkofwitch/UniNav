@@ -1,0 +1,39 @@
+import {test,expect} from "@playwright/test"
+test.use({locale:"de-DE",permissions:[]})
+for(const width of [390,820,1440])for(const colorScheme of ["light","dark"] as const){
+ test(`Campus ${width} ${colorScheme}`,async({page})=>{
+ const errors:string[]=[]
+ page.on("pageerror",e=>errors.push(e.message))
+ page.on("console",m=>{
+ if(m.type()==="warning"&&m.text().includes("GL Driver Message")&&m.text().includes("GPU stall due to ReadPixels")){
+ test.info().annotations.push({type:"GPU",description:m.text()});return
+ }
+ if(["warning","error"].includes(m.type()))errors.push(m.text())
+ })
+ page.on("response",r=>{if(r.status()>=400)errors.push(r.url())})
+ await page.setViewportSize({width,height:844})
+ await page.emulateMedia({colorScheme})
+ await page.goto("/")
+ await expect(page.locator(".maplabel").first()).toBeAttached()
+ await page.screenshot({path:`docs/quality/map/${width}-${colorScheme}.png`})
+ if(width===390&&colorScheme==="light"){
+ await page.mouse.move(150,300)
+ await page.mouse.down()
+ const before=Date.now()
+ await page.mouse.move(230,320,{steps:30})
+ await page.mouse.up()
+ console.log("Chromium input events/s during pan",30000/(Date.now()-before))
+ }
+ await page.getByLabel("Mein Standort").click()
+ await expect(page.getByText(/Standort nicht verfügbar/)).toBeVisible()
+ await page.getByText(/Indoor-Navigation als Demo/).click()
+ await page.getByRole("searchbox").fill("o2 267")
+ await page.locator(".result").first().click()
+ await expect(page.getByRole("heading",{name:"O2.267"})).toBeVisible()
+ await expect(page.getByText(/Etage 2 · Gebäude O/)).toBeVisible()
+ await page.getByText("3D",{exact:true}).click()
+ await page.getByRole("button",{name:"EG",exact:true}).click()
+ await expect(page.locator(".result").first()).toContainText("O0.")
+ expect(errors).toEqual([])
+ })
+}

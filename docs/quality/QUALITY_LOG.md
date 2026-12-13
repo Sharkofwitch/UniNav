@@ -19,3 +19,6 @@ Geprüft: `npm run lint`, `npm run typecheck`, `npm test` (noch leer), `npm run 
 
 ## 2026-12-13 Phase 3 – Iterationen 1/2
 Geprüft: `npm run osm:import -- …/upb.json`, `npm run db:setup`, `npm run graph:check`, direkter Aufruf GET für beide Datenstände (200, ausschließlich osm bzw. demo), `npm run db:backup` 398 Seiten, Lint, Typecheck, Vitest 3/3. Funde P0:0 P1:1 P2:1 P3:0. Mehrere getrennte Inseln mit eigenem Eingang bestanden den ersten Entwurf. Jetzt größte Komponente importiert und zusätzlicher Zusammenhangstest. Gemischte Provenienz gesperrt. 21 echte Ziele mit direktem Eingangsknoten; 89 Orte sind keine 89 routbaren Ziele. Keine Barrierefreiheitsfreigabe. Datenintegrität 8: offene Vor-Ort-Prüfung, keine Multipolygone, Wegeattribute unvollständig. Entscheidung: Kartenansicht mit explizitem Hinweis.
+
+## 2026-12-13 Phase 4 – Iterationen 1/2
+Funde P0:1 P1:0 P2:1 P3:0. Worker im Dev-Bundle lud nicht; lokale Originaldateien per postinstall und explizite URL. Regression: Maplabels in Playwright. SwiftShader meldet ReadPixels-Stalls bei Screenshots; als GPU-Annotation erhalten, keine Anwendungswarnung. Die Eingaberate ist kein FPS-Beleg. 60 fps auf Android offen. Nutzer könnten 3D als Höhenmessung verstehen: ohne Höhe keine Extrusion. Weiter prüfen.
