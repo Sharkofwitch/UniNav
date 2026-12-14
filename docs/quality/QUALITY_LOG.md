@@ -1,5 +1,8 @@
 # Prüfprotokoll
 
+## 2026-12-14 – Ausstehende unabhängige Prüfungen
+Die Architektur- und Datenprüfung (Phase 10) und die Betriebsprüfung (Phase 11) endeten beide mit `ECONNREFUSED`. Keine der beiden Prüfungen lieferte eine Bewertung. Beide nach Wiederherstellung der Verbindung erneut anfordern; sie zählen nicht als saubere Kritikrunden.
+
 ## 2026-12-14 Phase 11 – Iteration 2
 Gesamtlauf 45/45 auf Produktionsbuild. 30 Bilder als Übersicht angesehen. Kartenhintergründe sichtbar, Redaktion auf 390 px sehr lang, Tour bei 820 px dunkel noch im Übergang. [Lighthouse](lighthouse.json) 100/100/96, LCP 764 ms, CLS 0. P0:0 P1:1 P2:2 P3:0. Bei der Wiederherstellung wurden Herkunft, Zeitstempel und ggf. Prüfstatus wie bei einer neuen Bearbeitung überschrieben. Korrektur: validierten historischen Inhalt unverändert als neue Revision schreiben, Akteur und Zeitpunkt separat protokollieren. Erneuter Build und Admin-Lauf 10/10: parallele Entwürfe mit identischer Versionsnummer ergaben einmal 200 und einmal 409, danach vollständige Gleichheit des wiederhergestellten OSM-Dokuments mit dem Original. Lint und Typprüfung grün. Keine vollständige Freigabe, siehe [Abnahmestand](../06_FINAL_REPORT.md).
 
