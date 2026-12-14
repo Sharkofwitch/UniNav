@@ -137,7 +137,8 @@ type Props = {
 function Workspace({ state, action, report, busy }: Props) {
   const { user, version, history, audit } = state;
   const admin = user.role === "admin",
-    viewer = user.role === "viewer";
+    viewer =
+      user.role === "viewer" || (!admin && state.data.id !== "simulation");
   const [data, set] = useState(state.data),
     [past, back] = useState<Campus[]>([]),
     [future, forward] = useState<Campus[]>([]);
@@ -311,9 +312,7 @@ function Workspace({ state, action, report, busy }: Props) {
                 .map((p) => {
                   const can =
                     admin ||
-                    (user.role === "editor" &&
-                      p.kind === "room" &&
-                      p.building === user.scope);
+                    (!viewer && p.kind === "room" && p.building === user.scope);
                   return (
                     <div key={p.id} className="record">
                       <span>

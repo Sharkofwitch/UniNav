@@ -23,9 +23,9 @@
 |01|[Lighthouse](lighthouse.json) lokaler Lauf, [Protokoll](QUALITY_LOG.md). LCP erfasst die Adresse. INP und reale Bildrate offen.|
 |02–03|Such- und Routingtests wie oben; A* gegen unabhängige Kantenrelaxation ab A zu allen 21 verknüpften Orten, Standardprofil. Routengrenze in Node gemessen, nicht auf physischem Gerät.|
 |04|[axe und Tastatur](../../tests/e2e/a11y.spec.ts) in 320 px. Keine manuelle WCAG-Zertifizierung.|
-|05|[Rollen](../../tests/e2e/admin.spec.ts), `src/proxy.ts`, Audit. Keine vollständige ASVS-Prüfung.|
+|05|[Rollen und Campusgrenzen](../../tests/e2e/admin.spec.ts), [getrennte Anmeldezähler](../../tests/unit/login.test.ts), `src/proxy.ts`, Audit. Keine vollständige ASVS-Prüfung.|
 |06|`src/app/info/page.tsx`, lokales Routing und selbst gehostete Dateien. Datenschutzfreigabe offen.|
-|07|Migrationen 001–003, Backup und Health im [Protokoll](QUALITY_LOG.md).|
+|07|Migrationen 001–004, Backup und Health im [Protokoll](QUALITY_LOG.md).|
 |08|ESLint, strict, V8-Kernabdeckung im Protokoll.|
 |09|Chromium automatisiert. Übrige Browser und Vorversionen offen.|
 |10|Dockerfile, Compose, `.env.example`, [README](../../README.md), [CI-Starttest](../../.github/workflows/check.yml) mit leerem und erneut eingebundenem Volume. Docker-Lauf offen.|

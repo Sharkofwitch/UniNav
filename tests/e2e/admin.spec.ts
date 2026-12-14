@@ -32,6 +32,17 @@ for (const name of ["admin", "editor", "viewer"]) {
     });
     expect(file.status()).toBe(name === "admin" ? 422 : 403);
     if (name !== "admin") {
+      const real = await (await post({ action: "read", campus: "upb" })).json();
+      expect(
+        (
+          await post({
+            action: "draft",
+            campus: "upb",
+            version: real.version,
+            data: real.data,
+          })
+        ).status(),
+      ).toBe(403);
       expect((await post({ ...draft, action: "publish" })).status()).toBe(403);
       expect(
         (
@@ -43,6 +54,7 @@ for (const name of ["admin", "editor", "viewer"]) {
       room.building = "O";
     }
     room.name = "Redaktion";
+    if (name === "editor") delete room.capacity;
     expect((await post(draft)).status()).toBe(name === "viewer" ? 403 : 200);
     if (name !== "viewer") expect((await post(draft)).status()).toBe(409);
     await post({ action: "logout" });

@@ -1,5 +1,8 @@
 # Prüfprotokoll
 
+## 2026-12-14 Phase 8 – Nachholprüfung der Rollen
+Unabhängige Prüfung: P0:0 P1:0 P2:1 P3:2. Globaler Anmeldezähler durch getrennte Kontozähler ersetzt, für unbekannte Nutzer denselben Passwortprüfaufwand vorgesehen. Keine IP-Erfassung; zusätzlicher Schutz vor Lastspitzen liegt beim Betreiber. Editor-Schreibzugriff serverseitig auf `simulation` und Gebäude O begrenzt, Kapazität kann auch entfernt werden. Leserechte an Entwürfen und Schutz der Grundrissbilder in README präzisiert. Vor der Migration lokales Backup (416 Seiten); Update auf Schema 4, beide Graphen, 92/92 Unit-Tests, Lint, Produktionsbuild und 10/10 Admin-E2E mit frischer DB erfolgreich. Kein Nachweis für exakt gleiches Zeitverhalten.
+
 ## 2026-12-14 Phase 11 – Iteration 4
 `npm run test:e2e -- --max-failures=2` mit neuem Produktionsbuild: 46/46. Die vier Suchzeiten lagen zwischen 6,1 und 42,5 ms bei 20.011 Indexeinträgen. `npm run graph:check`, `npm run lint`, `npm run typecheck` und Kernabdeckung grün.
 

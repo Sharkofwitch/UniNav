@@ -22,19 +22,26 @@ export function session(token: string) {
 export function logout(token: string) {
   sql.prepare("DELETE FROM sessions WHERE token=?").run(hash(token));
 }
+// Match the cost of checking a configured account. This digest can never authorize a session.
+const dummyDigest =
+  "$argon2id$v=19$m=65536,t=3,p=4$TmQUM1qHH/+gKz0ZYNRy5Q$W/YOuNCgegQX25/jHJ+sNYFfF63y8WMNAkSJpdg6roM";
 export async function login(name: string, password: string) {
   const bucket = Math.floor(Date.now() / 60000);
+  const user = sql.prepare("SELECT hash FROM users WHERE login=?").get(name) as
+    { hash: string } | undefined;
+  const account = user ? hash(name) : "unknown";
   sql.prepare("DELETE FROM attempts WHERE bucket<?").run(bucket);
   sql.prepare("DELETE FROM sessions WHERE expires<=?").run(Date.now());
   const row = sql
     .prepare(
-      "INSERT INTO attempts VALUES (?,1) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count",
+      "INSERT INTO attempts VALUES (?,?,1) ON CONFLICT(bucket,account) DO UPDATE SET count=count+1 WHERE count<15 RETURNING count",
     )
-    .get(bucket) as { count: number };
-  if (row.count > 15) return 429;
-  const user = sql.prepare("SELECT hash FROM users WHERE login=?").get(name) as
-    { hash: string } | undefined;
-  if (!user || !(await verify(user.hash, password))) return 401;
+    .get(bucket, account);
+  if (!row) return 429;
+  if (!(await verify(user?.hash ?? dummyDigest, password)) || !user) return 401;
+  sql
+    .prepare("UPDATE attempts SET count=count-1 WHERE bucket=? AND account=?")
+    .run(bucket, account);
   const token = randomBytes(32).toString("hex");
   sql
     .prepare("INSERT INTO sessions VALUES (?,?,?)")
@@ -57,6 +64,7 @@ export function editorAllowed(before: Campus, after: Campus, scope: string) {
     p.name = next.name;
     p.en = next.en;
     if (next.capacity !== undefined) p.capacity = next.capacity;
+    else delete p.capacity;
   });
   return isDeepStrictEqual(expected, after);
 }
@@ -67,7 +75,7 @@ export function execute(user: Account, input: unknown) {
   if (action !== "read") {
     if (
       user.role !== "admin" &&
-      !(user.role === "editor" && action === "draft")
+      !(user.role === "editor" && campus === "simulation" && action === "draft")
     )
       return { error: "Keine Berechtigung", status: 403 };
     const before = draft(campus);

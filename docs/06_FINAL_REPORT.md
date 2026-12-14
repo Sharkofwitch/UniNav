@@ -9,7 +9,7 @@ Die [Startanleitung und Redaktion](../README.md) beschreibt den Betrieb. Zum Aus
 |Prüfung|Befund|
 |---|---|
 |Produktionsbuild, Lint, strikte Typprüfung|Erfolgreich. `npm audit` meldete zum Prüfzeitpunkt keine bekannten Schwachstellen.|
-|Kernlogik|91 Unit-Tests bestanden. Modell, Suche und Routing zusammen: 96,81 % Statements, 91,60 % Branches, 98,71 % Zeilen.|
+|Kernlogik|92 Unit-Tests bestanden. Modell, Suche und Routing zusammen: 96,81 % Statements, 91,60 % Branches, 98,71 % Zeilen.|
 |Chromium|46/46 im Gesamtlauf einschließlich paralleler Entwürfe und Rollback. Die Tests berühren alle acht Szenarien; Einschränkungen unten.|
 |Suche|Vier Eingaben bei 20.011 Indexeinträgen: 6,1–42,5 ms im letzten Gesamtlauf. Kein Perzentil über alle Anfragen.|
 |[Lighthouse mobil](quality/lighthouse.json)|93 Performance, 100 Barrierefreiheit, 96 Best Practices. Simulierte Drosselung, LCP 871 ms, CLS 0, TBT 306 ms. LCP erfasst die Adresse, nicht die bedienbare Karte.|
