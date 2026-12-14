@@ -1,6 +1,19 @@
 # Prüfprotokoll
 
-## 2026-12-14 – Ausstehende unabhängige Prüfungen
+## 2026-12-14 Phase 11 – Iteration 4
+`npm run test:e2e -- --max-failures=2` mit neuem Produktionsbuild: 46/46. Die vier Suchzeiten lagen zwischen 6,1 und 42,5 ms bei 20.011 Indexeinträgen. `npm run graph:check`, `npm run lint`, `npm run typecheck` und Kernabdeckung grün.
+
+Nachprüfung 1: Architektur- und Betriebsreview der Änderungen ohne bestätigte P0/P1. Nachprüfung 2 durch weiteren Reviewer: zwei Verdachtsfälle nach Nachlesen zurückgenommen. `dequeue` läuft nur bei nichtleerer Queue und kehrt beim letzten Element früh zurück. Der API-Fehler enthält weiterhin `error` neben `issues`. Kein bestätigter P0/P1 im geprüften Diff. Keine projektweite Abnahme. Neuer Lighthouse-Lauf: 93/100/96, LCP 871 ms (Campusadresse), CLS 0, TBT 306 ms. Der aktuelle Wert ersetzt die frühere Messung im Bericht.
+
+## 2026-12-14 Phase 11 – Iteration 3
+Die unabhängigen Daten- und Betriebsprüfungen waren im zweiten Anlauf erreichbar. Befunde und Gegenprüfung:
+
+- Vermuteter P0 in `editorAllowed` nicht reproduzierbar: `structuredClone` lieferte unterschiedliche Referenzen für Array und Einträge. Die Rollenprüfung weist fremde Gebäudezuordnungen ab. `nearest` beschränkt GPS und freie Kartenpunkte absichtlich auf Außenwege; die Ebene eines Gebäudes ist daraus nicht ableitbar.
+- P1 Datenherkunft: ursprüngliche OSM-Quelle zusätzlich zu `manual` im Entwurf bewahren. P1 Skalierung: binärer Min-Heap statt Sortieren bei jedem A*-Schritt, Vergleich der Standardzeiten mit unabhängiger Kantenrelaxation. P1 Diagnose: vollständige Graphfehler in Importvorschau, Prüfung und API. 91/91 Unit-Tests, 96,81 % Statements, 91,60 % Branches. Die Profilstrafe wird zur Auswahl addiert und zur Zeitanzeige abgezogen; kein negativer Zeitwert nachgewiesen.
+- Betriebsreview: `git ls-files` bestätigt `.github/workflows/check.yml`; die gemeldete leere Workflow-Liste war falsch. 21 Orte verweisen auf Knoten vom Typ `entrance`. P1 Nachweis offen: Docker, Podman und Colima fehlen. CI-Job für Start und Neuanlage des Containers mit persistentem Volume ergänzt, beide YAML-Dateien lokal geparst. Keine Aussage über den Remote-Lauf.
+- P2 Bedienung: Fokusverlust nach Escape reproduziert und behoben. Die Kartenpunktauswahl lässt sich abbrechen und ein gesetzter Punkt durch einen manuellen Start ersetzen. S8 und S5/S6 je 4/4. Ein Lauf hatte Zeitüberschreitungen in S2/S3 und S4; einzeln nachgeprüft. Der Test schwenkte den Hotspot aus dem Sichtfeld; nun Standortwechsel vor Schwenk. S4 6/6 inkl. Position, Richtung und Fokus. Neue Routen- und Tourbilder als Montage angesehen.
+
+## 2026-12-14 – Erster Versuch der unabhängigen Prüfungen
 Die Architektur- und Datenprüfung (Phase 10) und die Betriebsprüfung (Phase 11) endeten beide mit `ECONNREFUSED`. Keine der beiden Prüfungen lieferte eine Bewertung. Beide nach Wiederherstellung der Verbindung erneut anfordern; sie zählen nicht als saubere Kritikrunden.
 
 ## 2026-12-14 Phase 11 – Iteration 2
