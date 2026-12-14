@@ -516,10 +516,9 @@ function Workspace({ state, action, report, busy }: Props) {
                     {diff(data, candidate.data).length} Änderungen ·{" "}
                     {candidate.errors.length} Graphfehler
                   </p>
-                  <pre>
+                  <pre className="max-h-80 overflow-auto" tabIndex={0}>
                     {candidate.errors
                       .concat(diff(data, candidate.data))
-                      .slice(0, 40)
                       .join("\n")}
                   </pre>
                   <button
@@ -583,6 +582,14 @@ function Workspace({ state, action, report, busy }: Props) {
           {errors.slice(0, 10).map((e, i) => (
             <p key={i}>{e}</p>
           ))}
+          {errors.length > 10 && (
+            <details>
+              <summary>{errors.length - 10} weitere Fehler</summary>
+              <p className="whitespace-pre-line">
+                {errors.slice(10).join("\n")}
+              </p>
+            </details>
+          )}
           <h3>Datenqualität</h3>
           <p>
             {data.places.length} Orte · {data.nodes.length} Knoten ·{" "}

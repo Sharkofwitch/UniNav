@@ -12,6 +12,7 @@ export function Directions({
   close,
   draw,
   pick,
+  picking,
   point,
   floor,
   level,
@@ -21,7 +22,8 @@ export function Directions({
   destination: Place;
   close: () => void;
   draw: (lines?: Point[][]) => void;
-  pick: () => void;
+  pick: (active: boolean) => void;
+  picking: boolean;
   point?: Point;
   floor?: string;
   level: (f?: string) => void;
@@ -73,6 +75,8 @@ export function Directions({
     if (!follow || demo) return;
     const stop = () => {
       watch(false);
+      setPoint(undefined);
+      advance(-1);
       notify(
         en
           ? "Location unavailable. Select a start."
@@ -128,7 +132,7 @@ export function Directions({
           <X />
         </button>
       </div>
-      {source ? (
+      {picking ? null : source ? (
         <p>
           {t(
             "Start am nächsten Wegepunkt (max. 25 m)",
@@ -136,19 +140,32 @@ export function Directions({
           )}
         </p>
       ) : (
-        field(start, from, "Start")
+        field(
+          start,
+          (id) => {
+            watch(false);
+            notify("");
+            from(id);
+          },
+          "Start",
+        )
       )}
       <div className="row">
         <button
           onClick={() => {
             watch(false);
             setPoint(undefined);
-            pick();
+            advance(-1);
+            notify("");
+            from("");
+            pick(!picking && !point);
           }}
         >
-          {t("Kartenpunkt", "Map point")}
+          {picking || point
+            ? t("Start manuell wählen", "Select start manually")
+            : t("Kartenpunkt", "Map point")}
         </button>
-        {!source && start && (
+        {!picking && !source && start && (
           <button
             aria-label={t("Tauschen", "Swap")}
             onClick={() => {
@@ -161,11 +178,13 @@ export function Directions({
           </button>
         )}
       </div>
-      {!demo && !point && (
+      {!demo && !point && !picking && (
         <button
           aria-pressed={follow}
           onClick={() => {
             from("");
+            advance(-1);
+            notify("");
             setPoint(undefined);
             watch(!follow);
           }}

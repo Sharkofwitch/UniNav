@@ -21,6 +21,10 @@ for (const width of [390, 1440])
       await page.getByRole("searchbox").press("Enter");
       await expect(page.getByText(/noch keinen Rundumblick/)).toBeVisible();
       await page.getByRole("button", { name: "Route", exact: true }).click();
+      await page.getByRole("button", { name: "Kartenpunkt" }).click();
+      await expect(page.getByText("Tippe auf einen Außenweg.")).toBeVisible();
+      await page.getByRole("button", { name: "Start manuell wählen" }).click();
+      await expect(page.getByText("Tippe auf einen Außenweg.")).toHaveCount(0);
       await page
         .getByRole("combobox", { name: "Start", exact: true })
         .selectOption({ label: "O" });

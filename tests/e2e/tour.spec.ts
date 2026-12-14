@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { evidence } from "./evidence";
+test.use({ locale: "en-US" });
 test("20 viewer cycles", async ({ page }) => {
   test.setTimeout(120000);
   await page.goto("/r/O2.267?demo");
@@ -38,15 +39,38 @@ for (const width of [390, 820, 1440])
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme });
       await page.goto("/r/O2.267?demo");
-      await page.getByText(/360° ·/).click();
+      const trigger = page.getByRole("button", { name: "360° · Look around" });
+      await trigger.click();
       const jump = page.locator(".jump");
       await expect(jump).toBeVisible({ timeout: 12000 });
-      await page.screenshot({ path: evidence(`tour/${width}-${colorScheme}`) });
+      const cone = page.locator(".mini svg g");
+      const before = await cone.getAttribute("transform");
+      await page.screenshot({
+        path: evidence(`tour/${width}-${colorScheme}`),
+        animations: "disabled",
+      });
       await jump.click();
       await expect(page.getByText("360° · O", { exact: true })).toBeVisible();
       await expect(jump).toBeVisible();
+      const point = before!.split(" rotate")[0];
+      await expect
+        .poll(
+          async () =>
+            (await cone.getAttribute("transform"))?.split(" rotate")[0],
+        )
+        .not.toBe(point);
+      const direction = await cone.getAttribute("transform");
+      await page.keyboard.down("ArrowRight");
+      try {
+        await expect
+          .poll(() => cone.getAttribute("transform"))
+          .not.toBe(direction);
+      } finally {
+        await page.keyboard.up("ArrowRight");
+      }
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(trigger).toBeFocused();
       expect(errors).toEqual([]);
     });
   }

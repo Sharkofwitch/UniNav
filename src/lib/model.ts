@@ -1,8 +1,10 @@
 import { z } from "zod";
 const id = z.string().regex(/^[A-Za-z0-9._:-]{1,100}$/);
+const provenance = z.enum(["osm", "official", "manual", "demo"]);
 const meta = {
   id,
-  provenance: z.enum(["osm", "official", "manual", "demo"]),
+  provenance,
+  originalProvenance: provenance.optional(),
   verified: z.boolean(),
   updatedAt: z.iso.datetime(),
 };
@@ -247,6 +249,6 @@ export function graphCheck(c: Campus) {
 export function validate(data: unknown) {
   const c = schema.parse(data),
     errors = graphCheck(c);
-  if (errors.length) throw Error(errors.slice(0, 20).join("; "));
+  if (errors.length) throw Error(errors.join("; "));
   return c;
 }

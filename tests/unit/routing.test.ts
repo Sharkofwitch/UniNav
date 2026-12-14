@@ -52,3 +52,32 @@ test("OSM A → O: connected but not verified step-free", () => {
   expect(performance.now() - start).toBeLessThan(200);
   expect(route(upb, id("A"), id("O"), "stepfree")).toBeNull();
 });
+test("A* agrees with independent edge relaxation for all linked campus destinations from A", () => {
+  const campus = validate(JSON.parse(readFileSync("data/upb.json", "utf8")));
+  const start = campus.places.find((p) => p.code === "A")!.node!;
+  const best = new Map([[start, 0]]);
+  for (let pass = 1; pass < campus.nodes.length; pass++) {
+    let changed = false;
+    for (const edge of campus.edges) {
+      const time =
+        edge.length / 1.3 +
+        (edge.extra ?? 0) +
+        (edge.kind === "lift" ? campus.wait : edge.kind === "door" ? 2 : 0);
+      function relax(a: string, b: string) {
+        const cost = (best.get(a) ?? Infinity) + time;
+        if (cost < (best.get(b) ?? Infinity)) {
+          best.set(b, cost);
+          changed = true;
+        }
+      }
+      relax(edge.from, edge.to);
+      if (!edge.oneWay) relax(edge.to, edge.from);
+    }
+    if (!changed) break;
+  }
+  for (const place of campus.places) {
+    if (!place.node) continue;
+    const result = route(campus, start, place.node);
+    expect(result?.seconds).toBeCloseTo(best.get(place.node)!, 7);
+  }
+});

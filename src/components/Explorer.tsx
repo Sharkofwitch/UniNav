@@ -81,6 +81,7 @@ function Explorer({ data, revision, index }: Snapshot) {
   const [recent, remember] = useState(() => read(data.id + "-recent"));
   const [cursor, move] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const tourTrigger = useRef<HTMLButtonElement>(null);
   const places = useMemo(
     () => new Map(data.places.map((p) => [p.id, p])),
     [data],
@@ -374,9 +375,15 @@ function Explorer({ data, revision, index }: Snapshot) {
             destination={place}
             close={stop}
             {...{ draw, point, floor, level }}
-            pick={() => {
-              pick(true);
-              report(t("Tippe auf einen Außenweg.", "Tap an outdoor path."));
+            picking={picking}
+            pick={(active) => {
+              pick(active);
+              setPoint(undefined);
+              report(
+                active
+                  ? t("Tippe auf einen Außenweg.", "Tap an outdoor path.")
+                  : "",
+              );
             }}
           />
         ) : place ? (
@@ -449,7 +456,7 @@ function Explorer({ data, revision, index }: Snapshot) {
             />
             {pano ? (
               <>
-                <button onClick={() => show(true)}>
+                <button ref={tourTrigger} onClick={() => show(true)}>
                   360° · {t("Umsehen", "Look around")}
                 </button>
                 {tour && (
@@ -463,7 +470,12 @@ function Explorer({ data, revision, index }: Snapshot) {
                       views={data.panoramas!}
                       initial={pano.id}
                       en={en}
-                      close={() => show(false)}
+                      close={() => {
+                        show(false);
+                        requestAnimationFrame(() =>
+                          tourTrigger.current?.focus(),
+                        );
+                      }}
                     />
                   </Boundary>
                 )}

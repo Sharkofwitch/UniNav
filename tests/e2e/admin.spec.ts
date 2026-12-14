@@ -72,6 +72,7 @@ test("parallel drafts conflict and rollback preserves OSM provenance", async ({
     clients.map((client, i) => {
       const data = snapshots[i].data;
       data.places[0].name = `QA ${i}`;
+      data.places[0].originalProvenance = "official";
       return client.post(api, {
         headers,
         data: { action: "draft", campus, version, data },
@@ -81,6 +82,7 @@ test("parallel drafts conflict and rollback preserves OSM provenance", async ({
   expect(writes.map((r) => r.status()).sort()).toEqual([200, 409]);
   const saved = await writes.find((r) => r.ok())!.json();
   expect(saved.data.places[0].provenance).toBe("manual");
+  expect(saved.data.places[0].originalProvenance).toBe("osm");
   const restored = await request.post(api, {
     headers,
     data: {

@@ -8,6 +8,39 @@ import {
 export type Profile = "standard" | "stepfree" | "covered";
 export type Leg = { from: Vertex; to: Vertex; edge: Edge };
 export type Route = { legs: Leg[]; seconds: number; meters: number };
+type Candidate = { id: string; priority: number; g: number };
+
+// Binary min-heap. An improved path adds a new candidate; stale costs are
+// discarded when popped, so no node-to-index bookkeeping is needed.
+function enqueue(heap: Candidate[], item: Candidate) {
+  let i = heap.length;
+  while (i > 0) {
+    const parent = Math.floor((i - 1) / 2);
+    if (heap[parent].priority <= item.priority) break;
+    heap[i] = heap[parent];
+    i = parent;
+  }
+  heap[i] = item;
+}
+function dequeue(heap: Candidate[]) {
+  const first = heap[0];
+  const last = heap.pop()!;
+  if (!heap.length) return first;
+  let i = 0;
+  while (2 * i + 1 < heap.length) {
+    let child = 2 * i + 1;
+    if (
+      child + 1 < heap.length &&
+      heap[child + 1].priority < heap[child].priority
+    )
+      child++;
+    if (last.priority <= heap[child].priority) break;
+    heap[i] = heap[child];
+    i = child;
+  }
+  heap[i] = last;
+  return first;
+}
 export function route(
   c: Campus,
   start: string,
@@ -46,8 +79,7 @@ export function route(
     prior = new Map<string, Leg>();
   const queue = [{ id: start, priority: 0, g: 0 }];
   while (queue.length) {
-    queue.sort((a, b) => b.priority - a.priority);
-    const { id, g } = queue.pop()!;
+    const { id, g } = dequeue(queue);
     if (g !== cost.get(id)) continue;
     if (id === end) {
       const legs: Leg[] = [];
@@ -77,7 +109,7 @@ export function route(
       if (seconds >= (cost.get(to.id) ?? Infinity)) continue;
       cost.set(to.id, seconds);
       prior.set(to.id, leg);
-      queue.push({
+      enqueue(queue, {
         id: to.id,
         g: seconds,
         priority: seconds + distance(to.position, goal.position) * scale,

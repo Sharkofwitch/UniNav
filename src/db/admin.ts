@@ -102,7 +102,11 @@ export function execute(user: Account, input: unknown) {
       return { error: "Änderung außerhalb der Freigabe", status: 403 };
     const errors = graphCheck(data);
     if (action !== "draft" && errors.length)
-      return { error: errors.slice(0, 5).join("; "), status: 422 };
+      return {
+        error: errors.slice(0, 5).join("; "),
+        issues: errors,
+        status: 422,
+      };
     const media = sql.prepare(
       "SELECT 1 FROM media WHERE id=? AND campus=? AND kind=?",
     );
@@ -131,6 +135,10 @@ export function execute(user: Account, input: unknown) {
             item.updatedAt = now;
             if (campus === "upb" && item.provenance === "osm")
               item.provenance = "manual";
+            const source = old?.originalProvenance ?? old?.provenance;
+            if (source && source !== item.provenance)
+              item.originalProvenance = source;
+            else delete item.originalProvenance;
             if (user.role === "editor" || (old?.verified && item.verified))
               item.verified = false;
           }
