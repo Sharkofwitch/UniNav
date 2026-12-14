@@ -1,0 +1,185 @@
+import { test, expect } from "@playwright/test";
+import sharp from "sharp";
+import { evidence } from "./evidence";
+const api = "/api/admin";
+const headers = { Origin: "http://127.0.0.1:3219", "X-UniNav": "1" };
+const campus = "simulation";
+const password = (name: string) => process.env.UNINAV_TEST_KEY + name;
+for (const name of ["admin", "editor", "viewer"]) {
+  test(`Admin API · ${name}`, async ({ request }) => {
+    const post = (data: unknown) => request.post(api, { headers, data });
+    expect((await post({ action: "read", campus })).status()).toBe(401);
+    expect(
+      (
+        await request.post(api, {
+          data: { action: "login", name, password: password(name) },
+        })
+      ).status(),
+    ).toBe(403);
+    expect(
+      (
+        await post({ action: "login", name, password: password(name) })
+      ).status(),
+    ).toBe(200);
+    const { data, version } = await (
+      await post({ action: "read", campus })
+    ).json();
+    const room = data.places.find((p: { id: string }) => p.id === "O2.267");
+    const draft = { action: "draft", version, campus, data };
+    const file = await request.post(api + "?kind=plan&campus=simulation", {
+      headers: { ...headers, "content-type": "image/png" },
+      data: Buffer.from("not an image"),
+    });
+    expect(file.status()).toBe(name === "admin" ? 422 : 403);
+    if (name !== "admin") {
+      const real = await (await post({ action: "read", campus: "upb" })).json();
+      expect(
+        (
+          await post({
+            action: "draft",
+            campus: "upb",
+            version: real.version,
+            data: real.data,
+          })
+        ).status(),
+      ).toBe(403);
+      expect((await post({ ...draft, action: "publish" })).status()).toBe(403);
+      expect(
+        (
+          await post({ action: "rollback", version, campus, revision: 2 })
+        ).status(),
+      ).toBe(403);
+      room.building = "W";
+      expect((await post(draft)).status()).toBe(403);
+      room.building = "O";
+    }
+    room.name = "Redaktion";
+    if (name === "editor") delete room.capacity;
+    expect((await post(draft)).status()).toBe(name === "viewer" ? 403 : 200);
+    if (name !== "viewer") expect((await post(draft)).status()).toBe(409);
+    await post({ action: "logout" });
+    expect((await post({ action: "read", campus })).status()).toBe(401);
+  });
+}
+test("parallel drafts conflict and rollback preserves OSM provenance", async ({
+  request,
+  page,
+}) => {
+  const campus = "upb";
+  const clients = [request, page.request];
+  const snapshots = await Promise.all(
+    clients.map(async (client) => {
+      const login = await client.post(api, {
+        headers,
+        data: { action: "login", name: "admin", password: password("admin") },
+      });
+      expect(login.status()).toBe(200);
+      return (
+        await client.post(api, { headers, data: { action: "read", campus } })
+      ).json();
+    }),
+  );
+  const { published, history, version } = snapshots[0];
+  const writes = await Promise.all(
+    clients.map((client, i) => {
+      const data = snapshots[i].data;
+      data.places[0].name = `QA ${i}`;
+      data.places[0].originalProvenance = "official";
+      return client.post(api, {
+        headers,
+        data: { action: "draft", campus, version, data },
+      });
+    }),
+  );
+  expect(writes.map((r) => r.status()).sort()).toEqual([200, 409]);
+  const saved = await writes.find((r) => r.ok())!.json();
+  expect(saved.data.places[0].provenance).toBe("manual");
+  expect(saved.data.places[0].originalProvenance).toBe("osm");
+  const restored = await request.post(api, {
+    headers,
+    data: {
+      action: "rollback",
+      campus,
+      version: saved.version,
+      revision: history[0].id,
+    },
+  });
+  expect(restored.status()).toBe(200);
+  expect((await restored.json()).published).toEqual(published);
+});
+for (const width of [390, 820, 1440])
+  for (const colorScheme of ["light", "dark"] as const)
+    test(`S7 ${width} ${colorScheme} plan → room → graph → draft → publish → rollback`, async ({
+      page,
+      request,
+    }) => {
+      test.setTimeout(60000);
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      });
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/admin");
+      await page.getByLabel("Benutzername").fill("admin");
+      await page.getByLabel("Passwort").fill(password("admin"));
+      await page.getByText("Anmelden").click();
+      await page.getByRole("button", { name: "Karte", exact: true }).click();
+      const plan = await sharp({
+        create: { width: 600, height: 440, channels: 3, background: "#e1e9fa" },
+      })
+        .png()
+        .toBuffer();
+      await page.getByText("Passpunkte", { exact: true }).click();
+      await page.locator("input[type=file]").setInputFiles({
+        name: "demo.png",
+        mimeType: "image/png",
+        buffer: plan,
+      });
+      await expect(page.locator("image")).toHaveCount(1);
+      const svg = page.locator(".drawing");
+      async function click(x: number, y: number) {
+        const box = (await svg.boundingBox())!;
+        await svg.click({
+          position: { x: (x * box.width) / 600, y: (y * box.height) / 440 },
+        });
+      }
+      await click(90, 60);
+      await click(510, 60);
+      await click(90, 360);
+      await page.getByText("Ausrichten", { exact: true }).click();
+      await expect(page.getByText("Deckkraft")).toBeVisible();
+      await page.getByRole("button", { name: "Raum", exact: true }).click();
+      await page.getByPlaceholder("Raumcode").fill("DEMO-QA");
+      await click(167, 276);
+      await click(230, 276);
+      await click(230, 320);
+      await click(167, 320);
+      await page.getByText("Polygon schließen").click();
+      await expect(page.getByText(/Raum nicht erreichbar/)).toBeVisible();
+      await click(210, 276);
+      await page.getByRole("button", { name: "Verbindung" }).click();
+      await click(210, 276);
+      await click(300, 244);
+      await expect(page.getByText("Graph gültig")).toBeVisible();
+      await page.screenshot({
+        path: evidence(`admin/${width}-${colorScheme}`),
+        fullPage: true,
+      });
+      await page.getByText("Entwurf speichern").click();
+      await expect(
+        page.getByRole("heading", { name: "Orte", exact: true }),
+      ).toBeVisible();
+      const live = async () =>
+        JSON.stringify(await (await request.get("/api/campus?demo")).json());
+      expect(await live()).not.toContain("DEMO-QA");
+      page.on("dialog", (d) => d.accept());
+      await page.getByText("Veröffentlichen", { exact: true }).click();
+      await expect.poll(live).toContain("DEMO-QA");
+      expect(await live()).not.toContain("controls");
+      await page.getByText("Verlauf", { exact: true }).click();
+      await page.getByText("Wiederherstellen", { exact: true }).last().click();
+      await expect.poll(live).not.toContain("DEMO-QA");
+      expect(errors).toEqual([]);
+    });

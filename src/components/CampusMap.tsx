@@ -1,0 +1,453 @@
+"use client";
+import {
+  Map as GLMap,
+  Marker,
+  setWorkerUrl,
+  type StyleSpecification,
+} from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useRef, useState, useEffectEvent } from "react";
+import { Compass, LocateFixed, Minus, Plus } from "lucide-react";
+import type { Campus, Place, Point } from "@/lib/model";
+import type { Feature, FeatureCollection } from "geojson";
+
+type Props = {
+  data: Campus;
+  place?: Place;
+  floor?: string;
+  dark: boolean;
+  en: boolean;
+  select: (p: Place) => void;
+  report: (s: string) => void;
+  lines?: Point[][];
+  pick?: (p: Point) => void;
+  initial?: { center: Point; zoom: number; gps?: boolean };
+};
+type Context = { points: Point[]; kind: string };
+function feature(
+  points: Point[],
+  area: boolean,
+  properties: Record<string, string | number>,
+): Feature {
+  return {
+    type: "Feature",
+    properties,
+    geometry: area
+      ? { type: "Polygon", coordinates: [points] }
+      : { type: "LineString", coordinates: points },
+  };
+}
+const collection = (features: Feature[]): FeatureCollection => ({
+  type: "FeatureCollection",
+  features,
+});
+function style(context: Context[], dark: boolean): StyleSpecification {
+  const colors = dark
+    ? [
+        "#212827",
+        "#243e32",
+        "#183c53",
+        "#36393d",
+        "#363f40",
+        "#464e50",
+        "#535b60",
+        "#45505b",
+      ]
+    : [
+        "#f2f1e9",
+        "#cfe6c5",
+        "#acdbea",
+        "#e1e3e3",
+        "#dbdad3",
+        "#ffffff",
+        "#ffffff",
+        "#d4d7dc",
+      ];
+  const src = collection(
+    context.map(({ kind, points }) =>
+      feature(points, !["road", "foot"].includes(kind), { kind }),
+    ),
+  );
+  const layers: StyleSpecification["layers"] = [
+    {
+      id: "land",
+      type: "background",
+      paint: { "background-color": colors[0] },
+    },
+  ];
+  for (const [i, kind] of ["green", "water", "parking", "building"].entries())
+    layers.push({
+      id: kind,
+      type: "fill",
+      source: "context",
+      filter: ["==", ["get", "kind"], kind],
+      paint: {
+        "fill-color": colors[i + 1],
+        "fill-outline-color": colors[i + 1],
+      },
+    });
+  for (const [i, kind] of ["road", "foot"].entries())
+    layers.push({
+      id: kind,
+      type: "line",
+      source: "context",
+      filter: ["==", ["get", "kind"], kind],
+      paint: {
+        "line-width": [
+          "interpolate",
+          ["exponential", 2],
+          ["zoom"],
+          15,
+          i ? 1.5 : 5,
+          19,
+          i ? 20 : 70,
+        ],
+        "line-color": colors[5 + i],
+      },
+    });
+  layers.push(
+    {
+      id: "outside",
+      type: "fill",
+      source: "places",
+      paint: {
+        "fill-color": [
+          "case",
+          ["==", ["get", "active"], 1],
+          dark ? "#145891" : "#add3ff",
+          colors[7],
+        ],
+        "fill-outline-color": dark ? "#677584" : "#aeb4bb",
+      },
+    },
+    {
+      id: "dimension",
+      type: "fill-extrusion",
+      source: "places",
+      paint: {
+        "fill-extrusion-height": ["get", "height"],
+        "fill-extrusion-color": colors[7],
+        "fill-extrusion-opacity": 0,
+      },
+    },
+    {
+      id: "route-halo",
+      type: "line",
+      source: "route",
+      paint: { "line-width": 10, "line-color": "#fff" },
+    },
+    {
+      id: "route",
+      type: "line",
+      source: "route",
+      paint: { "line-width": 6, "line-color": "#086ae5" },
+      layout: { "line-join": "round", "line-cap": "round" },
+    },
+  );
+  return {
+    version: 8,
+    sources: {
+      context: { type: "geojson", data: src },
+      places: { type: "geojson", data: collection([]) },
+      route: { type: "geojson", data: collection([]) },
+    },
+    layers,
+  };
+}
+export default function CampusMap(props: Props) {
+  const { data, place, floor, dark, en, lines, pick, select } = props;
+  const container = useRef<HTMLDivElement>(null);
+  const [map, ready] = useState<GLMap>();
+  const initial = props.initial;
+  const [tilt, setTilt] = useState(!!initial && !initial.gps);
+  const [gps, position] = useState<Point | undefined>(
+    initial?.gps ? initial.center : undefined,
+  );
+  const demo = data.provenance === "demo";
+  const report = useEffectEvent((s: string) => props.report(s));
+  const clicked = useEffectEvent((id: string | undefined, p: Point) => {
+    if (props.pick) return props.pick(p);
+    const item = data.places.find((a) => a.id === id);
+    if (item) props.select(item);
+  });
+  useEffect(() => {
+    let instance: GLMap | undefined;
+    const ac = new AbortController();
+    async function init() {
+      let context: Context[] = [];
+      if (!demo) {
+        const res = await fetch("/context.json", { signal: ac.signal });
+        if (!res.ok) throw Error("OSM");
+        context = await res.json();
+      } else {
+        const nodes = new Map(data.nodes.map((n) => [n.id, n.position]));
+        context = data.edges
+          .filter((e) => e.kind === "path")
+          .map((e) => ({
+            kind: "foot",
+            points: [nodes.get(e.from)!, nodes.get(e.to)!],
+          }));
+      }
+      if (ac.signal.aborted) return;
+      setWorkerUrl("/maplibre-gl-worker.mjs");
+      const m = (instance = new GLMap({
+        container: container.current!,
+        style: style(context, dark),
+        center: data.center,
+        zoom: data.zoom,
+        minZoom: 14,
+        maxZoom: 21,
+        attributionControl: false,
+      }));
+      m.on("error", () =>
+        report(
+          en
+            ? "Map unavailable. Use search."
+            : "Karte nicht verfügbar. Nutze die Suche.",
+        ),
+      );
+      m.on("load", () => ready(m));
+      m.on("click", (e) =>
+        clicked(
+          m.queryRenderedFeatures(e.point, { layers: ["outside"] })[0]
+            ?.properties?.id,
+          [e.lngLat.lng, e.lngLat.lat],
+        ),
+      );
+    }
+    init().catch(() => {
+      if (!ac.signal.aborted)
+        report(
+          en
+            ? "Map unavailable. Use search."
+            : "Karte nicht verfügbar. Nutze die Suche.",
+        );
+    });
+    return () => {
+      ac.abort();
+      instance?.remove();
+    };
+  }, [data, dark, demo, en]);
+  useEffect(() => {
+    if (!map || !map.getContainer().isConnected || !map.getStyle()) return;
+    const visible = data.places.filter((p) =>
+      p.kind !== "room"
+        ? !(floor && p.id === data.levels.find((l) => l.id === floor)?.building)
+        : p.level === floor,
+    );
+    map
+      .getSource<import("maplibre-gl").GeoJSONSource>("places")
+      ?.setData(
+        collection(
+          visible
+            .filter((p) => p.ring)
+            .map((p) =>
+              feature(p.ring!, true, {
+                id: p.id,
+                active: Number(place?.id === p.id),
+                height: p.height ?? (p.kind === "room" ? 1 : 0),
+              }),
+            ),
+        ),
+      );
+    const markers: Marker[] = [];
+    const labels = visible
+      .sort(
+        (a, b) =>
+          Number(b.id === place?.id) - Number(a.id === place?.id) ||
+          a.code.length - b.code.length,
+      )
+      .map((p) => {
+        const el = document.createElement("button");
+        el.className = "maplabel" + (place?.id === p.id ? " selected" : "");
+        el.textContent = p.code;
+        el.title = en ? p.en : p.name;
+        el.onclick = (e) => {
+          e.stopPropagation();
+          select(p);
+        };
+        markers.push(
+          new Marker({ element: el }).setLngLat(p.position).addTo(map),
+        );
+        return { p, el };
+      });
+    const layout = () => {
+      const used: { x: number; y: number; w: number }[] = [];
+      for (const { p, el } of labels) {
+        const { x, y } = map.project(p.position),
+          w = Math.min(p.code.length * 4.5 + 10, 85);
+        const hide =
+          !!pick ||
+          x < 0 ||
+          y < 0 ||
+          x > innerWidth ||
+          y > innerHeight ||
+          (p.id !== place?.id &&
+            ((p.code.length > 16 && map.getZoom() < 17) ||
+              used.some(
+                (a) => Math.abs(a.y - y) < 34 && Math.abs(a.x - x) < w + a.w,
+              )));
+        el.style.display = hide ? "none" : "flex";
+        if (!hide) used.push({ x, y, w });
+      }
+    };
+    layout();
+    map.on("move", layout);
+    if (demo)
+      for (const n of data.nodes.filter(
+        (n) =>
+          n.kind === "entrance" ||
+          (floor && n.level === floor && n.kind !== "hall"),
+      )) {
+        const el = document.createElement("span");
+        el.className = "node";
+        el.textContent = {
+          stairs: "▟",
+          lift: "↕",
+          door: "•",
+          entrance: "▴",
+          path: "",
+          hall: "",
+          ramp: "/",
+        }[n.kind];
+        el.title = n.kind;
+        markers.push(
+          new Marker({ element: el }).setLngLat(n.position).addTo(map),
+        );
+      }
+    if (gps)
+      markers.push(new Marker({ color: "#007aff" }).setLngLat(gps).addTo(map));
+    return () => {
+      map.off("move", layout);
+      markers.forEach((m) => m.remove());
+    };
+  }, [map, data, place, floor, demo, en, gps, pick, select]);
+  useEffect(() => {
+    if (!map?.getStyle()) return;
+    map
+      .getSource<import("maplibre-gl").GeoJSONSource>("route")
+      ?.setData(
+        collection((lines || []).map((line) => feature(line, false, {}))),
+      );
+    map.setPaintProperty(
+      "dimension",
+      "fill-extrusion-opacity",
+      tilt ? 0.75 : 0,
+    );
+    map.easeTo({
+      pitch: tilt ? 52 : 0,
+      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : 300,
+    });
+  }, [map, tilt, lines]);
+  useEffect(() => {
+    if (!map?.getStyle()) return;
+    const mobile = innerWidth <= 700;
+    const offset: [number, number] = mobile
+      ? [0, -innerHeight * 0.21]
+      : [175, 0];
+    if (lines?.length) {
+      const xy = lines.flat(),
+        x = xy.map((p) => p[0]),
+        y = xy.map((p) => p[1]);
+      map.fitBounds(
+        [
+          [Math.min(...x), Math.min(...y)],
+          [Math.max(...x), Math.max(...y)],
+        ],
+        {
+          maxZoom: 19,
+          padding: {
+            left: mobile ? 40 : 410,
+            right: 80,
+            top: 60,
+            bottom: mobile ? innerHeight * 0.48 : 60,
+          },
+          duration: 0,
+        },
+      );
+    } else
+      map
+        .jumpTo({
+          center: place?.position ?? initial?.center ?? data.center,
+          zoom: place
+            ? place.kind === "room"
+              ? 19.5
+              : 18
+            : (initial?.zoom ?? data.zoom),
+        })
+        .panBy([-offset[0], -offset[1]], { duration: 0 });
+  }, [map, place, data, lines, initial]);
+  function locate() {
+    const fail = () =>
+      props.report(
+        en
+          ? "Location unavailable. Choose a start manually."
+          : "Standort nicht verfügbar. Wähle den Start manuell.",
+      );
+    if (!navigator.geolocation) return fail();
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (coords.accuracy > 50)
+          return props.report(
+            en
+              ? "Location too imprecise."
+              : "Standort zu ungenau. Bitte Start auswählen.",
+          );
+        const p: Point = [coords.longitude, coords.latitude];
+        if (
+          Math.abs(p[0] - data.center[0]) > 0.01 ||
+          Math.abs(p[1] - data.center[1]) > 0.005
+        )
+          return props.report(en ? "Outside campus." : "Außerhalb des Campus.");
+        position(p);
+        map?.easeTo({ center: p, zoom: 18 });
+      },
+      fail,
+      { timeout: 8000, enableHighAccuracy: true },
+    );
+  }
+  return (
+    <>
+      <div
+        className="map"
+        ref={container}
+        aria-label={en ? "Campus map" : "Campuskarte"}
+      />
+      <div className="tools glass">
+        <button
+          aria-label={en ? "North" : "Norden"}
+          onClick={() => map?.resetNorth()}
+        >
+          <Compass />
+        </button>
+        <button onClick={() => setTilt(!tilt)}>{tilt ? "2D" : "3D"}</button>
+        {!demo && (
+          <button
+            aria-label={en ? "My location" : "Mein Standort"}
+            onClick={locate}
+          >
+            <LocateFixed />
+          </button>
+        )}
+        <button aria-label="Zoom +" onClick={() => map?.zoomIn()}>
+          <Plus />
+        </button>
+        <button aria-label="Zoom −" onClick={() => map?.zoomOut()}>
+          <Minus />
+        </button>
+      </div>
+      <small className="credit">
+        {demo ? (
+          "Demo · "
+        ) : (
+          <a href="https://www.openstreetmap.org/copyright">
+            © OpenStreetMap · ODbL
+          </a>
+        )}{" "}
+        · MapLibre
+      </small>
+    </>
+  );
+}

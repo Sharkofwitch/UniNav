@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.slim/deepwork/
+/test-results/
+/playwright-report/
+/storage/
+/public/maplibre-gl-*.mjs
+/public/sw.js
+/public/overview-*.svg
+!.env.example

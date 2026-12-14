@@ -1,0 +1,2 @@
+# 001 · SQLite und Revisionen
+Ein Standort und seltene Schreibvorgänge rechtfertigen SQLite mit Drizzle statt eines eigenen PostgreSQL-Dienstes. Ein vollständiges Dokument je Revision hält Graph, Orte und Suchdaten zusammen. Nachteil: Schreibverstärkung. Bei hoher Last normalisierte Arbeitskopie in PostgreSQL, unveränderte Snapshot-Schnittstelle. Backup über konsistente DB-Kopie, nie laufende WAL-Dateien einzeln kopieren.

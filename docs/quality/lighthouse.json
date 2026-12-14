@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-14T08:12:45.466Z",
+  "version": "13.8.0",
+  "device": "mobile",
+  "throttling": "simulate",
+  "scores": {
+    "performance": 93,
+    "accessibility": 100,
+    "best-practices": 96
+  },
+  "metrics": {
+    "largest-contentful-paint": 871.2399,
+    "cumulative-layout-shift": 0,
+    "total-blocking-time": 305.9999999999998,
+    "first-contentful-paint": 871.2399
+  },
+  "lcpElement": "Warburger Straße 100 · 33098 Paderborn"
+}

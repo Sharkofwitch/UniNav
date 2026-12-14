@@ -1,0 +1,21 @@
+services:
+  uninav:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      UNINAV_ORIGIN: ${UNINAV_ORIGIN:-http://localhost:3000}
+      UNINAV_ADMIN_PASSWORD: ${UNINAV_ADMIN_PASSWORD:-}
+      UNINAV_EDITOR_PASSWORD: ${UNINAV_EDITOR_PASSWORD:-}
+      UNINAV_VIEWER_PASSWORD: ${UNINAV_VIEWER_PASSWORD:-}
+    volumes:
+      - campus:/app/storage
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1))"]
+      start_period: 15s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+volumes:
+  campus:

@@ -1,0 +1,82 @@
+# Prüfprotokoll
+
+## 2026-12-14 Phase 8 – Nachholprüfung der Rollen
+Unabhängige Prüfung: P0:0 P1:0 P2:1 P3:2. Globaler Anmeldezähler durch getrennte Kontozähler ersetzt, für unbekannte Nutzer denselben Passwortprüfaufwand vorgesehen. Keine IP-Erfassung; zusätzlicher Schutz vor Lastspitzen liegt beim Betreiber. Editor-Schreibzugriff serverseitig auf `simulation` und Gebäude O begrenzt, Kapazität kann auch entfernt werden. Leserechte an Entwürfen und Schutz der Grundrissbilder in README präzisiert. Vor der Migration lokales Backup (416 Seiten); Update auf Schema 4, beide Graphen, 92/92 Unit-Tests, Lint, Produktionsbuild und 10/10 Admin-E2E mit frischer DB erfolgreich. Kein Nachweis für exakt gleiches Zeitverhalten.
+
+## 2026-12-14 Phase 11 – Iteration 4
+`npm run test:e2e -- --max-failures=2` mit neuem Produktionsbuild: 46/46. Die vier Suchzeiten lagen zwischen 6,1 und 42,5 ms bei 20.011 Indexeinträgen. `npm run graph:check`, `npm run lint`, `npm run typecheck` und Kernabdeckung grün.
+
+Nachprüfung 1: Architektur- und Betriebsreview der Änderungen ohne bestätigte P0/P1. Nachprüfung 2 durch weiteren Reviewer: zwei Verdachtsfälle nach Nachlesen zurückgenommen. `dequeue` läuft nur bei nichtleerer Queue und kehrt beim letzten Element früh zurück. Der API-Fehler enthält weiterhin `error` neben `issues`. Kein bestätigter P0/P1 im geprüften Diff. Keine projektweite Abnahme. Neuer Lighthouse-Lauf: 93/100/96, LCP 871 ms (Campusadresse), CLS 0, TBT 306 ms. Der aktuelle Wert ersetzt die frühere Messung im Bericht.
+
+## 2026-12-14 Phase 11 – Iteration 3
+Die unabhängigen Daten- und Betriebsprüfungen waren im zweiten Anlauf erreichbar. Befunde und Gegenprüfung:
+
+- Vermuteter P0 in `editorAllowed` nicht reproduzierbar: `structuredClone` lieferte unterschiedliche Referenzen für Array und Einträge. Die Rollenprüfung weist fremde Gebäudezuordnungen ab. `nearest` beschränkt GPS und freie Kartenpunkte absichtlich auf Außenwege; die Ebene eines Gebäudes ist daraus nicht ableitbar.
+- P1 Datenherkunft: ursprüngliche OSM-Quelle zusätzlich zu `manual` im Entwurf bewahren. P1 Skalierung: binärer Min-Heap statt Sortieren bei jedem A*-Schritt, Vergleich der Standardzeiten mit unabhängiger Kantenrelaxation. P1 Diagnose: vollständige Graphfehler in Importvorschau, Prüfung und API. 91/91 Unit-Tests, 96,81 % Statements, 91,60 % Branches. Die Profilstrafe wird zur Auswahl addiert und zur Zeitanzeige abgezogen; kein negativer Zeitwert nachgewiesen.
+- Betriebsreview: `git ls-files` bestätigt `.github/workflows/check.yml`; die gemeldete leere Workflow-Liste war falsch. 21 Orte verweisen auf Knoten vom Typ `entrance`. P1 Nachweis offen: Docker, Podman und Colima fehlen. CI-Job für Start und Neuanlage des Containers mit persistentem Volume ergänzt, beide YAML-Dateien lokal geparst. Keine Aussage über den Remote-Lauf.
+- P2 Bedienung: Fokusverlust nach Escape reproduziert und behoben. Die Kartenpunktauswahl lässt sich abbrechen und ein gesetzter Punkt durch einen manuellen Start ersetzen. S8 und S5/S6 je 4/4. Ein Lauf hatte Zeitüberschreitungen in S2/S3 und S4; einzeln nachgeprüft. Der Test schwenkte den Hotspot aus dem Sichtfeld; nun Standortwechsel vor Schwenk. S4 6/6 inkl. Position, Richtung und Fokus. Neue Routen- und Tourbilder als Montage angesehen.
+
+## 2026-12-14 – Erster Versuch der unabhängigen Prüfungen
+Die Architektur- und Datenprüfung (Phase 10) und die Betriebsprüfung (Phase 11) endeten beide mit `ECONNREFUSED`. Keine der beiden Prüfungen lieferte eine Bewertung. Beide nach Wiederherstellung der Verbindung erneut anfordern; sie zählen nicht als saubere Kritikrunden.
+
+## 2026-12-14 Phase 11 – Iteration 2
+Gesamtlauf 45/45 auf Produktionsbuild. 30 Bilder als Übersicht angesehen. Kartenhintergründe sichtbar, Redaktion auf 390 px sehr lang, Tour bei 820 px dunkel noch im Übergang. [Lighthouse](lighthouse.json) 100/100/96, LCP 764 ms, CLS 0. P0:0 P1:1 P2:2 P3:0. Bei der Wiederherstellung wurden Herkunft, Zeitstempel und ggf. Prüfstatus wie bei einer neuen Bearbeitung überschrieben. Korrektur: validierten historischen Inhalt unverändert als neue Revision schreiben, Akteur und Zeitpunkt separat protokollieren. Erneuter Build und Admin-Lauf 10/10: parallele Entwürfe mit identischer Versionsnummer ergaben einmal 200 und einmal 409, danach vollständige Gleichheit des wiederhergestellten OSM-Dokuments mit dem Original. Lint und Typprüfung grün. Keine vollständige Freigabe, siehe [Abnahmestand](../06_FINAL_REPORT.md).
+
+## 2026-12-13 Phase 0 – Iteration 1
+Geprüft: [Audit](../00_AUDIT.md), Playwright Chrome Dev, unabhängige Architektur- und Designprüfung.
+Funde: P0:1 P1:3 P2:2 P3:0. Installation blockiert; Demo täuscht echte Daten vor, Änderungen verschwinden, verwundbare Pakete; Fokus und Lint fehlerhaft.
+Entscheidung: Neuaufbau innerhalb des App Routers. Keine Übernahme der alten Beispielorte.
+
+## 2026-12-13 Phase 0 – Iteration 2
+Geprüft: `npm view next version` → 16.5.1, Installation ohne Legacy-Flag, `npm audit fix` → 0, `npm run build`, `npm run lint`, `npm run typecheck`, `npm test` (Node 24, ausdrücklich 0 Tests). Hook optional via `git config core.hooksPath .githooks`. Conventional Commits auf kurzen Feature-Branches.
+Funde im Setup: P0:0 P1:0 P2:0 P3:0. Rubrik Wartbarkeit 7/10: Checks lokal grün, Remote-CI offen. Produktwerte noch nicht bewertbar.
+Risiken: Docker fehlt lokal, Node 25 außerhalb Testmatrix, Overpass liefert Fehlerobjekt trotz HTTP 200. Kein Beleg für Produktionsbetrieb. Nutzer könnten die Beispielräume für echte Ziele halten; bis zum validierten Import verweist der Leerzustand auf den offiziellen Lageplan. Nächste Verbesserung: eindeutiger Demo-Modus.
+Entscheidung: Setup-Gate grün, weiter zur Spezifikation.
+
+## 2026-12-13 Phase 1 – Iterationen 1/2
+Geprüft: Matrix, Universitätsseite Raumangaben, Kartenausschnitt mit 18.808 Elementen, Architekturreview. P0:0 P1:1 P2:2 P3:2. Offline-Invalidierung, QR-Standort und Suchbudget präzisiert (ADR 005 und Architektur). Host ist nicht Zielplattform. Risiko: S1 könnte als echter Raum verstanden werden. Demo strikt trennen. Rubrik Dokumentation 8: Soll und Ist getrennt, Evidenzmatrix nach Implementierung ergänzen. Entscheidung: weiter.
+
+## 2026-12-13 Phase 2 – Iteration 1
+Geprüft: `npm run lint`, `npm run typecheck`, `npm test` (noch leer), `npm run test:e2e` 6/6, [Galerie](gallery/) alle sechs Bilder angesehen. Funde P0:0 P1:0 P2:0 P3:1. Auf 390 px benötigt der Griff Erklärung; Tastaturbezeichnung vorhanden. Kartenhintergrund ist ausschließlich ein Farbmuster der Galerie. Design 8/10: Produktzustände, Gesten auf Gerät und Screenreader noch offen. Nächster Schritt: Daten statt Muster.
+
+## 2026-12-13 Phase 3 – Iterationen 1/2
+Geprüft: `npm run osm:import -- …/upb.json`, `npm run db:setup`, `npm run graph:check`, direkter Aufruf GET für beide Datenstände (200, ausschließlich osm bzw. demo), `npm run db:backup` 398 Seiten, Lint, Typecheck, Vitest 3/3. Funde P0:0 P1:1 P2:1 P3:0. Mehrere getrennte Inseln mit eigenem Eingang bestanden den ersten Entwurf. Jetzt größte Komponente importiert und zusätzlicher Zusammenhangstest. Gemischte Provenienz gesperrt. 21 echte Ziele mit direktem Eingangsknoten; 89 Orte sind keine 89 routbaren Ziele. Keine Barrierefreiheitsfreigabe. Datenintegrität 8: offene Vor-Ort-Prüfung, keine Multipolygone, Wegeattribute unvollständig. Entscheidung: Kartenansicht mit explizitem Hinweis.
+
+## 2026-12-13 Phase 4 – Iterationen 1/2
+Funde P0:1 P1:0 P2:1 P3:0. Worker im Dev-Bundle lud nicht; lokale Originaldateien per postinstall und explizite URL. Regression: Maplabels in Playwright. SwiftShader meldet ReadPixels-Stalls bei Screenshots; als GPU-Annotation erhalten, keine Anwendungswarnung. Die Eingaberate ist kein FPS-Beleg. 60 fps auf Android offen. Nutzer könnten 3D als Höhenmessung verstehen: ohne Höhe keine Extrusion. Weiter prüfen.
+
+## 2026-12-14 Phase 4/5 – Iteration 3
+Geprüft: `tests/e2e/campus.spec.ts` 6/6 inkl. verweigertem Standort, [Bilder](map/) angesehen; `npm test` 75/75, `tests/e2e/search.spec.ts` 1/1. Chromium, 20.011 Indexeinträge, Input bis DOM für O2.267/o2 267/O 2.267/O2.268: 12,4/10/8,9/35,7 ms. P0:0 P1:0 P2:1 P3:1. Kombinierte Typnamen verhinderten Tippfehlertoleranz → einzeln indizieren. Versionsnummer durch Datum ergänzt. Performance 8: synthetische Stichprobe, kein Referenzgerät. Offen: Treffergruppierung, Hervorhebung und Touch-Zielgrößen von Kartenlabels. Entscheidung: funktionale Erprobung Routing, kein Release.
+
+## 2026-12-14 Phase 6 – Iterationen 1/2
+Geprüft: Tests 81/81 inkl. Symmetrie und Dreiecksungleichung aller Demo-Ortstripel, OSM A → O, unbekannte/89-cm-Breite, Einbahnrichtung, S2/S3 in sechs [Browseransichten](routes/). Funde P0:0 P1:1 P2:1 P3:0. Zieltür hing ausschließlich an Treppenknoten: Test reproduzierte null, korrigiert durch Flurverbindung statt Lockerung der Sperre. Nur unveränderte Erst-Seeds werden aktualisiert. Profilwort brach um, Breite angepasst. Routing 8: Outdoor-Startpunkt kann auf gegenüberliegendem Weg liegen, Anweisungen nicht vor Ort erprobt, GPS-Follow nicht gerätegeprüft. Keine Freigabe für Orientierung ohne Gegenprüfung.
+
+## 2026-12-14 Phase 7 – Iteration 1
+Geprüft: Lizenz und Seitenverhältnis des CC0-Fotos (8192 × 4096 → 4096 × 2048). P0:0 P1:1 P2:0 P3:0. Erster Viewer-Test blieb in Loading, Hotspot fehlte. Ein Bild für zwei simulierte Positionen ist kein fotografischer Nachweis eines Ortswechsels. Entscheidung: nochmal.
+
+## 2026-12-14 Phase 7 – Iteration 2
+Initialisierung erst im nächsten Frame, vorzeitigen Aufbau beim Entwicklungsmount abbrechen. S4 6/6 inkl. echtem Hotspot-Klick, Escape und [Bildern](tour/) geprüft. JS-Heap nach GC bei 5/10/15/20 Öffnungen 16,65/17,44/17,60/17,64 MB. Lint und Typen grün. P0:0 P1:0 P2:1 P3:1. Robustheit 8: keine Aussage zu GPU-Speicher oder iOS-Gyro, Minimap schematisch, teils Screenshots während der Überblendung. Fachlich weiterhin klar als Simulation ausweisen. Entscheidung: weiter.
+
+## 2026-12-14 Phase 8 – Iteration 1
+Geprüft: 85 Unit-Tests inkl. Austauschformate; Admin-API drei Rollen, fehlender Origin, Logout, Versionskonflikt, ungültiges PNG; S7 mit Upload, drei Passpunkten, Raum, Tür, Kante, Draft, Publish, öffentlichem GET und Rollback. [Erste Ansicht](editor.png). P0:0 P1:0 P2:2 P3:0. Demo-Hinweis beim Scrollen nicht zuverlässig sichtbar → direkt vor Arbeitsfläche ergänzt; Bedienung der Etagen über IDs für echte OSM-Gebäude unhandlich. Sicherheit 7: Rollenprüfung vorhanden, keine externe Prüfung. Betrieb ohne eingerichtete Konten gesperrt. Kein vollständiger CAD-Editor, keine Mehrfachauswahl. Entscheidung: weitere Bildschirmgrößen prüfen.
+
+## 2026-12-14 Phase 8 – Iteration 2
+Admin 9/9 einschließlich [S7 in 6 Ansichten](admin/), Bilder angesehen. P0:0 P1:0 P2:1 P3:0. Auf schmalen Geräten ist präzises Zeichnen schwierig, Desktop bevorzugen. Kein Beleg für touchoptimierte CAD-Bedienung. Entscheidung: weiter.
+
+## 2026-12-14 Phase 9 – Iteration 1
+Produktionsbuild mit Nonce-CSP. `npx playwright test offline` 4/4: Erstbesuch → Offline-Neuladen → Kartenlabels → Demo → Suche → PNG als QR dekodiert → Deep Link geöffnet → stufenlose Route. P0:0 P1:0 P2:2 P3:0. Offline-Verfügbarkeit nur nach vollständigem Cache. Keine Zusage für hochgeladene Fotos. DE/EN im öffentlichen Kern, Admin deutsch, keine ICU-Nachrichtendateien. Robustheit 8: Quota-Fehler und Upgrade bei mehreren Tabs offen.
+
+## 2026-12-14 Phase 10 – Iteration 1
+Lighthouse Mobil lokal 49/96/96, LCP 5,1 s, TBT 4 s; axe auf Start, Demo-Raum und Login ohne Verstöße. V8-Kernabdeckung 91,53 % Statements, 85,13 % Branches. P0:0 P1:1 P2:1 P3:0. MapLibre-Chunk bindet unter CPU-Drosselung die Hauptausführung, Kartenlabel E teilweise verdeckt. Entscheidung: erste Karte leichter rendern, WebGL bei Interaktion, erneut messen.
+
+## 2026-12-14 Phase 10 – Iterationen 2/3
+2D-Übersicht aus demselben OSM-Ausschnitt, WebGL erst bei Detailwahl oder 3D. Lighthouse 91/100/96, LCP 3,5 s. 176.040 übertragene Script-Bytes im lokalen Browser (keine Garantie für alle Clients). 40/41 E2E: Ziehen über IW öffnete fälschlich A. Pointer-Capture inklusive Labels und separate Drag-Erkennung; neuer Test prüft erhaltenen Campus-Titel. 6/6 Kartenfälle nach Fix. P0:0 P1:1 P2:1 P3:0. Vorgeladener Datenabruf allein reicht nicht: 90/100/96, LCP 3,6 s.
+
+## 2026-12-14 Phase 10 – Iteration 4
+Serverseitige Ausgabe von Campusadresse und offiziellem Lageplan vor Hydrierung: Lighthouse 100/100/96, 0,8 s LCP (Adresse, nicht die interaktive Karte), CLS 0. P0:0 P1:0 P2:2 P3:0. Unzulässiger Etagenwechsel zwischen verschiedenen Häusern abgefangen; künstlicher Regenzuschlag nicht mehr in der angezeigten Zeit. 90 Vitest-Tests, 96,55 % Statements, 91,25 % Branches für model/routing/search. Geprüft: npm audit 0. Kein Ersatz für externen Sicherheitstest; unabhängiger Serverreview scheiterte am Verbindungsaufbau. Kein Vor-Ort-Nachweis, keine Browsermatrix. Entscheidung: Gesamtprüfung des letzten Stands.
+
+## 2026-12-14 Phase 10 – Iteration 5
+Funde P0:0 P1:0 P2:2 P3:1. Im erweiterten S8-Lauf fand `getByLabel` das Startfeld wegen der enthaltenen Optionen nicht. Accessibility-Tree zeigte `combobox "Start"`; Auswahl daher mit Rollen-Locator geprüft. Einige Screenshots vor dem SVG-Decode; auf dekodierten Kartenhintergrund warten. Synthetische 10.000 zusätzliche Räume in ca. 75 ms validiert (Node); 5.114.202 Byte überschritten 5-MB-Grenze. JSON-Budget auf 12 MB angeglichen. Nicht mit einem vollständigen 10k-Redaktionstest verwechseln. Iterationsgrenze erreicht, Restumfang siehe [Matrix](TRACE.md).
+
+## 2026-12-14 Phase 11 – Iteration 1
+Frischer lokaler `git clone --no-local` von fe42b69 in separatem Verzeichnis mit Node 24.24: `npm install` 543 Pakete, 0 Auditmeldungen; `npm run db:setup` 89/11 Orte, `npm run dev`, GET `/api/health` 200 `{"ok":true}`, Playwright in Chrome: „o2 267“, Route, Barrierefrei → 8 Anweisungen inklusive Aufzug bis Etage 2. Dev-Server danach gestoppt. Funde P0:0 P1:0 P2:1 P3:0. npm ergänzte `hasInstallScript` für better-sqlite3 im Lockfile; übernommen. Zusätzlich Backup 416 Seiten in neues Verzeichnis kopiert, `integrity_check` ok, `npm run graph:check` dort für beide Bestände grün. Docker und Podman nicht installiert, Remote-CI nicht ausgeführt. Kein vollständiges Release-Gate.

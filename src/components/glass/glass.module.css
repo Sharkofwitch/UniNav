@@ -1,0 +1,94 @@
+.system {
+  --g-sat: 1.45;
+  --g-bright: 1.03;
+  --g-tint: 255 255 255;
+  --g-chroma: 180 222 255;
+  --g-text: #071323;
+  --g-solid: #fafbfd;
+  --g-dim: 0.56;
+  --g-elevation: 0.14;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-color-scheme: dark) {
+  .system:not([data-theme="light"] *) {
+    --g-tint: 17 24 38;
+    --g-chroma: 15 62 105;
+    --g-text: #fff;
+    --g-solid: #181f2a;
+    --g-dim: 0.72;
+    --g-elevation: 0.32;
+    --g-bright: 0.95;
+  }
+}
+:global([data-theme="dark"]) .system,
+.system :global([data-theme="dark"]) {
+  --g-tint: 17 24 38;
+  --g-chroma: 15 62 105;
+  --g-text: #fff;
+  --g-solid: #181f2a;
+  --g-dim: 0.72;
+  --g-elevation: 0.32;
+  --g-bright: 0.95;
+}
+.system :global([data-theme="light"]) {
+  --g-tint: 255 255 255;
+  --g-chroma: 180 222 255;
+  --g-text: #071323;
+  --g-solid: #fafbfd;
+  --g-dim: 0.56;
+  --g-elevation: 0.14;
+  --g-bright: 1.03;
+}
+.surface {
+  position:relative;
+  color:var(--g-text);
+  border-radius:var(--g-radius);
+  background:var(--g-solid);
+  box-shadow:0 12px 32px rgb(6 20 44 / var(--g-elevation)),
+    0 2px 6px #05122714,inset 0 1px 1px rgb(255 255 255 / calc(var(--g-outline) * .32));
+}
+.surface::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  padding:1px;
+  background:linear-gradient(var(--g-angle,132deg),#fff 3%,#ffffff26 36%,#ffffff09 58%,#ffffff95);
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  pointer-events:none;
+  opacity:var(--g-outline);
+}
+@supports (backdrop-filter:blur(1px)) {
+  .system:not([data-tier="simple"]) .surface:not([data-glass="solid"]) {
+    --coat:var(--g-alpha);
+    --pigment:var(--g-tint);
+    background:
+      linear-gradient(rgb(var(--pigment) / var(--coat)),rgb(var(--pigment) / var(--coat))),
+      rgb(var(--g-tint) / var(--g-dim));
+    backdrop-filter:var(--g-distortion, ) blur(var(--g-blur)) saturate(var(--g-sat)) brightness(var(--g-bright));
+  }
+  .system:not([data-tier="simple"]) .surface[data-glass="clear"] {
+    --coat:max(.04, calc(var(--g-alpha) * .25));
+  }
+  .system:not([data-tier="simple"]) .surface[data-glass="tinted"] {
+    --pigment:var(--g-chroma);
+  }
+}
+.system[data-motion="on"] .surface button {
+  transition:scale 240ms cubic-bezier(.15,1.5,.4,1),filter 90ms ease-out;
+}
+.system[data-motion="on"] .surface button:active {
+  scale:.9991 .9409;
+  filter:brightness(1.05);
+  transition-duration:75ms;
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+  .system .surface {
+    background:var(--g-solid)!important;
+    backdrop-filter:none!important;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .surface button:active{scale:none!important}
+}

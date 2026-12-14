@@ -1,0 +1,32 @@
+# Prüfnachweise · Stand 14.12.2026
+
+„Teil“ bedeutet: der Test deckt einen Durchstich ab, nicht den gesamten Sollumfang. Testdateien sind unter `tests/` relativ adressiert. Für alle Szenarien gilt: Chromium ist keine Bestätigung für Safari oder ein Android-Gerät.
+
+|FR|Implementierung|Nachweis|Grenze|
+|---|---|---|---|
+|01–03|`Overview`, `CampusMap`|[Karte](../../tests/e2e/campus.spec.ts), [Bilder](map/)|Teil: reale Höhen fehlen, keine Geisteretage, keine Referenzgeräte-FPS|
+|04,10,11|`lib/search`, `Explorer`|[72 Suchfälle](../../tests/unit/search.test.ts), [20k im Browser](../../tests/e2e/search.spec.ts)|Teil: keine vollständige Gruppierung, Filter auf 40 Ergebnisse begrenzt|
+|05–07|`routing`, `Directions`|[Kern](../../tests/unit/routing.test.ts), [Integrität](../../tests/unit/integrity.test.ts), [S2/S3](../../tests/e2e/route.spec.ts)|Teil: keine Vor-Ort-Führung, keine Live-Aufzüge, GPS-Snapping nur Annäherung|
+|08,09,12|`Explorer`, `Share`|[S1](../../tests/e2e/campus.spec.ts), [QR](../../tests/e2e/offline.spec.ts)|Teil: Druckansicht als Bild dekodiert und Ziel in frischem Browserkontext geprüft; kein Papierausdruck, keine Fotogalerie|
+|13–16|`Tour`|[S4 und 20 Zyklen](../../tests/e2e/tour.spec.ts), [Leerzustand](../../tests/e2e/failures.spec.ts)|Teil: dasselbe Demo-Foto, schematischer Blickkegel, Gyro unbestätigt, keine Wegpunktvorschau|
+|17|`api/admin`, `db/admin`|[Rollen und Konflikt](../../tests/e2e/admin.spec.ts)|Drei lokale Rollen; kein SSO. Editor auf bestehende Räume in O beschränkt|
+|18–20|`admin/page`, `PlanEditor`, `model`|[S7](../../tests/e2e/admin.spec.ts), [Graph](../../tests/unit/model.test.ts)|Teil: Campusbestände fest, einige Änderungen nur als JSON, keine Mehrfachauswahl|
+|21|`db/media`, `api/media`, `Tour`|[Ungültiger Upload und Plan](../../tests/e2e/admin.spec.ts)|Teil: zwei WebP-Auflösungen, Panorama-Lebenszyklus nicht vollständig durchgetestet|
+|22|`db/store`, `db/admin`|[Entwurf und Rollback](../../tests/e2e/admin.spec.ts)|Teil: Objektdiff, kein Feldvergleich; Undo nur vor Speicherung|
+|23–25|`exchange`, `admin/page`|[Formate](../../tests/unit/exchange.test.ts)|Teil: CSV/GeoJSON aktualisieren bestehende IDs, kein Archiv mit Binärdateien|
+|26,31|Nicht umgesetzt|–|Optionale Meldungen und Statistik|
+|27|`scripts/pwa.mjs`, `scripts/offline.js`|[Kaltstart und QR](../../tests/e2e/offline.spec.ts)|Installation auf realem Gerät offen|
+|28–30|`Explorer`, `Sheet`, `globals.css`|[Galerie](../../tests/e2e/gallery.spec.ts), [Englische Tour](../../tests/e2e/tour.spec.ts), [Deutsch](../../tests/e2e/campus.spec.ts)|Teil: Admin deutsch, keine ICU-Dateien, vereinfachte Sheet-Gestik|
+
+|NFR|Beleg und Einschränkung|
+|---|---|
+|01|[Lighthouse](lighthouse.json) lokaler Lauf, [Protokoll](QUALITY_LOG.md). LCP erfasst die Adresse. INP und reale Bildrate offen.|
+|02–03|Such- und Routingtests wie oben; A* gegen unabhängige Kantenrelaxation ab A zu allen 21 verknüpften Orten, Standardprofil. Routengrenze in Node gemessen, nicht auf physischem Gerät.|
+|04|[axe und Tastatur](../../tests/e2e/a11y.spec.ts) in 320 px. Keine manuelle WCAG-Zertifizierung.|
+|05|[Rollen und Campusgrenzen](../../tests/e2e/admin.spec.ts), [getrennte Anmeldezähler](../../tests/unit/login.test.ts), `src/proxy.ts`, Audit. Keine vollständige ASVS-Prüfung.|
+|06|`src/app/info/page.tsx`, lokales Routing und selbst gehostete Dateien. Datenschutzfreigabe offen.|
+|07|Migrationen 001–004, Backup und Health im [Protokoll](QUALITY_LOG.md).|
+|08|ESLint, strict, V8-Kernabdeckung im Protokoll.|
+|09|Chromium automatisiert. Übrige Browser und Vorversionen offen.|
+|10|Dockerfile, Compose, `.env.example`, [README](../../README.md), [CI-Starttest](../../.github/workflows/check.yml) mit leerem und erneut eingebundenem Volume. Docker-Lauf offen.|
+|11|[Datenlizenzen](../../data/README.md), `/info`, Paket-Lizenzfelder. Keine abschließende Lizenzprüfung.|

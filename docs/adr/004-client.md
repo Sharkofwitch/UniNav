@@ -1,0 +1,2 @@
+# 004 · Client
+Lokale Graphsuche statt externem Routing: Standortdatenschutz und Offline-Nutzung. Heuristik darf nie überschätzen; im Zweifel Null statt unbelegtem Etagenaufschlag. Vorbereitete Suchschlüssel statt schwerem Suchdienst; bei Verfehlung der 50 ms invertierten Index im Worker prüfen. Photo Sphere Viewer statt React-16-Wrapper für verlinkte Ansichten. Bei fehlendem Bild Textalternative. Lokale Wörterbücher und CSS statt globaler Laufzeit für zwei Sprachen und wenige Übergänge; bei weiteren Sprachen ICU einführen.

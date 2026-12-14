@@ -1,36 +1,29 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import 'leaflet/dist/leaflet.css';
-import 'pannellum/build/pannellum.css';
+import localFont from "next/font/local";
+import { connection } from "next/server";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
+const inter = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  variable: "--inter",
+  weight: "100 900",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-export const metadata: Metadata = {
-  title: "UniNav - University of Paderborn Navigation",
-  description: "Navigate the University of Paderborn campus with interactive maps, room search, and 360° panoramas",
+export const metadata = {
+  title: "UniNav · Universität Paderborn",
+  description:
+    "Campuskarte der Universität Paderborn mit Gebäudesuche, Fußwegen und getrennter Indoor-Demo.",
+  icons: { icon: "/nav-192.png" },
 };
 
-export default function RootLayout({
+export default async function Layout({
   children,
-}: Readonly<{
+}: {
   children: React.ReactNode;
-}>) {
+}) {
+  await connection();
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="de">
+      <body className={inter.variable}>{children}</body>
     </html>
   );
 }
