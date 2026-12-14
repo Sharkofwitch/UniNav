@@ -31,6 +31,7 @@ export const config = {
     "/route",
     "/admin/:path*",
     "/dev/ui",
+    "/dev/glass",
     "/info",
   ],
 };
