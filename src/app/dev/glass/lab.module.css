@@ -1,338 +1,157 @@
-/* Glas-Labor: Edle Kartenbühne + kompakter Inspektor */
-
 .stage {
-  min-height: 100vh;
+  color-scheme: light;
+  --paper: #f6f7fa;
+  --field: white;
+  --ink: #101828;
+  --accent: #005cbc;
   display: grid;
-  grid-template-columns: 1fr 360px;
-  gap: 0;
-  background: #0a0e1a;
-  color: #e8ecf4;
-  font-family: system-ui, -apple-system, sans-serif;
+  grid-template-columns: minmax(0, 1fr) 352px;
+  min-height: 100dvh;
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--accent);
 }
-
-/* Bühne – linke Hälfte mit viel Raum */
-.buehne {
-  position: relative;
-  height: 100vh;
+.stage[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #12151b;
+  --field: #242933;
+  --ink: #f7f9ff;
+  --accent: #84c2ff;
+}
+@media (prefers-color-scheme: dark) {
+  .stage[data-theme="auto"] {
+    color-scheme: dark;
+    --paper: #12151b;
+    --field: #242933;
+    --ink: #f7f9ff;
+    --accent: #84c2ff;
+  }
+}
+.preview {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
 }
-
-/* Hintergrundelement für Test – absolut, übergroß */
-.backdrop {
+.preview:active {
+  cursor: grabbing;
+}
+.map {
   position: absolute;
-  inset: -50%;
-  width: 200%;
-  height: 200%;
-  background-size: cover;
-  background-position: center;
-  transition: transform 0.3s ease;
-  pointer-events: none;
-  z-index: 0;
+  inset: -25%;
 }
-
-/* Proben-Raster – maximal 800px Höhe, alle 4 sichtbar */
-.probenRaster {
-  position: relative;
-  z-index: 1;
+.grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  grid-auto-rows: minmax(180px, 1fr);
-  gap: 32px;
-  max-height: 800px;
-  width: 100%;
-  max-width: 900px;
+  gap: clamp(12px, 2vw, 24px);
+  width: min(88%, 520px);
 }
-
-/* Jede Materialprobe */
-.probe {
-  position: relative;
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 24px;
+.sample {
+  display: grid;
+  place-items: center;
+  height: clamp(96px, 14vw, 148px);
+  font-size: 1.125rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
 }
-
-/* Textlabel mit data-ink – nur Text, keine eigenen Farben */
-.probeLabel {
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-
-/* Navigation unter den Proben */
-.probenNav {
+.preview small {
   position: absolute;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 12px;
-  z-index: 2;
-}
-
-.navBtn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
-  background: transparent;
+  bottom: 12px;
+  left: 16px;
+  background: var(--field);
   color: inherit;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.2s ease, transform 0.15s ease;
+  border-radius: 20px;
+  padding: 4px 12px;
 }
-
-.navBtn:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.navBtn:active {
-  transform: scale(0.95);
-}
-
-.navBtn.active {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-/* Inspektor-Spalte – kompakt, opak, rechts */
-.inspektor {
-  background: #111827;
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
+.panel {
   padding: 32px 24px;
-  overflow-y: auto;
-  max-height: 100vh;
+  align-self: center;
 }
-
-.inspektorTitel {
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #94a3b8;
+.panel h1 {
   margin-bottom: 20px;
+  letter-spacing: -0.045em;
 }
-
-/* Einstellungs-Gruppen */
-.einstellung {
-  margin-bottom: 24px;
-}
-
-.einstellung label {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  color: #cbd5e1;
-  margin-bottom: 8px;
-}
-
-/* Native Selects */
-.einstellung select {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: #1e293b;
-  color: #e8ecf4;
-  font-size: 14px;
-  cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  padding-right: 36px;
-}
-
-.einstellung select:focus {
-  outline: 2px solid rgba(148, 163, 184, 0.4);
-  outline-offset: 2px;
-}
-
-/* Range-Regler */
-.regler {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.regler input[type="range"] {
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.1);
-  appearance: none;
-  cursor: pointer;
-}
-
-.regler input[type="range"]::-webkit-slider-thumb {
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #60a5fa;
-  cursor: pointer;
-  transition: transform 0.1s ease, background 0.15s ease;
-}
-
-.regler input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
-  background: #93c5fd;
-}
-
-.regler input[type="range"]::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #60a5fa;
-  cursor: pointer;
-  border: none;
-}
-
-.reglerWert {
-  font-size: 12px;
-  color: #94a3b8;
-  text-align: right;
-}
-
-/* Checkboxen */
-.checkboxRow {
+.panel label {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  font-weight: 550;
 }
-
-.checkboxRow input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: #1e293b;
-  cursor: pointer;
-  accent-color: #60a5fa;
+.panel select,
+.panel button,
+.controls,
+.modes {
+  background: var(--field);
+  color: inherit;
 }
-
-.checkboxRow label {
-  font-size: 14px;
-  color: #cbd5e1;
-  cursor: pointer;
-  margin: 0;
+.panel select {
+  width: 52%;
 }
-
-/* Reset Button */
-.resetBtn {
+.panel output {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+.controls,
+.modes {
+  margin: 16px 0;
+  border-radius: 20px;
+  padding: 4px 16px;
+}
+.controls label {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) 52px;
+}
+.controls input {
+  padding: 0;
   width: 100%;
-  padding: 12px 16px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: transparent;
-  color: #94a3b8;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.15s ease;
 }
-
-.resetBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #e8ecf4;
+.controls span {
+  width: 52px;
+  text-align: right;
+  font-size: 0.875rem;
 }
-
-/* Attribution */
-.attribution {
-  margin-top: 32px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  font-size: 11px;
-  color: #64748b;
-  line-height: 1.5;
+.panel input[type="checkbox"] {
+  width: 22px;
+  min-height: 22px;
 }
-
-/* Responsive: Mobil darunter */
-@media (max-width: 1024px) {
+.modes {
+  display: flex;
+  padding: 4px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.modes button {
+  flex: 1;
+  background: none;
+  padding: 4px;
+  border-radius: 16px;
+}
+.modes button[aria-pressed="true"] {
+  background: var(--field);
+  color: var(--accent);
+  box-shadow: 0 2px 6px #0001;
+}
+.panel > button {
+  width: 100%;
+  margin-top: 16px;
+  color: var(--accent);
+}
+@media (max-width: 720px) {
   .stage {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
+    display: block;
   }
-
-  .buehne {
-    height: auto;
-    min-height: 60vh;
-    padding: 32px 20px;
+  .preview {
+    position: relative;
+    height: clamp(312px, 42svh, 420px);
   }
-
-  .probenRaster {
-    max-height: none;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
+  .panel {
+    padding: 24px max(16px, 5vw) max(24px, env(safe-area-inset-bottom));
   }
-
-  .probe {
-    min-height: 160px;
-    padding: 20px;
-  }
-
-  .inspektor {
-    border-left: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    max-height: none;
-    padding: 24px 20px;
-  }
-}
-
-/* Sehr kleine Bildschirme */
-@media (max-width: 600px) {
-  .probenRaster {
-    grid-template-columns: 1fr;
-  }
-
-  .probe {
-    min-height: 140px;
-  }
-}
-
-/* Theme Override */
-[data-theme="light"] .stage {
-  background: #f8fafc;
-  color: #0f172a;
-}
-
-[data-theme="light"] .inspektor {
-  background: #ffffff;
-  border-left-color: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] .einstellung select {
-  background: #f1f5f9;
-  border-color: rgba(0, 0, 0, 0.12);
-  color: #0f172a;
-}
-
-[data-theme="light"] .checkboxRow input[type="checkbox"] {
-  background: #f1f5f9;
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-[data-theme="light"] .resetBtn {
-  border-color: rgba(0, 0, 0, 0.12);
-  color: #64748b;
-}
-
-[data-theme="light"] .resetBtn:hover {
-  background: rgba(0, 0, 0, 0.04);
-  color: #0f172a;
-}
-
-[data-theme="light"] .navBtn:hover {
-  background: rgba(0, 0, 0, 0.06);
-}
-
-[data-theme="light"] .navBtn.active {
-  background: rgba(0, 0, 0, 0.1);
 }

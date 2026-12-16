@@ -80,3 +80,11 @@ Funde P0:0 P1:0 P2:2 P3:1. Im erweiterten S8-Lauf fand `getByLabel` das Startfel
 
 ## 2026-12-14 Phase 11 – Iteration 1
 Frischer lokaler `git clone --no-local` von fe42b69 in separatem Verzeichnis mit Node 24.24: `npm install` 543 Pakete, 0 Auditmeldungen; `npm run db:setup` 89/11 Orte, `npm run dev`, GET `/api/health` 200 `{"ok":true}`, Playwright in Chrome: „o2 267“, Route, Barrierefrei → 8 Anweisungen inklusive Aufzug bis Etage 2. Dev-Server danach gestoppt. Funde P0:0 P1:0 P2:1 P3:0. npm ergänzte `hasInstallScript` für better-sqlite3 im Lockfile; übernommen. Zusätzlich Backup 416 Seiten in neues Verzeichnis kopiert, `integrity_check` ok, `npm run graph:check` dort für beide Bestände grün. Docker und Podman nicht installiert, Remote-CI nicht ausgeführt. Kein vollständiges Release-Gate.
+
+## 2026-12-16 Phase 12 – Glas-Labor
+
+1. [Mobil, Luftbild](glass/loop1.png): wechselnde Regleranfänge, Fokus am zuletzt gesetzten Regler in den Vergleichsbildern. Einheitliche Spalten eingerichtet, Aufnahme nach Verlassen des Reglers. Tastaturfokus bleibt im Produkt sichtbar.
+2. [Mobil, Panorama](glass/loop2.png): Auswahl jetzt farblich erkennbar. Effektwunsch und tatsächlich gerenderte Stufe bei Systemschutz noch nicht unterscheidbar. Statusausgabe ergänzt, zugängliche Reglernamen von aktuellen Werten getrennt.
+3. [Ausgewogen](glass/390-light-balanced-aerial.png) und [Einfach](glass/820-dark-simple-gradient.png): aktive Stufe sichtbar. Opake Rückfallebene im Bild und per CSS geprüft. Alle drei Durchläufe mit 126 Aufnahmen, stichprobenweiser Sichtprüfung und vollständiger Pixelmessung. [Messwerte und Grenzen](../12_GLASS_SYSTEM.md). Letzter Lauf 12/12 inklusive beider lokalen Frame-Messungen.
+
+Vorläufige Eigenbewertung Labor: Geometrie 9, Hierarchie 8, Typografie 8, Material 7 (auf ruhigen Karten sind Klar und Standard schwer unterscheidbar), Dunkelmodus 8, Kontrast 9, Bewegung/Performance noch offen. Keine Freigabe für die App, keine LK-ID allein durch das Labor geschlossen.

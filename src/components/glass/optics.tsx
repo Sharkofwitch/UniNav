@@ -3,91 +3,50 @@
 import {
   useEffect,
   useId,
-  useMemo,
   useState,
   useSyncExternalStore,
+  type RefObject,
 } from "react";
 
 export type Tier = "high" | "balanced" | "simple";
-
-const isBrowser =
-  typeof window !== "undefined" && typeof document !== "undefined";
-
-function chromium() {
-  if (!isBrowser) return false;
-  const ua = navigator.userAgent || "";
-  const branded = (navigator as { chrome?: unknown }).chrome;
-  return /(?:Chrome|Edg|OPR)\/\d+/.test(ua) || Boolean(branded);
-}
-
-function backdrop() {
-  if (!isBrowser) return false;
-  return typeof CSS !== "undefined" && CSS.supports("backdrop-filter:blur(1px)");
-}
-
-function systemPreferences() {
-  if (!isBrowser) return { blocked: true, motion: false };
-  return {
-    blocked:
-      matchMedia("(prefers-reduced-transparency:reduce)").matches ||
-      matchMedia("(prefers-contrast:more)").matches ||
-      matchMedia("(forced-colors:active)").matches,
-    motion: !matchMedia("(prefers-reduced-motion:reduce)").matches,
-  };
-}
-
-function lowEndDevice() {
-  if (!isBrowser) return true;
-  const memory = (navigator as { deviceMemory?: number }).deviceMemory;
-  const cores = navigator.hardwareConcurrency;
-  const saveData = matchMedia("(save-data:on)").matches;
+const queries = [
+  "(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)",
+  "(prefers-reduced-motion: reduce)",
+  "(pointer: fine) and (min-width: 900px)",
+];
+function connection() {
   return (
-    saveData ||
-    (memory !== undefined && memory < 2) ||
-    (cores !== undefined && cores <= 2) ||
-    window.screen.width < 768
+    navigator as Navigator & {
+      connection?: EventTarget & { saveData?: boolean };
+    }
+  ).connection;
+}
+function subscribe(notify: () => void) {
+  const sources = [...queries.map((q) => matchMedia(q)), connection()];
+  sources.forEach((s) => s?.addEventListener("change", notify));
+  return () => sources.forEach((s) => s?.removeEventListener("change", notify));
+}
+const Blocked = 1,
+  Still = 2,
+  Lens = 4,
+  Desktop = 8,
+  Weak = 16;
+function snapshot() {
+  const [blocked, still, desktop] = queries.map((q) => matchMedia(q).matches);
+  const memory = (navigator as Navigator & { deviceMemory?: number })
+    .deviceMemory;
+  const weak =
+    (memory != null && memory <= 2) || navigator.hardwareConcurrency <= 2;
+  const lens =
+    /(?:Chrome|Chromium)\/\d+/.test(navigator.userAgent) &&
+    CSS.supports("backdrop-filter", "url(#lens) blur(1px)");
+  return (
+    (blocked || !CSS.supports("backdrop-filter", "blur(1px)") ? Blocked : 0) |
+    (still ? Still : 0) |
+    (lens ? Lens : 0) |
+    (desktop ? Desktop : 0) |
+    (weak || connection()?.saveData ? Weak : 0)
   );
-}
-
-function subscribeNever() {
-  return () => {};
-}
-
-/** Measures sustained frames for about a second before choosing a tier. */
-function probeFrames() {
-  return new Promise<Tier>((resolve) => {
-    if (!isBrowser) {
-      resolve("simple");
-      return;
-    }
-    if (lowEndDevice()) {
-      resolve("balanced");
-      return;
-    }
-    if (!backdrop()) {
-      resolve("simple");
-      return;
-    }
-    let frames = 0;
-    let done = false;
-    const finish = (tier: Tier) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timeout);
-      resolve(tier);
-    };
-    const timeout = setTimeout(() => finish("balanced"), 1600);
-    const tick = () => {
-      if (done) return;
-      frames++;
-      if (frames >= 50) {
-        finish(chromium() ? "high" : "balanced");
-        return;
-      }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
 }
 
 export function useGlassTier(
@@ -95,101 +54,128 @@ export function useGlassTier(
   opaque: boolean,
   reduceMotion: boolean,
 ) {
-  const [system] = useState(systemPreferences);
-  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
-  const [probe, setProbe] = useState<Tier | null>(null);
-
+  const system = useSyncExternalStore(
+    subscribe,
+    snapshot,
+    () => Blocked | Still,
+  );
+  const [fps, setFps] = useState<number | null>(null);
+  const blocked = opaque || !!(system & Blocked);
+  const measure =
+    request === "auto" && !blocked && !(system & Weak) && fps === null;
   useEffect(() => {
-    if (!hydrated || request !== "auto" || probe) return;
-    let cancelled = false;
-    const frame = requestAnimationFrame(() => {
-      void probeFrames().then((result) => {
-        if (!cancelled) setProbe(result);
-      });
-    });
-    return () => {
-      cancelled = true;
+    if (!measure) return;
+    let start: number | undefined,
+      frames = 0,
+      frame = 0;
+    function tick(time: number) {
+      if (start === undefined) start = time;
+      else frames++;
+      const elapsed = time - start;
+      if (elapsed >= 1100) setFps((frames * 1000) / elapsed);
+      else frame = requestAnimationFrame(tick);
+    }
+    function restart() {
       cancelAnimationFrame(frame);
+      start = undefined;
+      frames = 0;
+      if (!document.hidden) frame = requestAnimationFrame(tick);
+    }
+    restart();
+    document.addEventListener("visibilitychange", restart);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", restart);
     };
-  }, [hydrated, probe, request]);
-
-  const tier: Tier =
-    system.blocked || opaque
+  }, [measure]);
+  // Sample with the balanced material already composited.
+  const auto =
+    system & Weak || (fps !== null && fps < 55)
       ? "simple"
-      : request === "auto"
-        ? (probe ?? "simple")
-        : request;
+      : system & Desktop && fps !== null && fps >= 59.9
+        ? "high"
+        : "balanced";
+  const desired = request === "auto" ? auto : request;
+  const tier: Tier = blocked
+    ? "simple"
+    : desired === "high" && !(system & Lens)
+      ? "balanced"
+      : desired;
   return {
     tier,
-    motion: tier === "high" && !reduceMotion && system.motion,
-    fps: tier === "high" ? 60 : tier === "balanced" ? 30 : null,
-    lens: hydrated && tier === "high" && chromium() && backdrop(),
+    motion: tier !== "simple" && !reduceMotion && !(system & Still),
+    fps: request === "auto" && !blocked ? fps?.toFixed(2) : null,
+    lens: tier === "high",
   };
 }
 
-/**
- * Builds a radial displacement map: neutral in the middle, pushed outward
- * near the rim, so the material reads as a lens rather than a blur.
- */
-function displacement(size: number, strength: number, radius: number) {
+// Signed distance to a rounded rectangle. Only its inner 16 CSS pixels bend.
+function displacement(width: number, height: number, radius: number) {
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) return "";
-  const pixels = context.createImageData(size, size);
-  const center = size / 2;
-  const reach = Math.hypot(center, center);
-  // Larger corner radii push the refracted band further towards the rim.
-  const inner = 0.34 + Math.min(0.2, radius / 160);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = x - center;
-      const dy = y - center;
-      const edge =
-        Math.max(0, Math.hypot(dx, dy) / reach - inner) / (1 - inner);
-      const turn = Math.atan2(dy, dx);
-      const at = (y * size + x) * 4;
-      pixels.data[at] = Math.round(
-        128 + Math.cos(turn) * edge * strength * 4,
-      );
-      pixels.data[at + 1] = Math.round(
-        128 + Math.sin(turn) * edge * strength * 4,
-      );
-      pixels.data[at + 2] = 128;
-      pixels.data[at + 3] = 255;
+  const w = (canvas.width = Math.ceil(width / 2));
+  const h = (canvas.height = Math.ceil(height / 2));
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !w || !h) return "";
+  const image = ctx.createImageData(w, h);
+  const r = Math.min(radius, width / 2, height / 2);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const dx = ((x + 0.5) * width) / w - width / 2,
+        dy = ((y + 0.5) * height) / h - height / 2;
+      const a = Math.abs(dx) - width / 2 + r,
+        b = Math.abs(dy) - height / 2 + r;
+      const len = Math.hypot(Math.max(a, 0), Math.max(b, 0));
+      const distance = r - len - Math.min(0, Math.max(a, b));
+      const shift = 127 * Math.max(0, 1 - Math.max(0, distance) / 16) ** 2;
+      const i = (y * w + x) * 4;
+      image.data[i] =
+        128 +
+        shift * Math.sign(dx) * (len ? Math.max(a, 0) / len : Number(a > b));
+      image.data[i + 1] =
+        128 +
+        shift * Math.sign(dy) * (len ? Math.max(b, 0) / len : Number(a <= b));
+      image.data[i + 3] = 255;
     }
-  }
-  context.putImageData(pixels, 0, 0);
-  try {
-    return canvas.toDataURL("image/png");
-  } catch {
-    return "";
-  }
+  ctx.putImageData(image, 0, 0);
+  return canvas.toDataURL();
 }
 
 export function useLens(
+  node: RefObject<HTMLDivElement | null>,
   enabled: boolean,
   radius: number,
   strength: number,
 ) {
-  const raw = useId();
-  const id = `gl-${raw.replace(/[^A-Za-z0-9_-]/g, "")}`;
-  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
-  const map = useMemo(() => {
-    if (!hydrated || !enabled) return "";
-    return displacement(192, Math.min(32, Math.max(0, strength)), radius);
-  }, [enabled, hydrated, radius, strength]);
-  const filter = enabled && map ? `url(#${id})` : "";
-  const svg =
-    enabled && map ? (
+  const id = `gl-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
+  const [map, setMap] = useState("");
+  useEffect(() => {
+    const el = node.current;
+    if (!enabled || !el) return;
+    const observer = new ResizeObserver(() => {
+      setMap(displacement(el.offsetWidth, el.offsetHeight, radius));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [node, enabled, radius]);
+  if (!enabled || !map) return { filter: "", svg: null };
+  return {
+    filter: `url(#${id})`,
+    svg: (
       <svg
         aria-hidden="true"
-        focusable="false"
-        style={{ position: "absolute", width: 0, height: 0 }}
+        width="0"
+        height="0"
+        style={{ position: "absolute" }}
       >
         <defs>
-          <filter id={id} x="-10%" y="-10%" width="120%" height="120%">
+          <filter
+            id={id}
+            x="0%"
+            y="0%"
+            width="100%"
+            height="100%"
+            colorInterpolationFilters="sRGB"
+          >
             <feImage href={map} result="shift" preserveAspectRatio="none" />
             <feDisplacementMap
               in="SourceGraphic"
@@ -201,6 +187,6 @@ export function useLens(
           </filter>
         </defs>
       </svg>
-    ) : null;
-  return { filter, svg };
+    ),
+  };
 }
