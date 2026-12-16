@@ -106,3 +106,13 @@ Eigenbewertung nach dem Vergleich: Material 9 (Unterschied bei identischen Einst
 ### Nachtrag – unabhängige Gegenprüfung und eingereichter Schwenktest
 
 Zweite Abschlussprüfung ohne belegte P0/P1 bei Tastatur, Bewegungsreduktion und Messverfahren. [Eingereichte Rohdaten](perf/glass-balanced-750x402.json) unabhängig ausgewertet: 300 positive Intervalle, 5.001 ms, 59,99 fps, p95 und Maximum je 17 ms. Ausgewogen erreicht den Zielwert. Gerätemodell und Browser sind im Export nicht erfasst. CI für `77b9c57`: Quality im Push-Lauf `49912678441` grün, im PR-Lauf `49912724751` Lighthouse 88/100/96 statt mindestens 90/100/95.
+
+Gerät nachträglich bestätigt: iPhone 16 Pro. Die Messung gilt für dieses Modell; Mittelklasse-Nachweis bleibt offen.
+
+## Phase 13 · Suchsheet und Kartentasten
+
+1. [Erste Suche](sheet/loop1.png): Markenleiste unterbrach die Trefferfolge. Fokusrahmen angeschnitten, parallele Hervorhebung durch Maus und Tastatur.
+2. [Zweite Suche](sheet/loop2.png): Marke aus der Ergebnisansicht entfernt, Hervorhebung abgestuft. Bei reduzierter Bewegung verschob eine Fokusreaktion den Button vor dem Klick. Nur Tastaturfokus vergrößert jetzt bei weiteren Bedienelementen das Sheet.
+3. [Dritte Suche](sheet/loop3.png): Fokusrahmen nach innen verlegt, angeschnittene Kartentasten bei Large ausgeblendet. Wechsel von Peek zum Tablet zeigte noch den vorherigen Scrollversatz.
+4. [Seitenleiste](sheet/820-light.png) und [Grifffokus](sheet/large-dark.png): Scrollposition beim Wechsel der Anordnung korrigiert, Fokus am Griff sichtbar. Unabhängige Bildprüfung ohne Blocker. Lokaler Gesamtlauf 56 bestanden, 14 gezielt ausgelassen (Baseline und Frame-Traces), 92 Unit-Tests grün.
+5. Technische Nachprüfung bemängelte ungetesteten Verlust der Zeigererfassung und Größenänderungen während der Bewegung. Abbruch beim Wechsel der Bühnenhöhe ergänzt, reale Freigabe der Zeigererfassung im Test ausgelöst. 5/5 Sheet-Fälle im Produktionsbuild, Typprüfung und Lint grün. [Abnahmeumfang](../13_SCREENS.md).

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Box, LocateFixed, Minus, Plus, Compass } from "lucide-react";
+import { LocateFixed, Minus, Plus, MapPinned } from "lucide-react";
 import type { Campus, Place, Point } from "@/lib/model";
 export function Overview({
   data,
@@ -164,7 +164,13 @@ export function Overview({
           <button
             key={p.id}
             className="maplabel"
-            style={{ left, top }}
+            style={
+              {
+                left,
+                top,
+                "--label-inset": p.code.length > 5 ? "-5px" : "4px",
+              } as React.CSSProperties
+            }
             onClick={() => select(p)}
           >
             {p.code}
@@ -172,15 +178,17 @@ export function Overview({
         ))}
       </div>
       <div className="tools glass">
-        <button
-          aria-label={en ? "Center campus" : "Campus zentrieren"}
-          onClick={() => {
-            move([0, 0]);
-            set(0);
-          }}
-        >
-          <Compass />
-        </button>
+        {(zoom !== 0 || pan[0] !== 0 || pan[1] !== 0) && (
+          <button
+            aria-label={en ? "Center campus" : "Campus zentrieren"}
+            onClick={() => {
+              move([0, 0]);
+              set(0);
+            }}
+          >
+            <MapPinned />
+          </button>
+        )}
         <button
           onClick={() =>
             open(
@@ -192,7 +200,6 @@ export function Overview({
             )
           }
         >
-          <Box size={16} />
           3D
         </button>
         <button

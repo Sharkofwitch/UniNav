@@ -158,6 +158,7 @@ export default function CampusMap(props: Props) {
   const { data, place, floor, dark, en, lines, pick, select } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, ready] = useState<GLMap>();
+  const [bearing, setBearing] = useState(0);
   const initial = props.initial;
   const [tilt, setTilt] = useState(!!initial && !initial.gps);
   const [gps, position] = useState<Point | undefined>(
@@ -207,6 +208,7 @@ export default function CampusMap(props: Props) {
         ),
       );
       m.on("load", () => ready(m));
+      m.on("rotate", () => setBearing(Math.round(m.getBearing())));
       m.on("click", (e) =>
         clicked(
           m.queryRenderedFeatures(e.point, { layers: ["outside"] })[0]
@@ -235,21 +237,19 @@ export default function CampusMap(props: Props) {
         ? !(floor && p.id === data.levels.find((l) => l.id === floor)?.building)
         : p.level === floor,
     );
-    map
-      .getSource<import("maplibre-gl").GeoJSONSource>("places")
-      ?.setData(
-        collection(
-          visible
-            .filter((p) => p.ring)
-            .map((p) =>
-              feature(p.ring!, true, {
-                id: p.id,
-                active: Number(place?.id === p.id),
-                height: p.height ?? (p.kind === "room" ? 1 : 0),
-              }),
-            ),
-        ),
-      );
+    map.getSource<import("maplibre-gl").GeoJSONSource>("places")?.setData(
+      collection(
+        visible
+          .filter((p) => p.ring)
+          .map((p) =>
+            feature(p.ring!, true, {
+              id: p.id,
+              active: Number(place?.id === p.id),
+              height: p.height ?? (p.kind === "room" ? 1 : 0),
+            }),
+          ),
+      ),
+    );
     const markers: Marker[] = [];
     const labels = visible
       .sort(
@@ -416,12 +416,14 @@ export default function CampusMap(props: Props) {
         aria-label={en ? "Campus map" : "Campuskarte"}
       />
       <div className="tools glass">
-        <button
-          aria-label={en ? "North" : "Norden"}
-          onClick={() => map?.resetNorth()}
-        >
-          <Compass />
-        </button>
+        {bearing !== 0 && (
+          <button
+            aria-label={en ? "North" : "Norden"}
+            onClick={() => map?.resetNorth()}
+          >
+            <Compass style={{ transform: `rotate(${-bearing}deg)` }} />
+          </button>
+        )}
         <button onClick={() => setTilt(!tilt)}>{tilt ? "2D" : "3D"}</button>
         {!demo && (
           <button

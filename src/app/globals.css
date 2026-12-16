@@ -31,7 +31,7 @@
 .overview .maplabel:before {
   content: "";
   position: absolute;
-  inset: 8px 4px;
+  inset: 8px var(--label-inset, 4px);
   z-index: -1;
   background: var(--surface);
   border-radius: 8px;
@@ -136,7 +136,18 @@
   padding: 8px;
 }
 .tools button + button {
-  border-top: 1px solid var(--line);
+  position: relative;
+}
+.tools button + button::before {
+  content: "";
+  position: absolute;
+  inset: -1px 8px auto;
+  height: 1px;
+  background: var(--line);
+}
+.tools button {
+  width: 44px;
+  font-variant-numeric: tabular-nums;
 }
 .map .maplabel {
   font:
@@ -185,7 +196,7 @@
   padding: 8px;
   overflow-wrap: anywhere;
 }
-.result:hover,
+.result:hover:not(.search-group .result),
 .result:focus-visible,
 .result[aria-current="true"] {
   background: var(--soft);
@@ -197,6 +208,31 @@
 }
 .result small {
   display: block;
+}
+.sheet .result .place-glyph {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  padding: 8px;
+}
+.sheet .result .place-glyph.room {
+  color: #6939ae;
+  background: #ede5fa;
+}
+.search-group h2 {
+  font-size: 1.125rem;
+  margin: 0 4px 8px;
+}
+.search-group .result:hover:not([aria-current]) {
+  background: color-mix(in srgb, var(--soft) 60%, var(--surface));
+  filter: none;
+}
+.sheet-brand .brand {
+  font-size: 1.25rem;
+}
+.sheet .list {
+  border-radius: 16px;
+  padding: 4px;
+  background: var(--surface);
 }
 .list {
   display: grid;
@@ -437,10 +473,22 @@ input::placeholder {
     backdrop-filter: blur(24px) saturate(180%);
   }
 }
+.stage[data-opaque="true"] .glass {
+  background: var(--surface);
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  .stage .glass {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}
 .sheet {
   position: absolute;
   inset: 12px auto auto 12px;
-  width: 380px;
+  width: clamp(324px, 34vw, 380px);
   max-height: calc(100% - 24px);
   display: flex;
   flex-direction: column;
@@ -475,25 +523,50 @@ input::placeholder {
   body {
     font-size: 1.0625rem;
   }
+  .stage:has(.sheet[data-size="2"]) .tools {
+    visibility: hidden;
+  }
+  .sheet .field:focus-within {
+    outline-offset: -2px;
+  }
   .sheet {
     inset: auto 0 0;
     width: 100%;
-    max-height: 90%;
-    height: 46%;
-    border-radius: 24px 24px 0 0;
-    transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    --peek: calc(112px + env(safe-area-inset-bottom));
+    --rest: max(calc(var(--peek) + 44px), 48%);
+    max-height: 96%;
+    height: var(--drag-height, var(--rest));
+    border-radius: 32px 32px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
   .sheet[data-size="2"] {
-    height: 90%;
+    --rest: 90%;
   }
   .sheet[data-size="0"] {
-    height: 128px;
+    --rest: var(--peek);
   }
   .handle {
     display: flex;
+    flex: none;
+    cursor: grab;
+    user-select: none;
     touch-action: none;
     background: transparent;
+  }
+  .handle:active {
+    cursor: grabbing;
+    transform: none;
+  }
+  .handle:focus-visible {
+    outline: none;
+  }
+  .handle:focus-visible span {
+    outline: 3px solid var(--accent);
+    outline-offset: 5px;
+  }
+  .sheet .field {
+    border-radius: 16px;
+    min-height: 52px;
   }
   .handle span {
     width: 40px;

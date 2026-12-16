@@ -111,6 +111,7 @@ function Explorer({ data, revision, index }: Snapshot) {
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
   const [query, search] = useState("");
+  const [opaque, setOpaque] = useState(() => read("opaque")[0] === "yes");
   const [routing, plan] = useState(location.pathname === "/route");
   const [picking, pick] = useState(false);
   const [point, setPoint] = useState<Point>();
@@ -127,6 +128,9 @@ function Explorer({ data, revision, index }: Snapshot) {
     );
   });
   const [floor, level] = useState(place?.level);
+  const [size, setSize] = useState(
+    place || demo || location.pathname !== "/" ? 1 : 0,
+  );
   const [message, report] = useState(() =>
     location.pathname !== "/" && !place
       ? en
@@ -134,6 +138,10 @@ function Explorer({ data, revision, index }: Snapshot) {
         : "Ziel nicht gefunden. Nutze die Suche."
       : "",
   );
+  const mapStatus = useCallback((text: string) => {
+    report(text);
+    if (text) setSize((current) => Math.max(1, current));
+  }, []);
   const stop = useCallback(() => {
     plan(false);
     pick(false);
@@ -154,6 +162,8 @@ function Explorer({ data, revision, index }: Snapshot) {
       remember(ids);
       store(data.id + "-recent", ids);
       move(0);
+      input.current?.blur();
+      setSize(1);
       choose(p);
       level(p.level ?? data.levels.find((l) => l.building === p.id)?.id);
       search("");
@@ -182,10 +192,23 @@ function Explorer({ data, revision, index }: Snapshot) {
         : p.category === "bus"
           ? t("Haltestelle", "Bus stop")
           : p.category;
-  const results = useMemo(
+  const matches = useMemo(
     () => find(index, query).flatMap((id) => places.get(id) ?? []),
     [query, index, places],
   );
+  const groups = new Map<string, Place[]>();
+  for (const p of matches) {
+    const heading =
+      p.kind === "room"
+        ? t("Räume", "Rooms")
+        : p.kind === "building"
+          ? t("Gebäude", "Buildings")
+          : t("Orte", "Places");
+    const group = groups.get(heading) ?? [];
+    group.push(p);
+    groups.set(heading, group);
+  }
+  const results = [...groups.values()].flat();
   const list = (items: Place[]) => (
     <div className="list">
       {items.map((p) => {
@@ -205,7 +228,7 @@ function Explorer({ data, revision, index }: Snapshot) {
             key={p.id}
             onClick={() => select(p)}
           >
-            <Icon />
+            <Icon className={`place-glyph ${p.kind}`} size={36} />
             <span>
               {title(p)}
               <small>{type(p)}</small>
@@ -216,13 +239,14 @@ function Explorer({ data, revision, index }: Snapshot) {
     </div>
   );
   const clear = () => {
+    setSize(demo ? 1 : 0);
     choose(undefined);
     level(undefined);
     search("");
     report("");
   };
   return (
-    <main className="stage" data-theme={theme}>
+    <main className="stage" data-theme={theme} data-opaque={opaque}>
       <a className="skip" href="#search">
         {t("Zur Suche", "Skip to search")}
       </a>
@@ -239,7 +263,7 @@ function Explorer({ data, revision, index }: Snapshot) {
               dark,
               en,
               select,
-              report,
+              report: mapStatus,
               lines,
               initial,
             }}
@@ -255,7 +279,7 @@ function Explorer({ data, revision, index }: Snapshot) {
           />
         ) : (
           <Overview
-            {...{ data, dark, en, select, report }}
+            {...{ data, dark, en, select, report: mapStatus }}
             open={(center, zoom, gps) => open({ center, zoom, gps })}
           />
         )}
@@ -276,54 +300,11 @@ function Explorer({ data, revision, index }: Snapshot) {
           ))}
         </div>
       )}
-      <Sheet label={t("Ansicht vergrößern oder verkleinern", "Resize panel")}>
-        <div className="row">
-          <h1 className="brand">
-            <MapPinned className="logo" size={27} />
-            UniNav
-          </h1>
-          <div className="row">
-            <button
-              className="icon"
-              aria-label={t("Darstellung", "Appearance") + ": " + theme}
-              onClick={() =>
-                mode(
-                  theme === "auto"
-                    ? "light"
-                    : theme === "light"
-                      ? "dark"
-                      : "auto",
-                )
-              }
-            >
-              {theme === "auto" ? <Monitor /> : dark ? <Moon /> : <Sun />}
-            </button>
-            <button
-              onClick={() => {
-                store("language", [en ? "de" : "en"]);
-                language(!en);
-              }}
-            >
-              <Languages size={18} />
-              {en ? "DE" : "EN"}
-            </button>
-          </div>
-        </div>
-        {demo && (
-          <div className="demo row">
-            {t(
-              "Demo · Fiktive Wege und Räume",
-              "Demo · Fictional paths and rooms",
-            )}{" "}
-            <button
-              onClick={() => {
-                location.href = new URL("/", location.origin).href;
-              }}
-            >
-              {t("Beenden", "Exit")}
-            </button>
-          </div>
-        )}
+      <Sheet
+        size={size}
+        onSize={setSize}
+        label={t("Ansicht vergrößern oder verkleinern", "Resize panel")}
+      >
         <label className="field">
           <Search size={20} />
           <input
@@ -334,12 +315,15 @@ function Explorer({ data, revision, index }: Snapshot) {
             value={query}
             onChange={(e) => {
               move(0);
+              setSize(2);
               search(e.target.value);
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 search("");
                 move(0);
+                e.currentTarget.blur();
+                setSize(place || demo ? 1 : 0);
               }
               if (e.key === "Enter" && results[cursor]) select(results[cursor]);
               if (results.length && ["ArrowUp", "ArrowDown"].includes(e.key)) {
@@ -357,9 +341,64 @@ function Explorer({ data, revision, index }: Snapshot) {
           />
         </label>
         {message && <p role="status">{message}</p>}
+        {demo && (
+          <div className="demo row">
+            {t(
+              "Demo · Fiktive Wege und Räume",
+              "Demo · Fictional paths and rooms",
+            )}
+            <button
+              onClick={() => {
+                location.href = new URL("/", location.origin).href;
+              }}
+            >
+              {t("Beenden", "Exit")}
+            </button>
+          </div>
+        )}
+        {(query || place) && <h1 className="sr-only">UniNav</h1>}
+        {!query && !place && (
+          <div className="row sheet-brand">
+            <h1 className="brand">
+              <MapPinned className="logo" size={24} />
+              UniNav
+            </h1>
+            <div className="row">
+              <button
+                className="icon"
+                aria-label={t("Darstellung", "Appearance") + ": " + theme}
+                onClick={() =>
+                  mode(
+                    theme === "auto"
+                      ? "light"
+                      : theme === "light"
+                        ? "dark"
+                        : "auto",
+                  )
+                }
+              >
+                {theme === "auto" ? <Monitor /> : dark ? <Moon /> : <Sun />}
+              </button>
+              <button
+                onClick={() => {
+                  store("language", [en ? "de" : "en"]);
+                  language(!en);
+                }}
+              >
+                <Languages size={18} />
+                {en ? "DE" : "EN"}
+              </button>
+            </div>
+          </div>
+        )}
         {query ? (
           results.length ? (
-            list(results)
+            [...groups].map(([heading, items]) => (
+              <section key={heading} className="search-group">
+                <h2>{heading}</h2>
+                {list(items)}
+              </section>
+            ))
           ) : (
             <p role="status">
               {t(
@@ -494,6 +533,28 @@ function Explorer({ data, revision, index }: Snapshot) {
           </section>
         ) : (
           <>
+            {!!recent.length && (
+              <>
+                <div className="row">
+                  <h3>{t("Zuletzt gesucht", "Recent")}</h3>
+                  <button
+                    onClick={() => {
+                      remember([]);
+                      store(data.id + "-recent", []);
+                    }}
+                  >
+                    {t("Löschen", "Clear")}
+                  </button>
+                </div>
+                {list(lookup(recent))}
+              </>
+            )}
+            {!!saved.length && (
+              <>
+                <h3>{t("Favoriten", "Favorites")}</h3>
+                {list(lookup(saved))}
+              </>
+            )}
             <div>
               <h2>{t("Universität Paderborn", "Paderborn University")}</h2>
               {!demo && <p>Warburger Straße 100 · 33098 Paderborn</p>}
@@ -539,28 +600,6 @@ function Explorer({ data, revision, index }: Snapshot) {
                 </button>
               ))}
             </div>
-            {!!saved.length && (
-              <>
-                <h3>{t("Favoriten", "Favorites")}</h3>
-                {list(lookup(saved))}
-              </>
-            )}
-            {!!recent.length && (
-              <>
-                <div className="row">
-                  <h3>{t("Zuletzt gesucht", "Recent")}</h3>
-                  <button
-                    onClick={() => {
-                      remember([]);
-                      store(data.id + "-recent", []);
-                    }}
-                  >
-                    {t("Löschen", "Clear")}
-                  </button>
-                </div>
-                {list(lookup(recent))}
-              </>
-            )}
             <h3>{t("Orte entdecken", "Explore places")}</h3>
             {list(
               demo
@@ -582,6 +621,18 @@ function Explorer({ data, revision, index }: Snapshot) {
             </small>
           </>
         )}
+        <label className="row">
+          {t("Transparenz reduzieren", "Reduce transparency")}
+          <input
+            type="checkbox"
+            checked={opaque}
+            onChange={(e) => {
+              const value = e.target.checked;
+              setOpaque(value);
+              store("opaque", [value ? "yes" : "no"]);
+            }}
+          />
+        </label>
         <Offline en={en} />
         <div className="row">
           <a href="/info">{t("Info & Datenschutz", "Info & privacy")}</a>
