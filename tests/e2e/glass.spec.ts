@@ -145,6 +145,9 @@ test("Glas: Systemeinstellungen und manuelle Wahl", async ({ page }) => {
   await page.selectOption("#quality", "high");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(root).toHaveAttribute("data-motion", "off");
+  await page.getByRole("button", { name: "Schwenktest" }).click();
+  await expect(page.getByText("Kein Schwenktest bei reduzierter Bewegung.")).toBeVisible();
+  await expect(page.locator("[data-backdrop]")).toHaveCSS("transform", "none");
   await expect(page.getByRole("button", { name: "Hell" })).toHaveCSS(
     "transition-duration",
     "0s",
@@ -223,6 +226,22 @@ test("Glas: Brechung am Rand, neutrale Mitte", async ({ page }) => {
   expect(center).toBe(0);
 });
 
+test("Glas: manueller Schwenktest bricht bei Größenwechsel ab", async ({
+  page,
+}) => {
+  await open(page);
+  await page.selectOption("#quality", "balanced");
+  await page.getByRole("button", { name: "Schwenktest" }).click();
+  const map = page.locator("[data-backdrop]");
+  await expect(map).not.toHaveCSS("transform", "none");
+  await page.setViewportSize({ width: 700, height: 780 });
+  await expect(page.getByText("Messung unterbrochen.")).toBeVisible();
+  await expect(map).toHaveCSS("transform", "none");
+  await expect(
+    page.getByRole("link", { name: "Messdaten speichern" }),
+  ).toHaveCount(0);
+});
+
 for (const [width, tier] of [
   [390, "balanced"],
   [1440, "high"],
@@ -238,38 +257,27 @@ for (const [width, tier] of [
       tier,
     );
     if (tier === "high") await expect(page.locator("feImage")).toHaveCount(3);
-    const times = await page.locator("[data-backdrop]").evaluate(
-      (el) =>
-        new Promise<number[]>((resolve) => {
-          const frames: number[] = [];
-          let start: number;
-          function pan(t: number) {
-            start ??= t;
-            (el as HTMLElement).style.transform =
-              `translate3d(${64 * Math.sin(t / 500)}px,${40 * Math.cos(t / 300)}px,0)`;
-            if (t - start >= 500) frames.push(t);
-            if (t - start < 5500) requestAnimationFrame(pan);
-            else resolve(frames);
-          }
-          requestAnimationFrame(pan);
-        }),
+    await page.getByRole("button", { name: "Schwenktest" }).click();
+    const link = page.getByRole("link", { name: "Messdaten speichern" });
+    await expect(link).toBeVisible({ timeout: 12000 });
+    const trace = JSON.parse(
+      decodeURIComponent((await link.getAttribute("href"))!.split(",")[1]),
     );
-    const intervals = times.slice(1).map((t, i) => +(t - times[i]).toFixed(2));
-    const fps = (1000 * intervals.length) / (times.at(-1)! - times[0]);
-    const p95 = [...intervals].sort((a, b) => a - b)[
-      Math.floor(intervals.length * 0.95)
-    ];
+    expect(trace).toMatchObject({ width, tier, scene: "light" });
+    const { fps, p95, intervals } = trace;
+    const duration = intervals.reduce(
+      (sum: number, time: number) => sum + time,
+      0,
+    );
+    expect(duration).toBeGreaterThanOrEqual(4999.9);
+    expect(fps).toBeCloseTo((1000 * intervals.length) / duration, 2);
     await mkdir(perf, { recursive: true });
     await writeFile(
       `${perf}/glass-${tier}.json`,
       JSON.stringify({
         browser: browser.version(),
         headless: true,
-        width,
-        tier,
-        fps,
-        p95,
-        intervals,
+        ...trace,
       }) + "\n",
     );
     console.log(tier, fps, p95);

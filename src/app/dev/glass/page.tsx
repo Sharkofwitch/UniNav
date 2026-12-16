@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Glass, GlassProvider, useGlassStatus } from "@/components/glass";
 import type { Tier } from "@/components/glass/optics";
 import styles from "./lab.module.css";
+import { PanTest } from "./PanTest";
 
 const scenes = {
   light: [
@@ -61,6 +62,7 @@ export default function Lab() {
   const [contrast, setContrast] = useState(false);
   const [motion, setMotion] = useState(false);
   const [values, setValues] = useState(defaults);
+  const [running, setRunning] = useState(false);
   const backdrop = useRef<HTMLDivElement>(null);
   const pan = useRef({ x: 0, y: 0, startX: 0, startY: 0 });
   function move(el: HTMLElement, x: number, y: number) {
@@ -76,10 +78,10 @@ export default function Lab() {
     pan.current.x = pan.current.y = 0;
     backdrop.current?.style.removeProperty("transform");
   }
-  const [, background, source] = scenes[scene];
+  const [, background, source] = scenes[running ? "light" : scene];
   return (
     <GlassProvider
-      {...values}
+      {...(running ? defaults : values)}
       quality={quality}
       opaque={opaque || contrast}
       reduceMotion={motion}
@@ -87,10 +89,10 @@ export default function Lab() {
       <main className={styles.stage} data-theme={theme}>
         <section
           className={styles.preview}
-          tabIndex={0}
+          tabIndex={running ? -1 : 0}
           aria-label="Materialvergleich. Hintergrund mit Pfeiltasten verschieben, mit Pos1 zentrieren."
           onKeyDown={(e) => {
-            if (e.altKey || e.ctrlKey || e.metaKey) return;
+            if (running || e.altKey || e.ctrlKey || e.metaKey) return;
             const { x, y } = pan.current;
             switch (e.key) {
               case "ArrowLeft":
@@ -114,7 +116,7 @@ export default function Lab() {
             e.preventDefault();
           }}
           onPointerDown={(e) => {
-            if (!e.isPrimary || e.button !== 0) return;
+            if (running || !e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             const pos = pan.current;
             pos.startX = e.clientX - pos.x;
@@ -150,118 +152,126 @@ export default function Lab() {
           {source && <small>{source}</small>}
         </section>
         <aside className={styles.panel}>
-          <h1>Glas-Labor</h1>
-          <div className={styles.modes} role="group" aria-label="Darstellung">
-            {Object.entries({
-              auto: "System",
-              light: "Hell",
-              dark: "Dunkel",
-            }).map(([id, name]) => (
-              <button
-                key={id}
-                aria-pressed={theme === id}
-                onClick={() => setTheme(id)}
+          <div inert={running}>
+            <h1>Glas-Labor</h1>
+            <div className={styles.modes} role="group" aria-label="Darstellung">
+              {Object.entries({
+                auto: "System",
+                light: "Hell",
+                dark: "Dunkel",
+              }).map(([id, name]) => (
+                <button
+                  key={id}
+                  aria-pressed={theme === id}
+                  onClick={() => setTheme(id)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <label>
+              Hintergrund
+              <select
+                id="scene"
+                value={scene}
+                onChange={(e) => {
+                  center();
+                  setScene(e.target.value as keyof typeof scenes);
+                }}
               >
-                {name}
-              </button>
-            ))}
-          </div>
-          <label>
-            Hintergrund
-            <select
-              id="scene"
-              value={scene}
-              onChange={(e) => {
+                {keys(scenes).map((id) => (
+                  <option key={id} value={id}>
+                    {scenes[id][0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Effektstufe
+              <select
+                id="quality"
+                value={quality}
+                onChange={(e) => setQuality(e.target.value as Tier | "auto")}
+              >
+                {Object.entries(tiers).map(([id, name]) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Status />
+            <div className={styles.controls}>
+              {ranges.map(([key, name, min, max, unit]) => (
+                <label key={key}>
+                  {name}
+                  <input
+                    id={key}
+                    aria-label={name}
+                    aria-valuetext={`${values[key]}${unit}`}
+                    type="range"
+                    min={min}
+                    max={max}
+                    value={values[key]}
+                    onChange={(e) =>
+                      setValues({ ...values, [key]: Number(e.target.value) })
+                    }
+                  />
+                  <span>
+                    {values[key]}
+                    {unit}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <label>
+              Transparenz reduzieren
+              <input
+                id="opaque"
+                type="checkbox"
+                checked={opaque}
+                onChange={(e) => setOpaque(e.target.checked)}
+              />
+            </label>
+            <label>
+              Kontrast erhöhen
+              <input
+                id="contrast"
+                type="checkbox"
+                checked={contrast}
+                onChange={(e) => setContrast(e.target.checked)}
+              />
+            </label>
+            <label>
+              Bewegung reduzieren
+              <input
+                id="motion"
+                type="checkbox"
+                checked={motion}
+                onChange={(e) => setMotion(e.target.checked)}
+              />
+            </label>
+            <button
+              onClick={() => {
                 center();
-                setScene(e.target.value as keyof typeof scenes);
+                setScene("aerial");
+                setTheme("auto");
+                setQuality("auto");
+                setValues(defaults);
+                setOpaque(false);
+                setMotion(false);
+                setContrast(false);
               }}
             >
-              {keys(scenes).map((id) => (
-                <option key={id} value={id}>
-                  {scenes[id][0]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Effektstufe
-            <select
-              id="quality"
-              value={quality}
-              onChange={(e) => setQuality(e.target.value as Tier | "auto")}
-            >
-              {Object.entries(tiers).map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Status />
-          <div className={styles.controls}>
-            {ranges.map(([key, name, min, max, unit]) => (
-              <label key={key}>
-                {name}
-                <input
-                  id={key}
-                  aria-label={name}
-                  aria-valuetext={`${values[key]}${unit}`}
-                  type="range"
-                  min={min}
-                  max={max}
-                  value={values[key]}
-                  onChange={(e) =>
-                    setValues({ ...values, [key]: Number(e.target.value) })
-                  }
-                />
-                <span>
-                  {values[key]}
-                  {unit}
-                </span>
-              </label>
-            ))}
+              Zurücksetzen
+            </button>
           </div>
-          <label>
-            Transparenz reduzieren
-            <input
-              id="opaque"
-              type="checkbox"
-              checked={opaque}
-              onChange={(e) => setOpaque(e.target.checked)}
-            />
-          </label>
-          <label>
-            Kontrast erhöhen
-            <input
-              id="contrast"
-              type="checkbox"
-              checked={contrast}
-              onChange={(e) => setContrast(e.target.checked)}
-            />
-          </label>
-          <label>
-            Bewegung reduzieren
-            <input
-              id="motion"
-              type="checkbox"
-              checked={motion}
-              onChange={(e) => setMotion(e.target.checked)}
-            />
-          </label>
-          <button
-            onClick={() => {
-              center();
-              setScene("aerial");
-              setTheme("auto");
-              setQuality("auto");
-              setValues(defaults);
-              setOpaque(false);
-              setMotion(false);
-              setContrast(false);
-            }}
-          >
-            Zurücksetzen
-          </button>
+          <PanTest
+            backdrop={backdrop}
+            running={running}
+            setRunning={setRunning}
+            quality={quality}
+          />
         </aside>
       </main>
     </GlassProvider>

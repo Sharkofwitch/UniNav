@@ -90,3 +90,15 @@ Frischer lokaler `git clone --no-local` von fe42b69 in separatem Verzeichnis mit
 Vorläufige Eigenbewertung Labor: Geometrie 9, Hierarchie 8, Typografie 8, Material 7 (auf ruhigen Karten sind Klar und Standard schwer unterscheidbar), Dunkelmodus 8, Kontrast 9, Bewegung/Performance noch offen. Keine Freigabe für die App, keine LK-ID allein durch das Labor geschlossen.
 
 Unabhängige Nachprüfung: Bildreview bestätigt den Fokus im ersten Stand und die Statuszeile im dritten. Aus der Bedienprüfung: Vorschau per Pfeiltasten verschiebbar, Pos1 zentriert, zweifarbiger Fokus. Aus der Leistungsprüfung: bei laufenden Größenänderungen Textur erst nach 100 ms Ruhe neu berechnen; Bewegungsschutz auch am berechneten Übergang geprüft. Die vermutete fehlende Schutzschicht bei Klar ist durch CSS und Pixelmessung widerlegt. Die Typografieprüfung hatte keinen Bildzugriff; Grundschrift und variable Gewichte sind in `globals.css` und `layout.tsx` definiert. Nach Korrektur: 6/6 reguläre Laborfälle inkl. Tastatur, beide separaten Messläufe in diesem Nachtest ausgelassen. Zwei fehlerfreie unabhängige Abschlussrunden stehen aus.
+
+### Runde 4 – Materialunterschied und Schwenktest
+
+[Klar über Luftbild](glass/loop4.png) zeigt jetzt Gebäude und Wege unter der Schrift, während Standard sie stärker glättet. [Dunkles Panorama](glass/loop4-dark.png). Die Bildprüfung sah keine Blocker. Die technische Prüfung beanstandete eine unklare Meldung bei reduzierter Bewegung und die Dauer ab dem ersten Messpunkt. Die Berechnung aus Intervallzahl und tatsächlich verstrichener Zeit war korrekt; der Vorlauf gehört nicht in den Nenner. 13 Laborfälle bestanden. Die Datei für den Telefontest entsteht direkt im Browser; die Automatisierung prüft dieselbe Ausgabe.
+
+### Runde 5 – Abschluss der lokalen Messreihe
+
+[390 px dunkel](glass/390-dark-high-aerial.png) und [1440 px hell](glass/1440-light-balanced-photo.png). Unabhängige Bildprüfung erneut ohne visuelle Blocker. Technische Nachprüfung nach expliziter Bewegungsprüfung und mindestens fünf vollen Sekunden ab dem ersten Messpunkt ohne Blocker. 301 Intervalle je Lauf, längstes Intervall 16,8 ms. Schmale Desktop-Ansicht und großer Desktop je 60,00 fps. Keine Aussage über Smartphone-Hardware. Fünf Durchläufe × 126 Aufnahmen; nur die verlinkte Auswahl wird eingecheckt.
+
+Lokale Prüfung: Lint, Typprüfung, Build, 92 Unit-Tests, 59 Browserfälle bestanden; 12 historische Baseline-Aufnahmen absichtlich ausgelassen. `UNINAV_TRACE=1 UNINAV_GLASS=loop5 npm run test:e2e`. CI vor diesem Durchlauf: `8357f77`, Run `49908027633`, Lighthouse 94/100/96.
+
+Eigenbewertung nach dem Vergleich: Material 9 (Unterschied bei identischen Einstellungen sichtbar), Geometrie 9, Kontrast 9, Dunkelmodus 9. Typografie und Hierarchie des technischen Inspektors 8: Funktionsnamen und Messwerte sind gleichrangiger als in einer Endnutzeransicht. Bewegung und Geräteleistung erst nach Referenzmessung bewerten. Kein Transfer der Laborbewertung auf App, Gesten oder Produktseite.

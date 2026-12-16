@@ -79,11 +79,18 @@
         rgb(var(--pigment) / var(--coat))
       ),
       rgb(var(--g-tint) / var(--g-dim));
-    backdrop-filter: var(--g-distortion,) blur(var(--g-blur))
-      saturate(var(--g-sat)) brightness(var(--g-bright));
+    backdrop-filter: blur(var(--frost, var(--g-blur))) saturate(var(--g-sat))
+      brightness(var(--g-bright)) var(--g-distortion,);
   }
   .system:not([data-tier="simple"]) .surface[data-glass="clear"] {
-    --coat: max(0.04, calc(var(--g-alpha) * 0.25));
+    --frost: calc(var(--g-blur) * 0.22);
+    --coat: max(0.04, calc(var(--g-alpha) * 0.16));
+    --g-sat: 1.65;
+    box-shadow:
+      0 8px 24px rgb(6 20 44 / var(--g-elevation)),
+      0 1px 3px #05122719,
+      inset 0 1px 2px rgb(255 255 255 / calc(var(--g-outline) * 0.6)),
+      inset 0 -2px 6px rgb(255 255 255 / calc(var(--g-outline) * 0.2));
   }
   .system:not([data-tier="simple"]) .surface[data-glass="tinted"] {
     --pigment: var(--g-chroma);

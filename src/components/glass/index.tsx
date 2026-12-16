@@ -26,12 +26,13 @@ const Optics = createContext({
   lens: 0,
   radius: 28,
   light: false,
+  motion: false,
   tier: "simple" as Tier,
   fps: null as string | null,
 });
 export function useGlassStatus() {
-  const { tier, fps } = useContext(Optics);
-  return { tier, fps };
+  const { tier, fps, motion } = useContext(Optics);
+  return { tier, fps, motion };
 }
 const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
@@ -63,6 +64,7 @@ export function GlassProvider({
         lens: strength,
         radius: round,
         light: high && support.motion,
+        motion: support.motion,
         tier: support.tier,
         fps: support.fps ?? null,
       }}
