@@ -29,7 +29,9 @@ Bei gleichen Reglerwerten erhält „Klar“ 22 % des Unschärferadius und 16 % 
 | [390 × 844, Ausgewogen](quality/perf/glass-balanced.json) | 60,00 fps | 16,7 ms | 16,8 ms |
 | [1440 × 844, Hoch](quality/perf/glass-high.json) | 60,00 fps | 16,7 ms | 16,8 ms |
 
-Im dritten Durchlauf (`1d96517`) enthielt der schmale Lauf zwei Aussetzer (183,3 und 50 ms). Sie traten in Durchlauf vier und fünf nicht wieder auf; die Ursache ist nicht nachgewiesen. NFR-12 bleibt offen. Kein physisches Referenztelefon im Testaufbau.
+Im dritten Durchlauf (`1d96517`) enthielt der schmale Lauf zwei Aussetzer (183,3 und 50 ms). Sie traten in Durchlauf vier und fünf nicht wieder auf; die Ursache ist nicht nachgewiesen.
+
+**Eingereichter [Schwenktest](quality/perf/glass-balanced-750x402.json), 16.12.2026:** Ausgewogen, helle Karte, 750 × 402 CSS-Pixel im Querformat, DPR 3. Aus den Rohdaten nachgerechnet: 300 Intervalle in 5.001 ms ergeben **59,99 fps**. Minimum 16 ms, p95 und Maximum 17 ms. Alle drei exportierten Kennzahlen stimmen. Der Lauf übertrifft 55 fps. Die Zuordnung zum Referenzgerät für NFR-12 steht noch aus: Der Export enthält weder Gerätemodell noch Browser oder Energieprofil.
 
 Die Automatik startet auf geeigneten Geräten mit Ausgewogen und misst mindestens 1,1 s im sichtbaren Tab. Unter 55 fps wird Einfach gewählt, ab 59,9 fps ist Hoch für große Fenster mit präzisem Zeiger und Filterunterstützung möglich. Bis zwei Kerne, bis 2 GB gemeldeter Speicher oder Datensparsignal führen automatisch zu Einfach. Datensparen ist kein Nachweis eines aktiven Batteriesparmodus. Manuelle Wahl respektiert fehlende Filter, erzwungene Farben, erhöhten Kontrast und reduzierte Transparenz. Bewegungsreduktion schaltet dynamisches Licht und Tastendruckbewegung aus. Die angezeigte Startprobe ist kein laufender Leistungsmonitor.
 

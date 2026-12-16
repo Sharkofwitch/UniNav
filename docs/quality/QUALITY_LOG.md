@@ -102,3 +102,7 @@ Unabhängige Nachprüfung: Bildreview bestätigt den Fokus im ersten Stand und d
 Lokale Prüfung: Lint, Typprüfung, Build, 92 Unit-Tests, 59 Browserfälle bestanden; 12 historische Baseline-Aufnahmen absichtlich ausgelassen. `UNINAV_TRACE=1 UNINAV_GLASS=loop5 npm run test:e2e`. CI vor diesem Durchlauf: `8357f77`, Run `49908027633`, Lighthouse 94/100/96.
 
 Eigenbewertung nach dem Vergleich: Material 9 (Unterschied bei identischen Einstellungen sichtbar), Geometrie 9, Kontrast 9, Dunkelmodus 9. Typografie und Hierarchie des technischen Inspektors 8: Funktionsnamen und Messwerte sind gleichrangiger als in einer Endnutzeransicht. Bewegung und Geräteleistung erst nach Referenzmessung bewerten. Kein Transfer der Laborbewertung auf App, Gesten oder Produktseite.
+
+### Nachtrag – unabhängige Gegenprüfung und eingereichter Schwenktest
+
+Zweite Abschlussprüfung ohne belegte P0/P1 bei Tastatur, Bewegungsreduktion und Messverfahren. [Eingereichte Rohdaten](perf/glass-balanced-750x402.json) unabhängig ausgewertet: 300 positive Intervalle, 5.001 ms, 59,99 fps, p95 und Maximum je 17 ms. Ausgewogen erreicht den Zielwert. Gerätemodell und Browser sind im Export nicht erfasst. CI für `77b9c57`: Quality im Push-Lauf `49912678441` grün, im PR-Lauf `49912724751` Lighthouse 88/100/96 statt mindestens 90/100/95.
