@@ -1,6 +1,31 @@
 # UniNav · Universität Paderborn
 
-Experimentelle Campusnavigation mit **ungeprüftem OSM-Außenbereich** und einer **separaten Indoor-Simulation**. Keine offizielle Wegauskunft. 89 importierte Orte, 21 mit direktem Eingang am zusammenhängenden Wegenetz. Die realen Außenwege sind nicht für stufenlose Navigation verifiziert. Die beiden Demo-Häuser und ihre Routen sind erfunden.
+Experimentelle Campusnavigation für die Universität Paderborn mit
+**ungeprüftem OSM-Außenbereich** und einer **separaten Indoor-Simulation**.
+Keine offizielle Wegauskunft.
+
+> **Wichtig:** 89 importierte Orte, 21 mit direktem Eingang am
+> zusammenhängenden Wegenetz. Die realen Außenwege sind nicht für
+> stufenlose Navigation verifiziert. Die beiden Demo-Häuser und ihre
+> Routen sind erfunden — nur die Simulation hat Indoor-Geometrien.
+
+## Überblick
+
+- Orte und Gebäudecodes suchen, Ort öffnen und eine Route wählen
+  (Standard oder Barrierefrei, Letzteres nur in der Simulation geprüft)
+- Lokale Vektorkarte mit MapLibre und A*-Routing auf dem Wegenetz
+- Indoor-Demo mit erfundenen Demo-Häusern, Etagen, Räumen und Rundumblick
+- Redaktionssystem mit Rollen (Admin / Editor / Viewer), Entwürfen,
+  Revisionen und Freigabe-Workflow
+- Offline-fähig für den öffentlichen Datenstand (nur localhost oder HTTPS)
+- Quellen und Datenschutz unter `/info`, UI-Galerie unter `/dev/ui`
+
+## Tech-Stack
+
+Next.js (App Router), React, TypeScript und Tailwind CSS. Öffentlicher
+Browser → Snapshot und Suchindex → lokale Vektorkarte, MapLibre und A*.
+Verwaltung → gleichursprüngliche API → SQLite/Drizzle, revisionierte
+Daten, serverseitige Sitzungen.
 
 ## Lokal starten
 
@@ -33,7 +58,7 @@ Bei Updates auf Schema 4 vor dem Start `npm run db:setup` ausführen. Die Migrat
 5. **Daten:** JSON ist das vollständige Fachmodell eines Campus, ohne Konten und Mediendateien. Bestehende IDs beibehalten, neue eindeutig vergeben. Gebäude, Etagen und POIs können über die JSON-Arbeitskopie angelegt werden. GeoJSON aktualisiert Geometrien und CSV aktualisiert Raumtexte, Code und Kapazität über vorhandene IDs. Export als Vorlage verwenden. Vorschau prüfen, Arbeitskopie übernehmen, dann Entwurf speichern. Neue OSM-Ausschnitte gemäß [Datenhinweis](data/README.md) erzeugen; Setup überschreibt keine laufende Redaktion. Geänderte Geometrien in den Entwurf importieren und Hintergrund neu bauen.
 6. **Freigabe:** Änderungsübersicht und Graph prüfen. „Veröffentlichen“ schreibt eine Revision; öffentliche Ansicht neu laden. Bei Versionskonflikt lokale Änderungen sichern und auf dem neuen Stand wiederholen. „Verlauf“ → „Wiederherstellen“ ersetzt den Entwurf und publiziert die gewählte Fassung als neue Revision. Nicht mehr referenzierte Uploads bleiben im Backup und in der DB.
 
-## Qualität und Architektur
+## Qualität, Tests und Architektur
 
 [Abnahmestand](docs/06_FINAL_REPORT.md) · [Nachweismatrix](docs/quality/TRACE.md)
 
