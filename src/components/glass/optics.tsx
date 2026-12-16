@@ -151,11 +151,21 @@ export function useLens(
   useEffect(() => {
     const el = node.current;
     if (!enabled || !el) return;
-    const observer = new ResizeObserver(() => {
+    let timer: number | undefined;
+    let first = true;
+    const update = () =>
       setMap(displacement(el.offsetWidth, el.offsetHeight, radius));
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      if (first) update();
+      else timer = window.setTimeout(update, 100);
+      first = false;
     });
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      window.clearTimeout(timer);
+      observer.disconnect();
+    };
   }, [node, enabled, radius]);
   if (!enabled || !map) return { filter: "", svg: null };
   return {

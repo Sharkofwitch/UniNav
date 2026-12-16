@@ -145,6 +145,18 @@ test("Glas: Systemeinstellungen und manuelle Wahl", async ({ page }) => {
   await page.selectOption("#quality", "high");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(root).toHaveAttribute("data-motion", "off");
+  await expect(page.getByRole("button", { name: "Hell" })).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
+  const preview = page.getByRole("region", { name: /Materialvergleich/ });
+  await preview.press("ArrowRight");
+  await expect(page.locator("[data-backdrop]")).toHaveCSS(
+    "transform",
+    "matrix(1, 0, 0, 1, 32, 0)",
+  );
+  await preview.press("Home");
+  await expect(page.locator("[data-backdrop]")).toHaveCSS("transform", "none");
   await page.emulateMedia({ contrast: "more" });
   await expect(root).toHaveAttribute("data-tier", "simple");
   await expect(page.locator("feImage")).toHaveCount(0);

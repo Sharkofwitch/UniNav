@@ -48,7 +48,7 @@ function Status() {
   return (
     <output>
       Aktiv: {tiers[tier]}
-      {fps && ` · Startprobe: ${fps.replace(".", ",")} fps`}
+      {fps && ` · Kurztest beim Start: ${fps.replace(".", ",")} fps`}
     </output>
   );
 }
@@ -63,6 +63,15 @@ export default function Lab() {
   const [values, setValues] = useState(defaults);
   const backdrop = useRef<HTMLDivElement>(null);
   const pan = useRef({ x: 0, y: 0, startX: 0, startY: 0 });
+  function move(el: HTMLElement, x: number, y: number) {
+    if (!backdrop.current) return;
+    const limit = (v: number, size: number) =>
+      Math.max(-size / 4, Math.min(v, size / 4));
+    const pos = pan.current;
+    pos.x = limit(x, el.clientWidth);
+    pos.y = limit(y, el.clientHeight);
+    backdrop.current.style.transform = `translate3d(${pos.x}px,${pos.y}px,0)`;
+  }
   function center() {
     pan.current.x = pan.current.y = 0;
     backdrop.current?.style.removeProperty("transform");
@@ -78,7 +87,32 @@ export default function Lab() {
       <main className={styles.stage} data-theme={theme}>
         <section
           className={styles.preview}
-          aria-label="Materialvergleich"
+          tabIndex={0}
+          aria-label="Materialvergleich. Hintergrund mit Pfeiltasten verschieben, mit Pos1 zentrieren."
+          onKeyDown={(e) => {
+            if (e.altKey || e.ctrlKey || e.metaKey) return;
+            const { x, y } = pan.current;
+            switch (e.key) {
+              case "ArrowLeft":
+                move(e.currentTarget, x - 32, y);
+                break;
+              case "ArrowRight":
+                move(e.currentTarget, x + 32, y);
+                break;
+              case "ArrowUp":
+                move(e.currentTarget, x, y - 32);
+                break;
+              case "ArrowDown":
+                move(e.currentTarget, x, y + 32);
+                break;
+              case "Home":
+                center();
+                break;
+              default:
+                return;
+            }
+            e.preventDefault();
+          }}
           onPointerDown={(e) => {
             if (!e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -93,11 +127,11 @@ export default function Lab() {
             )
               return;
             const pos = pan.current;
-            const limit = (v: number, size: number) =>
-              Math.max(-size / 4, Math.min(v, size / 4));
-            pos.x = limit(e.clientX - pos.startX, e.currentTarget.clientWidth);
-            pos.y = limit(e.clientY - pos.startY, e.currentTarget.clientHeight);
-            backdrop.current.style.transform = `translate3d(${pos.x}px,${pos.y}px,0)`;
+            move(
+              e.currentTarget,
+              e.clientX - pos.startX,
+              e.clientY - pos.startY,
+            );
           }}
         >
           <div
