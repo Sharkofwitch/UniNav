@@ -6,10 +6,18 @@ import {
   type Vertex,
   type Point,
 } from "./model";
-export type Profile = "standard" | "stepfree" | "covered";
+export const profiles = [
+  "standard",
+  "shortest",
+  "easy",
+  "relaxed",
+  "covered",
+  "stepfree",
+] as const;
+export type Profile = (typeof profiles)[number];
 export type Leg = { from: Vertex; to: Vertex; edge: Edge };
 export type Route = { legs: Leg[]; seconds: number; meters: number };
-type Candidate = { id: string; priority: number; g: number };
+type Candidate = { id: string; key: string; priority: number; g: number };
 
 // Binary min-heap. An improved path adds a new candidate; stale costs are
 // discarded when popped, so no node-to-index bookkeeping is needed.
@@ -48,7 +56,33 @@ function travelTime(c: Campus, edge: Edge, profile: Profile) {
     edge.length / (profile === "stepfree" ? 1 : 1.3) + (edge.extra ?? 0) + delay
   );
 }
-export function route(
+function heading({ from, to }: Leg) {
+  return Math.atan2(
+    (to.position[0] - from.position[0]) * 69000,
+    (to.position[1] - from.position[1]) * 111200,
+  );
+}
+function turnAngle(a: number, b: number) {
+  return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+}
+function preferenceCost(c: Campus, leg: Leg, profile: Profile, previous?: Leg) {
+  const { edge, from, to } = leg;
+  if (profile === "shortest") return edge.length;
+  const time = travelTime(c, edge, profile);
+  if (profile === "covered" && !edge.covered) return time + edge.length * 0.6;
+  if (profile === "relaxed" && edge.kind === "stairs") return time + 30;
+  if (profile === "easy") {
+    const change = from.level && to.level && from.level !== to.level;
+    const turn =
+      previous &&
+      !change &&
+      previous.from.level === previous.to.level &&
+      Math.abs(turnAngle(heading(previous), heading(leg))) > 0.65;
+    return time + (turn ? 15 : 0) + (change ? 45 : 0);
+  }
+  return time;
+}
+function findPath(
   c: Campus,
   start: string,
   end: string,
@@ -61,7 +95,7 @@ export function route(
   const origin = nodes.get(start),
     goal = nodes.get(end);
   if (!origin || !goal) return null;
-  const speed = profile === "stepfree" ? 1 : 1.3;
+  const speed = profile === "stepfree" || profile === "shortest" ? 1 : 1.3;
   const adj = new Map(c.nodes.map((n) => [n.id, [] as Leg[]]));
   let scale = 1 / speed;
   for (const edge of c.edges) {
@@ -86,43 +120,60 @@ export function route(
     if (!edge.oneWay) adj.get(to.id)!.push({ from: to, to: from, edge });
   }
   const cost = new Map([[start, 0]]),
-    prior = new Map<string, Leg>();
-  const queue = [{ id: start, priority: 0, g: 0 }];
+    prior = new Map<string, { leg: Leg; parent: string }>();
+  const queue = [{ id: start, key: start, priority: 0, g: 0 }];
   while (queue.length) {
-    const { id, g } = dequeue(queue);
-    if (g !== cost.get(id)) continue;
+    const { id, key, g } = dequeue(queue);
+    if (g !== cost.get(key)) continue;
     if (id === end) {
       const legs: Leg[] = [];
-      let key = end,
+      let cursor = key,
         meters = 0,
         seconds = 0;
-      while (key !== start) {
-        const leg = prior.get(key)!;
+      while (cursor !== start) {
+        const { leg, parent } = prior.get(cursor)!;
         legs.push(leg);
         meters += leg.edge.length;
-        key = leg.from.id;
+        cursor = parent;
         seconds += travelTime(c, leg.edge, profile);
       }
       return { legs: legs.reverse(), seconds, meters };
     }
     for (const leg of adj.get(id)!) {
       const { edge, to } = leg;
-      const seconds =
+      // A turn depends on how this junction was reached. Keep separate
+      // arrival states for each directed edge in the easy profile.
+      const next = profile === "easy" ? `${edge.id}/${to.id}` : to.id;
+      const score =
         g +
-        travelTime(c, edge, profile) +
-        (reuse?.get(edge.id) ?? 0) * edge.length +
-        (profile === "covered" && !edge.covered ? edge.length * 0.6 : 0);
-      if (seconds >= (cost.get(to.id) ?? Infinity)) continue;
-      cost.set(to.id, seconds);
-      prior.set(to.id, leg);
+        preferenceCost(c, leg, profile, prior.get(key)?.leg) +
+        (reuse?.get(edge.id) ?? 0) * edge.length;
+      if (score >= (cost.get(next) ?? Infinity)) continue;
+      cost.set(next, score);
+      prior.set(next, { leg, parent: key });
       enqueue(queue, {
         id: to.id,
-        g: seconds,
-        priority: seconds + distance(to.position, goal.position) * scale,
+        key: next,
+        g: score,
+        priority: score + distance(to.position, goal.position) * scale,
       });
     }
   }
   return null;
+}
+export function route(
+  c: Campus,
+  start: string,
+  end: string,
+  profile: Profile = "standard",
+  width = 90,
+): Route | null {
+  const candidate = findPath(c, start, end, profile, width);
+  if (!candidate || profile !== "relaxed") return candidate;
+  const fastest = findPath(c, start, end, "standard", width);
+  return fastest && candidate.seconds > fastest.seconds * 1.6
+    ? fastest
+    : candidate;
 }
 export type Comparison = {
   data: Campus;
@@ -146,17 +197,25 @@ export function alternatives({
   exclude,
 }: Comparison) {
   const exclusions = exclude?.length ? new Set(exclude) : undefined;
+  const fastest =
+    profile === "relaxed"
+      ? findPath(data, start, end, "standard", 90, undefined, exclusions)
+      : null;
   const choices: Route[] = [];
   const reuse = new Map<string, number>();
   const seen: Set<string>[] = [];
   const key = ({ from, to }: Leg) =>
     `${from.level}:${from.position}/${to.level}:${to.position}`;
   for (let pass = 0; pass < 8 && choices.length < 4; pass++) {
-    const candidate = route(data, start, end, profile, 90, reuse, exclusions);
+    let candidate = findPath(data, start, end, profile, 90, reuse, exclusions);
     if (!candidate) break;
     if (!candidate.legs.length) return [candidate];
     for (const { edge } of candidate.legs)
       reuse.set(edge.id, (reuse.get(edge.id) ?? 0) + 1);
+    if (fastest && candidate.seconds > fastest.seconds * 1.6) {
+      if (pass > 0) continue;
+      candidate = fastest;
+    }
     const distinct = seen.every((path, i) => {
       const shared = candidate.legs.reduce(
         (sum, l) => sum + (path.has(key(l)) ? l.edge.length : 0),
@@ -209,14 +268,8 @@ export function instructions(
   }[] = [];
   let bearing: number | undefined;
   for (const { from, to, edge } of r.legs) {
-    const angle = Math.atan2(
-      (to.position[0] - from.position[0]) * 69000,
-      (to.position[1] - from.position[1]) * 111200,
-    );
-    const turn =
-      bearing === undefined
-        ? 0
-        : Math.atan2(Math.sin(angle - bearing), Math.cos(angle - bearing));
+    const angle = heading({ from, to, edge });
+    const turn = bearing === undefined ? 0 : turnAngle(bearing, angle);
     const vertical = ["lift", "stairs", "ramp"].includes(edge.kind);
     const floor = c.levels.find((l) => l.id === to.level);
     const last = items.at(-1);

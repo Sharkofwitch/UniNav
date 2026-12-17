@@ -54,6 +54,15 @@ Die [Routenvorschau](quality/guidance/preview-390-light.png) zeigt das Ziel, Dau
 
 Bis zu acht A*-Durchläufe gewichten bereits befahrene Kanten stärker. Nur die tatsächlichen Reisezeiten einschließlich Wartezeiten erscheinen im Vergleich. Höchstens vier Wege, maximal 1,6-fache Dauer des ersten Vorschlags und weniger als 90 % gemeinsame gerichtete Segmentlänge bezogen auf den kürzeren Weg. Der Vergleich nutzt Endpunktkoordinaten und Etagen; abweichend unterteilte, deckungsgleiche Linien werden damit nicht allgemein erkannt. Das Verfahren ist heuristisch. Die Prüfung des stufenlosen Profils gilt für jeden Durchlauf.
 
+## Routenprofile
+
+[Mobil](quality/profiles/390-light.png) · [Tablet](quality/profiles/820-dark.png) · [Desktop](quality/profiles/1440-light.png). Unter dem Ziel stehen sechs Profile. Die Erläuterung folgt der Auswahl. Der erste Vorschlag richtet sich nach dem Profil, weitere Linien dienen dem Vergleich. Beim Teilen bleibt `profile` erhalten.
+
+- `standard` heißt jetzt „Schnellste“ und minimiert die modellierte Reisezeit mit Wartezeiten. `shortest` minimiert Meter.
+- `easy` („Einfachste“) bewertet Abbiegungen über 0,65 rad mit 15 und Etagenwechsel mit 45 zusätzlichen Sekunden **nur für die Auswahl**. Die Suche unterscheidet Ankunftsrichtungen an Kreuzungen.
+- `relaxed` („Gemütlich“) bewertet Treppenkanten mit 30 zusätzlichen Sekunden. Überschreitet der erste Vorschlag die 1,6-fache Dauer der schnellsten erlaubten Route, wird diese bevorzugt. Auch Alternativen müssen die Zeitgrenze einhalten. Das ist keine Garantie für einen stufenlosen Weg.
+- `covered` bevorzugt markierte überdachte Abschnitte. `stepfree` schließt Treppen sowie fehlende Zugangs- und Breitenbelege aus. Persönliche Ausschlüsse gelten für alle Profile.
+
 ## Wege meiden
 
 Unter dem Routenprofil „Wege meiden“ öffnen. Eine Treppe, Aufzüge oder Rampen als Typ oder einen einzelnen Abschnitt der gewählten Route aus der Liste auswählen. Die Abschnittsnummer folgt der Kantenfolge, nicht den zusammengefassten Manövern. Ein Abschnitt gilt in beiden Richtungen. „Diese Route“ endet beim Wechsel von Start oder Ziel bzw. Schließen der Planung. „Bis Mitternacht“ bezieht sich auf die lokale Uhr. Eine begonnene Führung behält ihre Schrittfolge bei. Dauerhafte Regeln und Tagesregeln liegen pro Campus unter `uninav:avoid:v1:<id>` im lokalen Speicher. Aktive Ausschlüsse werden nicht per QR geteilt.

@@ -1,5 +1,11 @@
 # Prüfprotokoll
 
+## 2026-12-17 · Routenprofile
+
+1. [Mobile Auswahl](profiles/loop1.png). Der erste Test erwartete für „Einfachste“ die Treppe. Die Aufzugroute spart jedoch eine Richtungsänderung. Gegenprobe: eigenes Testnetz mit zwei verschiedenen Ankunftsrichtungen an derselben Kreuzung. Zusätzliche Tests für Zeit gegenüber Distanz und die 1,6-Grenze mit und ohne Ausschlüsse.
+2. [Tablet](profiles/loop2.png). Profil im Kopf ergänzt, 15/15 Browserfälle inklusive QR-Link und axe. Bei Auswahl einer Alternative konnte „Schnellste“ irrtümlich wie eine Aussage über den ausgewählten Weg wirken.
+3. [Profilansichten](../13_SCREENS.md#routenprofile). Kopf zeigt bei manueller Abweichung die Nummer der Alternative. 96 Browserfälle bestanden, 14 historische bzw. Trace-Fälle ausgelassen. 100 Unit-Tests, Typprüfung und Lint grün. Stichprobe OSM A → O: schnellste 276 m, einfachste 300 m, keine bestätigte stufenlose Verbindung. Unabhängige visuelle Abnahme offen.
+
 ## 2026-12-17 · Wege meiden (S11)
 
 1. [Mobil](avoid/loop1.png): vorhandene Regeln erst hinter dem Formular erreichbar. 13/13 Routen- und Ausschlussfälle.

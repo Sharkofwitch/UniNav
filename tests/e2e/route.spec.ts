@@ -8,7 +8,7 @@ test("shared variant selects the lift before guidance", async ({ page }) => {
   ).toContainText("Aufzug");
   await expect(page.getByText(/Aufzug bis Etage 2/)).toBeVisible();
   await page.getByRole("button", { name: "Barrierefrei" }).click();
-  await page.getByRole("button", { name: "Standard" }).click();
+  await page.getByRole("button", { name: "Schnellste" }).click();
   await expect(page.getByText(/Treppe bis Etage 2/)).toBeVisible();
 });
 for (const width of [390, 820, 1440])

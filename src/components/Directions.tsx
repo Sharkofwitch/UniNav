@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   instructions,
   nearest,
+  profiles,
   type Profile,
   type Route,
   type RouteOverlay,
@@ -47,12 +48,52 @@ export function Directions({
   const [start, from] = useState(params.get("from") ?? (demo ? "bus" : ""));
   const [end, to] = useState(destination.id);
   const [profile, change] = useState<Profile>(
-    params.get("profile") === "stepfree"
-      ? "stepfree"
-      : params.get("profile") === "covered"
-        ? "covered"
-        : "standard",
+    () => profiles.find((p) => p === params.get("profile")) ?? "standard",
   );
+  const criteria: Record<Profile, [string, string]> = {
+    standard: [
+      t("Schnellste", "Fastest"),
+      t(
+        "Kürzeste Gehzeit inklusive Wartezeiten.",
+        "Least travel time, including waits.",
+      ),
+    ],
+    shortest: [
+      t("Kürzeste", "Shortest"),
+      t(
+        "Der kürzeste Weg in Metern, auch wenn er länger dauert.",
+        "Shortest distance, even if it takes longer.",
+      ),
+    ],
+    easy: [
+      t("Einfachste", "Simplest"),
+      t(
+        "Bevorzugt weniger Abbiegungen und Etagenwechsel.",
+        "Prefers fewer turns and floor changes.",
+      ),
+    ],
+    relaxed: [
+      t("Gemütlich", "Relaxed"),
+      t(
+        "Bevorzugt Wege ohne Treppen. Höchstens 60 % mehr Zeit als der schnellste erlaubte Weg.",
+        "Prefers paths without stairs. At most 60% longer than the fastest allowed route.",
+      ),
+    ],
+    covered: [
+      t("Überdacht", "Covered"),
+      t(
+        "Bevorzugt als überdacht markierte Abschnitte.",
+        "Prefers segments marked as covered.",
+      ),
+    ],
+    stepfree: [
+      t("Barrierefrei", "Step-free"),
+      t(
+        "Nur stufenlose Wege ab 90 cm Breite.",
+        "Only step-free paths at least 90 cm wide.",
+      ),
+    ],
+  };
   const [note, notify] = useState("");
   const [local, setPoint] = useState<Point>();
   const [step, advance] = useState(-1);
@@ -288,6 +329,11 @@ export function Directions({
         <>
           <div className="route-summary">
             <div>
+              <span className="route-criterion">
+                {selected
+                  ? `Route ${selected + 1} · ${t("Alternative", "Alternate")}`
+                  : criteria[profile][0]}
+              </span>
               <strong>
                 {duration(result.seconds)} · {Math.round(result.meters)} m
               </strong>
@@ -430,8 +476,12 @@ export function Directions({
         </button>
       )}
       {field(end, to, t("Ziel", "Destination"))}
-      <div className="group">
-        {(["standard", "stepfree", "covered"] as const).map((p, i) => (
+      <div
+        className="group profiles"
+        role="group"
+        aria-label={t("Routenprofil", "Route preference")}
+      >
+        {profiles.map((p) => (
           <button
             key={p}
             aria-pressed={profile === p}
@@ -442,16 +492,13 @@ export function Directions({
               advance(-1);
             }}
           >
-            {
-              [
-                "Standard",
-                t("Barrierefrei", "Step-free"),
-                t("Überdacht", "Covered"),
-              ][i]
-            }
+            {criteria[p][0]}
           </button>
         ))}
       </div>
+      <small aria-live="polite" className="profile-hint">
+        {criteria[profile][1]}
+      </small>
       <Avoid
         data={data}
         en={en}
