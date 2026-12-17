@@ -9,24 +9,27 @@ import {
   DoorOpen,
   MapPin,
   MapPinned,
+  SearchX,
+  CloudOff,
   Search,
-  X,
   Sun,
   Moon,
   Monitor,
   Languages,
 } from "lucide-react";
-import { Share } from "@/components/Share";
 import { Offline } from "@/components/Offline";
 import { Overview } from "@/components/Overview";
 import { Boundary } from "@/components/Boundary";
 import { Sheet } from "@/components/Sheet";
 import type { Campus, Place, Point } from "@/lib/model";
-import { Directions } from "@/components/Directions";
+const Directions = dynamic(
+  () => import("./Directions").then((m) => m.Directions),
+  { ssr: false },
+);
+const PlaceCard = dynamic(() => import("./PlaceCard"), { ssr: false });
 const CampusMap = dynamic(() => import("@/components/CampusMap"), {
   ssr: false,
 });
-const Tour = dynamic(() => import("@/components/Tour"), { ssr: false });
 type Snapshot = { data: Campus; revision: number; index: Index };
 export default function Home({ children }: { children: React.ReactNode }) {
   const [snapshot, load] = useState<Snapshot>(),
@@ -50,21 +53,29 @@ export default function Home({ children }: { children: React.ReactNode }) {
       ac.abort();
     };
   }, []);
-  if (!snapshot)
-    return error ? (
-      <main className="block">
-        <h1>UniNav</h1>
-        <p role="alert">Campusdaten nicht verfügbar · Campus unavailable</p>
-        <button onClick={() => location.reload()}>
-          Erneut versuchen · Retry
-        </button>
-        <a href="https://www.uni-paderborn.de/universitaet/anreise-lageplan">
-          Offizieller Lageplan
-        </a>
+  if (error) {
+    const en = (read("language")[0] ?? navigator.language).startsWith("en");
+    return (
+      <main className="problem-page" lang={en ? "en" : "de"}>
+        <section className="empty-state">
+          <CloudOff size={36} />
+          <h1>{en ? "Campus unavailable" : "Campusdaten nicht verfügbar"}</h1>
+          <p>
+            {en
+              ? "Check your connection and try again."
+              : "Prüfe deine Verbindung und versuche es noch einmal."}
+          </p>
+          <button className="primary" onClick={() => location.reload()}>
+            {en ? "Retry" : "Erneut versuchen"}
+          </button>
+          <a href="https://www.uni-paderborn.de/universitaet/anreise-lageplan">
+            {en ? "Official campus map" : "Offizieller Lageplan"}
+          </a>
+        </section>
       </main>
-    ) : (
-      children
     );
+  }
+  if (!snapshot) return children;
   return <Explorer {...snapshot} />;
 }
 function Explorer({ data, revision, index }: Snapshot) {
@@ -81,7 +92,6 @@ function Explorer({ data, revision, index }: Snapshot) {
   const [recent, remember] = useState(() => read(data.id + "-recent"));
   const [cursor, move] = useState(0);
   const input = useRef<HTMLInputElement>(null);
-  const tourTrigger = useRef<HTMLButtonElement>(null);
   const places = useMemo(
     () => new Map(data.places.map((p) => [p.id, p])),
     [data],
@@ -89,6 +99,7 @@ function Explorer({ data, revision, index }: Snapshot) {
   const lookup = (ids: string[]) => ids.flatMap((id) => places.get(id) ?? []);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
+      if (document.querySelector("dialog[open]")) return;
       if (
         ((e.metaKey || e.ctrlKey) && e.key === "k") ||
         (e.key === "/" && !(e.target instanceof HTMLInputElement))
@@ -116,7 +127,7 @@ function Explorer({ data, revision, index }: Snapshot) {
   const [picking, pick] = useState(false);
   const [point, setPoint] = useState<Point>();
   const [lines, draw] = useState<Point[][]>();
-  const [tour, show] = useState(false);
+  const [centerRequest, recenter] = useState(0);
   const [place, choose] = useState(() => {
     const [, kind, key] = location.pathname.split("/");
     if (kind === "route")
@@ -124,7 +135,7 @@ function Explorer({ data, revision, index }: Snapshot) {
     return data.places.find((p) =>
       kind === "r"
         ? p.kind === "room" && encodeURIComponent(p.code) === key
-        : p.id === key,
+        : p.id === key || encodeURIComponent(p.id) === key,
     );
   });
   const [floor, level] = useState(place?.level);
@@ -148,10 +159,15 @@ function Explorer({ data, revision, index }: Snapshot) {
     setPoint(undefined);
     report("");
   }, []);
-  const pano = data.panoramas?.find((p) => p.place === place?.id);
   const selectedBuilding =
     place?.kind === "building" ? place.id : place?.building;
   const levels = data.levels.filter((l) => l.building === selectedBuilding);
+  function changeFloor(id: string) {
+    choose(places.get(selectedBuilding ?? ""));
+    level(id);
+    setSize(1);
+    document.querySelector(".scroll")?.scrollTo(0, 0);
+  }
   const select = useCallback(
     (p: Place) => {
       stop();
@@ -191,7 +207,9 @@ function Explorer({ data, revision, index }: Snapshot) {
         ? t("Gebäude", "Building")
         : p.category === "bus"
           ? t("Haltestelle", "Bus stop")
-          : p.category;
+          : p.category === "parking"
+            ? t("Parkplatz", "Parking")
+            : p.category;
   const matches = useMemo(
     () => find(index, query).flatMap((id) => places.get(id) ?? []),
     [query, index, places],
@@ -266,6 +284,7 @@ function Explorer({ data, revision, index }: Snapshot) {
               report: mapStatus,
               lines,
               initial,
+              centerRequest,
             }}
             pick={
               picking
@@ -284,16 +303,24 @@ function Explorer({ data, revision, index }: Snapshot) {
           />
         )}
       </Boundary>
+      {demo && (
+        <button
+          className="demo demo-exit"
+          onClick={() => {
+            location.href = new URL("/", location.origin).href;
+          }}
+        >
+          {t("Demo · Fiktive Karte", "Demo · Fictional map")}{" "}
+          <span>{t("Beenden", "Exit")}</span>
+        </button>
+      )}
       {!routing && !!levels.length && (
         <div className="levels glass">
           {levels.toReversed().map((l) => (
             <button
               key={l.id}
               aria-pressed={floor === l.id}
-              onClick={() => {
-                choose(data.places.find((p) => p.id === l.building));
-                level(l.id);
-              }}
+              onClick={() => changeFloor(l.id)}
             >
               {l.ordinal || t("EG", "G")}
             </button>
@@ -341,21 +368,6 @@ function Explorer({ data, revision, index }: Snapshot) {
           />
         </label>
         {message && <p role="status">{message}</p>}
-        {demo && (
-          <div className="demo row">
-            {t(
-              "Demo · Fiktive Wege und Räume",
-              "Demo · Fictional paths and rooms",
-            )}
-            <button
-              onClick={() => {
-                location.href = new URL("/", location.origin).href;
-              }}
-            >
-              {t("Beenden", "Exit")}
-            </button>
-          </div>
-        )}
         {(query || place) && <h1 className="sr-only">UniNav</h1>}
         {!query && !place && (
           <div className="row sheet-brand">
@@ -400,12 +412,27 @@ function Explorer({ data, revision, index }: Snapshot) {
               </section>
             ))
           ) : (
-            <p role="status">
-              {t(
-                "Keine Treffer. Prüfe den Code oder suche ein Gebäude.",
-                "No match. Check the code or search for a building.",
-              )}
-            </p>
+            <section className="empty-state">
+              <SearchX size={32} />
+              <div role="status">
+                <h2>{t("Keine Treffer", "No matches")}</h2>
+              </div>
+              <p>
+                {t(
+                  "Prüfe den Raumcode oder suche nach einem Gebäude.",
+                  "Check the room code or search for a building.",
+                )}
+              </p>
+              <button
+                onClick={() => {
+                  search("");
+                  move(0);
+                  input.current?.focus();
+                }}
+              >
+                {t("Suche löschen", "Clear search")}
+              </button>
+            </section>
           )
         ) : place && routing ? (
           <Directions
@@ -426,111 +453,40 @@ function Explorer({ data, revision, index }: Snapshot) {
             }}
           />
         ) : place ? (
-          <section className="block">
-            <div className="row">
-              <h2>{title(place)}</h2>
-              <button
-                className="icon"
-                aria-label={t("Schließen", "Close")}
-                onClick={clear}
-              >
-                <X />
-              </button>
-            </div>
-            <p>
-              {type(place)}{" "}
-              {place.building &&
-                `· ${t("Gebäude", "Building")} ${place.building}`}
-            </p>
-            <small>
-              {demo
-                ? "Demo"
-                : `${place.provenance.toUpperCase()} · ${place.verified ? t("Geprüft", "Verified") : t("Ungeprüft", "Unverified")}`}
-            </small>
-            {place.capacity && (
-              <p>
-                {place.capacity} {t("Plätze", "seats")} ·{" "}
-                {place.equipment?.join(", ")}
-              </p>
-            )}
-            {place.hours && <p>{place.hours}</p>}
-            {place.node ? (
-              <button className="primary" onClick={() => plan(true)}>
-                Route
-              </button>
-            ) : (
-              <p>
-                {t(
-                  "Keine Route: Ein verbundener Eingang fehlt.",
-                  "No route: no connected entrance.",
-                )}
-              </p>
-            )}
-            <button
-              aria-pressed={saved.includes(place.id)}
-              onClick={() => {
-                const next = saved.includes(place.id)
-                  ? saved.filter((x) => x !== place.id)
-                  : [place.id, ...saved];
-                save(next);
-                if (!store(data.id + "-favorites", next))
-                  report(
-                    t(
-                      "Nur für diese Sitzung gespeichert.",
-                      "Saved for this session only.",
-                    ),
-                  );
-              }}
-            >
-              {saved.includes(place.id)
-                ? t("Gemerkt", "Saved")
-                : t("Merken", "Save")}
-            </button>
-            <Share
-              key={place.id}
-              en={en}
-              demo={demo}
-              label={title(place)}
-              url={`${location.origin}/${place.kind === "room" ? "r/" + encodeURIComponent(place.code) : (place.kind === "building" ? "b/" : "p/") + place.id}${demo ? "?demo" : ""}`}
-            />
-            {pano ? (
-              <>
-                <button ref={tourTrigger} onClick={() => show(true)}>
-                  360° · {t("Umsehen", "Look around")}
-                </button>
-                {tour && (
-                  <Boundary
-                    label={t(
-                      "Rundumblick nicht verfügbar",
-                      "Panorama unavailable",
-                    )}
-                  >
-                    <Tour
-                      views={data.panoramas!}
-                      initial={pano.id}
-                      en={en}
-                      close={() => {
-                        show(false);
-                        requestAnimationFrame(() =>
-                          tourTrigger.current?.focus(),
-                        );
-                      }}
-                    />
-                  </Boundary>
-                )}
-              </>
-            ) : (
-              <small>
-                {t(
-                  "Für diesen Ort gibt es noch keinen Rundumblick.",
-                  "There is no panorama for this place yet.",
-                )}
-              </small>
-            )}
+          <PlaceCard
+            key={place.id}
+            {...{ data, place, floor, en, changeFloor }}
+            title={title(place)}
+            subtitle={type(place)}
+            saved={saved.includes(place.id)}
+            close={clear}
+            center={() => {
+              setSize(1);
+              recenter((n) => n + 1);
+            }}
+            route={() => {
+              setSize(1);
+              plan(true);
+              document.querySelector(".scroll")?.scrollTo(0, 0);
+            }}
+            save={() => {
+              const next = saved.includes(place.id)
+                ? saved.filter((x) => x !== place.id)
+                : [place.id, ...saved];
+              save(next);
+              if (!store(data.id + "-favorites", next))
+                report(
+                  t(
+                    "Nur für diese Sitzung gespeichert.",
+                    "Saved for this session only.",
+                  ),
+                );
+            }}
+          >
             {floor &&
               place.kind === "building" &&
               list(data.places.filter((p) => p.level === floor))}
-          </section>
+          </PlaceCard>
         ) : (
           <>
             {!!recent.length && (
@@ -621,23 +577,27 @@ function Explorer({ data, revision, index }: Snapshot) {
             </small>
           </>
         )}
-        <label className="row">
-          {t("Transparenz reduzieren", "Reduce transparency")}
-          <input
-            type="checkbox"
-            checked={opaque}
-            onChange={(e) => {
-              const value = e.target.checked;
-              setOpaque(value);
-              store("opaque", [value ? "yes" : "no"]);
-            }}
-          />
-        </label>
+        {!query && (
+          <label className="row">
+            {t("Transparenz reduzieren", "Reduce transparency")}
+            <input
+              type="checkbox"
+              checked={opaque}
+              onChange={(e) => {
+                const value = e.target.checked;
+                setOpaque(value);
+                store("opaque", [value ? "yes" : "no"]);
+              }}
+            />
+          </label>
+        )}
         <Offline en={en} />
-        <div className="row">
-          <a href="/info">{t("Info & Datenschutz", "Info & privacy")}</a>
-          <a href="/admin">{t("Verwaltung", "Admin")}</a>
-        </div>
+        {!query && (
+          <div className="row">
+            <a href="/info">{t("Info & Datenschutz", "Info & privacy")}</a>
+            <a href="/admin">{t("Verwaltung", "Admin")}</a>
+          </div>
+        )}
       </Sheet>
     </main>
   );

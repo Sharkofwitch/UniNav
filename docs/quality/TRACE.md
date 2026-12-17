@@ -20,7 +20,7 @@
 
 |NFR|Beleg und Einschränkung|
 |---|---|
-|01|[Lighthouse](lighthouse.json) lokaler Lauf, [Protokoll](QUALITY_LOG.md). LCP erfasst die Adresse. INP und reale Bildrate offen.|
+|01|[Lighthouse](lighthouse.json) lokaler Lauf Phase 13, [Protokoll](QUALITY_LOG.md). LCP des Ladezustands; INP und reale Bildrate offen.|
 |02–03|Such- und Routingtests wie oben; A* gegen unabhängige Kantenrelaxation ab A zu allen 21 verknüpften Orten, Standardprofil. Routengrenze in Node gemessen, nicht auf physischem Gerät.|
 |04|[axe und Tastatur](../../tests/e2e/a11y.spec.ts) in 320 px. Keine manuelle WCAG-Zertifizierung.|
 |05|[Rollen und Campusgrenzen](../../tests/e2e/admin.spec.ts), [getrennte Anmeldezähler](../../tests/unit/login.test.ts), `src/proxy.ts`, Audit. Keine vollständige ASVS-Prüfung.|

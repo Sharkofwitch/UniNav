@@ -37,36 +37,82 @@
   border-radius: 8px;
   box-shadow: 0 1px 5px #14243424;
 }
+.share-sheet[open] {
+  margin: auto;
+  display: grid;
+  width: min(384px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+  border: none;
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 16px 64px #09193233;
+}
+.share-sheet::backdrop {
+  background: rgb(5 13 24 / 42%);
+}
+.share-sheet h2 {
+  padding-left: 8px;
+}
+.share-sheet :is(.poster, .share-pending) {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  padding: 16px;
+  color: #121923;
+  background: white;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.share-sheet :is(.poster, .share-pending) :is(small, p) {
+  color: #394659;
+  user-select: all;
+}
+.poster img {
+  width: min(100%, 240px, 36svh);
+  height: auto;
+}
+@media (max-width: 700px) {
+  .share-sheet[open] {
+    margin-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
 @media print {
-  body:has(.poster) * {
+  body:has(.share-sheet[open]) * {
     visibility: hidden;
   }
-  .stage:has(.poster),
-  .stage:has(.poster) :is(.sheet, .scroll, .block) {
-    position: static !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    backdrop-filter: none !important;
-  }
-  .stage .poster {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
+  .share-sheet[open] {
+    position: fixed;
+    inset: 0;
+    margin: auto;
     width: 100%;
-    display: grid;
-    justify-items: center;
+    height: 100%;
+    max-height: none;
+    max-width: none;
+    box-shadow: none;
     background: white;
-    color: black;
+    visibility: visible !important;
+    align-content: center;
+  }
+  .share-sheet[open]::backdrop {
+    background: white;
+  }
+  .share-sheet[open] > :not(.poster) {
+    display: none;
   }
   .poster,
   .poster * {
     visibility: visible !important;
   }
-  .poster button {
-    display: none;
-  }
-  .poster small {
-    color: black;
+  .poster img {
+    width: min(100%, 320px);
   }
 }
 .tour {
@@ -90,7 +136,71 @@
 }
 .mini {
   right: 12px;
-  bottom: 60px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  max-width: calc(100% - 24px);
+  gap: 8px;
+}
+.tour .psv-navbar {
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  height: 48px;
+  border-radius: 28px;
+  background: var(--surface);
+  padding: 4px;
+  box-shadow: 0 2px 12px #10192a40;
+}
+.tour .psv-navbar--open {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.tour .psv-button {
+  padding: 14px;
+  color: var(--accent);
+  border-radius: 50%;
+}
+.tour .psv-button--active {
+  background: var(--soft);
+}
+.tour .psv-button:not(.psv-button--disabled):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -2px;
+}
+.mini > div {
+  display: grid;
+  text-align: center;
+  gap: 4px;
+  max-height: 120px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.mini > svg {
+  background: var(--soft);
+  border-radius: 12px;
+}
+.tour-head small {
+  max-width: 100%;
+}
+@media (max-height: 480px) {
+  .tour-head {
+    width: min(45%, 320px);
+  }
+  .mini > svg {
+    width: 64px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour[open],
+  .share-sheet[open] {
+    animation: reveal-panel 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes reveal-panel {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
 }
 .jump {
   display: grid;
@@ -164,6 +274,24 @@
   overflow-wrap: anywhere;
   transition: none;
 }
+.map:not(.overview) .maplabel {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  box-shadow: none;
+}
+.map:not(.overview) .maplabel::before {
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 1px 5px #14243424;
+}
+.map .maplabel.selected::before {
+  background: var(--accent);
+}
 .map .selected,
 .levels button[aria-pressed="true"] {
   color: var(--on);
@@ -185,6 +313,64 @@
   padding: 3px 8px;
   border-radius: 8px;
   font-size: 0.75rem;
+}
+.stage .demo-exit {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  left: calc(clamp(324px, 34vw, 380px) + 32px);
+  font-size: 0.8125rem;
+  border-radius: 24px;
+  padding: 8px 16px;
+  box-shadow: 0 2px 6px #10192a14;
+}
+.demo-exit span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .stage .demo-exit {
+    left: 12px;
+    top: max(8px, env(safe-area-inset-top));
+  }
+  .stage:has(.demo-exit) .credit {
+    display: none;
+  }
+  .stage:has(.demo-exit) .levels {
+    top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+  }
+}
+.problem-page {
+  min-height: 100dvh;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+}
+.problem-page .empty-state {
+  width: min(100%, 400px);
+  padding: 32px 24px;
+  overflow-wrap: anywhere;
+}
+.problem-page .empty-state a {
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.empty-state {
+  display: grid;
+  justify-items: center;
+  border-radius: 24px;
+  padding: 28px 20px;
+  text-align: center;
+  gap: 12px;
+  background: var(--surface);
+}
+.empty-state > svg {
+  color: var(--muted);
+}
+.empty-state h1 {
+  font-size: 1.5rem;
+}
+.empty-state a {
+  padding: 12px;
 }
 .result {
   justify-content: flex-start;

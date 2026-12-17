@@ -1,7 +1,6 @@
 import { headers } from "next/headers";
 import { MapPinned } from "lucide-react";
 import Home from "@/components/Explorer";
-import { Sheet } from "@/components/Sheet";
 export default async function Index({
   searchParams,
 }: {
@@ -11,10 +10,8 @@ export default async function Index({
   const demo = (await searchParams).demo !== undefined;
   return (
     <Home>
-      <main className="stage" lang={en ? "en" : "de"}>
-        <Sheet
-          label={en ? "Resize panel" : "Ansicht vergrößern oder verkleinern"}
-        >
+      <main className="problem-page" lang={en ? "en" : "de"}>
+        <section className="empty-state" aria-busy="true">
           <h1 className="brand">
             <MapPinned className="logo" size={27} />
             UniNav
@@ -32,7 +29,7 @@ export default async function Index({
           <a href="https://www.uni-paderborn.de/universitaet/anreise-lageplan">
             {en ? "Official campus map" : "Offizieller Lageplan"}
           </a>
-        </Sheet>
+        </section>
       </main>
     </Home>
   );

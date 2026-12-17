@@ -20,6 +20,20 @@ Tipp oder Enter wechselt die Höhe. ↑/↓ bewegt um eine Stufe, Pos1/Ende dire
 
 Eine schmalere Tastengruppe mit geraden Trennlinien, 44 px großen Zielen und einem 3D-Schalter ohne doppeltes Symbol. Die Übersicht bietet nach Verschiebung oder Zoom eine Zentriertaste. Die Detailkarte zeigt den Nordpfeil erst bei Drehung. „Transparenz reduzieren“ wirkt auf die bisherigen Navigationsflächen und bleibt lokal gespeichert. Das System kann Transparenz ebenfalls unterbinden.
 
+## Ortskarte, Umsehen und QR
+
+[Audimax](quality/places/building-820-dark.png) zeigt den Prüfstatus der Daten. Die [Demo](quality/places/room-390-light.png) zeigt beide Räume der Etage, gestrichelte Verbindungen aus dem Testgraphen und eine eigene Ausstiegstaste. Der Grundriss ist fiktiv. Die Kamera rahmt das zugehörige Gebäude ein. „Auf Karte zeigen“ wiederholt die Zentrierung. Die Etagenwahl wechselt vom Raum zum Gebäude und listet Räume dieser Ebene auf.
+
+[Umsehen](quality/places/tour-390-light.png) öffnet über Foto oder Aktion. Beide Einstiege erhalten nach Escape den Fokus zurück. Die Minikarte bezeichnet Standort und verlinktes Ziel, die Blickrichtung folgt der Kamera. Beide Demo-Standorte nutzen dasselbe CC0-Beispielfoto. Gyroskop auf Gerät offen.
+
+[Teilen](quality/places/share-390-dark.png) erzeugt den QR lokal. Bei fehlendem Clipboard-Zugriff markiert die App die Adresse. [A4-PDF](quality/places/room.pdf) aus Chromium, visuell geprüft; der Link nutzt den lokalen Testserver. Der Offline-Test dekodiert separat den Druckausschnitt und öffnet ihn in einem neuen Browserkontext. Kein Papier-/Kameratest.
+
+## Fehler und Laden
+
+[Laden](quality/places/de-DE-loading-820-dark.png) und [Datenfehler](quality/places/de-DE-503-390-light.png) verweisen auf den offiziellen Lageplan. Bei [404](quality/places/en-US-404-390-dark.png) führt die Tastatur zur Karte. [Keine Treffer](quality/places/de-DE-empty-390-light.png) bietet direkt Löschen und Rückkehr ins Suchfeld. [Englische Tabletansicht](quality/places/en-US-empty-820-dark.png).
+
+Reproduktion: `npm run test:e2e -- place tour a11y offline`. Bilder in `test-results/screenshots/`, PDF in `test-results/room.pdf`. Je 390/820/1440 × 844, Hell/Dunkel; Fehler in DE und EN. Die Fehlerfälle blockieren den Service Worker gezielt, damit kein gespeicherter Stand den 503 verdeckt.
+
 ## Offene Abnahme
 
-S9 teilweise belegt. Ausstehend sind unter anderem die Integration der drei Materialstufen, die visuelle Prüfung des Themenwechsels auf Flackern, Kartenvorschau bei Trefferfokus, finale Entdecken-Kacheln, Detail-, Routen-, Navigations-, Einstellungs- und Teilen-Ansichten sowie die vollständige Fidelity-Matrix. Die neue Suchoberfläche ist keine Abnahme dieser Folgeansichten.
+S9 teilweise belegt. Ausstehend sind unter anderem die Integration der drei Materialstufen, die visuelle Prüfung des Themenwechsels auf Flackern, Kartenvorschau bei Trefferfokus, finale Entdecken-Kacheln, Übergänge, Routen-, Navigations-, Einstellungs- und Live-Standort-Ansichten sowie die vollständige Fidelity-Matrix.

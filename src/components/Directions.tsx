@@ -45,6 +45,11 @@ export function Directions({
   const [step, advance] = useState(-1);
   const [follow, watch] = useState(false);
   const options = data.places.filter((p) => p.node);
+  const placeName = (id: string) => {
+    const p = options.find((p) => p.id === id);
+    if (!p) return id;
+    return p.kind === "room" ? p.code : en ? p.en : p.name;
+  };
   const source = local ?? point;
   const { origin, goal, result } = useMemo(() => {
     const a = source
@@ -305,10 +310,10 @@ export function Directions({
           </ol>
           {!source && (
             <Share
-              key={start + end + profile}
+              key={JSON.stringify([start, end, profile])}
               en={en}
               demo={demo}
-              label={`${start} → ${end}`}
+              label={`${placeName(start)} → ${placeName(end)}`}
               url={`${location.origin}/route?${new URLSearchParams({ from: start, to: end, profile, ...(demo ? { demo: "" } : {}) })}`}
             />
           )}

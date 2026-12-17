@@ -116,3 +116,14 @@ Gerät nachträglich bestätigt: iPhone 16 Pro. Die Messung gilt für dieses Mod
 3. [Dritte Suche](sheet/loop3.png): Fokusrahmen nach innen verlegt, angeschnittene Kartentasten bei Large ausgeblendet. Wechsel von Peek zum Tablet zeigte noch den vorherigen Scrollversatz.
 4. [Seitenleiste](sheet/820-light.png) und [Grifffokus](sheet/large-dark.png): Scrollposition beim Wechsel der Anordnung korrigiert, Fokus am Griff sichtbar. Unabhängige Bildprüfung ohne Blocker. Lokaler Gesamtlauf 56 bestanden, 14 gezielt ausgelassen (Baseline und Frame-Traces), 92 Unit-Tests grün.
 5. Technische Nachprüfung bemängelte ungetesteten Verlust der Zeigererfassung und Größenänderungen während der Bewegung. Abbruch beim Wechsel der Bühnenhöhe ergänzt, reale Freigabe der Zeigererfassung im Test ausgelöst. 5/5 Sheet-Fälle im Produktionsbuild, Typprüfung und Lint grün. [Abnahmeumfang](../13_SCREENS.md).
+
+## 2026-12-17 · Phase 13 · Orte, Umsehen und QR
+
+1. [Erste Raumansicht](places/loop1.png): Vorschau und vier Aktionen sofort sichtbar, dem Raum fehlt der Etagenkontext. 19/19 Fälle für Orte, Offline und Panorama. QR als A4-PDF angesehen. Technischer Verdacht auf fehlendes Frame-Cleanup widerlegt; die Abbruchlogik war vorhanden.
+2. [Zweite Ansicht](places/loop2.png): Gebäudeumriss und Graphsegmente hinzugefügt, Nachbarraum links angeschnitten. Clipboard-Ersatz mit Textauswahl. axe meldete abweichenden Namen der Fototaste: sichtbarer Text dient nun als Name. 16/17, eine gemessene Viewer-Taste lag während des Übergangs bei 43,99997 px.
+3. [Dritte Ansicht](places/room-390-light.png): Demo-Gebäude eingerahmt, 48-px-Viewer-Tasten. 76 Browserfälle bestanden, 14 historische Aufnahmen bzw. Traces ausgelassen. 92 Unit-Tests grün. Kontaktbögen der 18 Detail-/QR-, sechs Tour- und 48 Zustandsbilder geprüft. Zwei technische Nachprüfungen einschließlich der Sheet-Abbrüche ohne belegte P0/P1. Visuelle Kritik an sachfremden Einstellungen im Leerzustand.
+4. [Leere Suche](places/de-DE-empty-390-light.png): Einstellungen und Verwaltungslinks aus laufenden Suchen entfernt. 26/26 Fälle für Orte, Suche, Sheet und axe auf neuem Produktionsbuild. Lint und Typprüfung grün. Bildnachprüfung ohne P0/P1.
+
+Lokale Einordnung: Hierarchie und Lesbarkeit der Ortskarte 9/10, QR 9/10, Demo-Karte 8/10 (nur schematische Innenwege, einfache Knotensymbole). Der Viewer zeigt dasselbe Beispielfoto. Keine Geräte- oder Gesamtfreigabe.
+
+CI-Ausgangspunkt `137c191`: Lighthouse 84 bzw. 79, TBT 647 bzw. 912 ms. Ortskarte und Routenrechner erst bei Bedarf importiert. Initiale Skripte laut Netzwerkbericht 620.394 → 499.162 Bytes unkomprimiert. Erste lokale Messung 92/100/100, LCP 3,32 s am Suchplatzhalter. Nach serverseitiger Ladeansicht ohne interaktives Sheet [100/100/100](lighthouse.json), LCP 764 ms, TBT 24 ms, CLS 0. Lokaler Zwischenstand Runde 2, kein Beleg für Kartenbereitschaft oder CI-Stabilität.

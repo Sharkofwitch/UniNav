@@ -19,6 +19,7 @@ type Props = {
   en: boolean;
   select: (p: Place) => void;
   report: (s: string) => void;
+  centerRequest: number;
   lines?: Point[][];
   pick?: (p: Point) => void;
   initial?: { center: Point; zoom: number; gps?: boolean };
@@ -107,6 +108,31 @@ function style(context: Context[], dark: boolean): StyleSpecification {
     });
   layers.push(
     {
+      id: "floor-footprint",
+      type: "fill",
+      source: "floor",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": dark ? "#343940" : "#fdfdfd" },
+    },
+    {
+      id: "floor-outline",
+      type: "line",
+      source: "floor",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "line-width": 2, "line-color": dark ? "#7d8999" : "#93a2b5" },
+    },
+    {
+      id: "floor-paths",
+      type: "line",
+      source: "floor",
+      filter: ["==", ["geometry-type"], "LineString"],
+      paint: {
+        "line-width": 2,
+        "line-color": dark ? "#acb9c9" : "#8090a4",
+        "line-dasharray": [2, 2],
+      },
+    },
+    {
       id: "outside",
       type: "fill",
       source: "places",
@@ -148,6 +174,7 @@ function style(context: Context[], dark: boolean): StyleSpecification {
     version: 8,
     sources: {
       context: { type: "geojson", data: src },
+      floor: { type: "geojson", data: collection([]) },
       places: { type: "geojson", data: collection([]) },
       route: { type: "geojson", data: collection([]) },
     },
@@ -232,10 +259,24 @@ export default function CampusMap(props: Props) {
   }, [data, dark, demo, en]);
   useEffect(() => {
     if (!map || !map.getContainer().isConnected || !map.getStyle()) return;
+    const building = floor && data.levels.find((l) => l.id === floor)?.building;
+    const plan: Feature[] = [];
+    if (building) {
+      const ring = data.places.find((p) => p.id === building)?.ring;
+      if (ring) plan.push(feature(ring, true, {}));
+      const nodes = new Map(data.nodes.map((n) => [n.id, n]));
+      for (const edge of data.edges) {
+        const from = nodes.get(edge.from)!,
+          to = nodes.get(edge.to)!;
+        if (from.level === floor && to.level === floor)
+          plan.push(feature([from.position, to.position], false, {}));
+      }
+    }
+    map
+      .getSource<import("maplibre-gl").GeoJSONSource>("floor")
+      ?.setData(collection(plan));
     const visible = data.places.filter((p) =>
-      p.kind !== "room"
-        ? !(floor && p.id === data.levels.find((l) => l.id === floor)?.building)
-        : p.level === floor,
+      p.kind !== "room" ? p.id !== building : p.level === floor,
     );
     map.getSource<import("maplibre-gl").GeoJSONSource>("places")?.setData(
       collection(
@@ -275,17 +316,18 @@ export default function CampusMap(props: Props) {
       const used: { x: number; y: number; w: number }[] = [];
       for (const { p, el } of labels) {
         const { x, y } = map.project(p.position),
-          w = Math.min(p.code.length * 4.5 + 10, 85);
+          w = Math.max(22, Math.min(p.code.length * 4.5 + 10, 85));
         const hide =
           !!pick ||
-          x < 0 ||
-          y < 0 ||
-          x > innerWidth ||
-          y > innerHeight ||
+          x < w ||
+          y < 22 ||
+          x > innerWidth - w ||
+          y > innerHeight - 22 ||
           (p.id !== place?.id &&
             ((p.code.length > 16 && map.getZoom() < 17) ||
+              (x + w > innerWidth - 76 && y < 270) ||
               used.some(
-                (a) => Math.abs(a.y - y) < 34 && Math.abs(a.x - x) < w + a.w,
+                (a) => Math.abs(a.y - y) < 44 && Math.abs(a.x - x) < w + a.w,
               )));
         el.style.display = hide ? "none" : "flex";
         if (!hide) used.push({ x, y, w });
@@ -310,7 +352,17 @@ export default function CampusMap(props: Props) {
           hall: "",
           ramp: "/",
         }[n.kind];
-        el.title = n.kind;
+        el.title = en
+          ? n.kind
+          : {
+              stairs: "Treppe",
+              lift: "Aufzug",
+              door: "Tür",
+              entrance: "Eingang",
+              path: "Weg",
+              hall: "Flur",
+              ramp: "Rampe",
+            }[n.kind];
         markers.push(
           new Marker({ element: el }).setLngLat(n.position).addTo(map),
         );
@@ -367,18 +419,28 @@ export default function CampusMap(props: Props) {
           duration: 0,
         },
       );
-    } else
-      map
-        .jumpTo({
-          center: place?.position ?? initial?.center ?? data.center,
-          zoom: place
-            ? place.kind === "room"
-              ? 19.5
-              : 18
-            : (initial?.zoom ?? data.zoom),
-        })
-        .panBy([-offset[0], -offset[1]], { duration: 0 });
-  }, [map, place, data, lines, initial]);
+    } else {
+      const frame =
+        demo && place?.kind === "room" && floor === place.level
+          ? data.places.find((p) => p.id === place.building)
+          : undefined;
+      map.easeTo({
+        center:
+          frame?.position ?? place?.position ?? initial?.center ?? data.center,
+        offset,
+        duration:
+          place && !matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? 380
+            : 0,
+        zoom:
+          frame && innerWidth < 360
+            ? 17.7
+            : place
+              ? 18
+              : (initial?.zoom ?? data.zoom),
+      });
+    }
+  }, [map, place, floor, data, demo, lines, initial, props.centerRequest]);
   function locate() {
     const fail = () =>
       props.report(
@@ -441,14 +503,15 @@ export default function CampusMap(props: Props) {
         </button>
       </div>
       <small className="credit">
-        {demo ? (
-          "Demo · "
-        ) : (
-          <a href="https://www.openstreetmap.org/copyright">
-            © OpenStreetMap · ODbL
-          </a>
-        )}{" "}
-        · MapLibre
+        {!demo && (
+          <>
+            <a href="https://www.openstreetmap.org/copyright">
+              © OpenStreetMap · ODbL
+            </a>{" "}
+            ·{" "}
+          </>
+        )}
+        MapLibre
       </small>
     </>
   );

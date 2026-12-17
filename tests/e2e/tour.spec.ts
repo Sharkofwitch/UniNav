@@ -43,6 +43,14 @@ for (const width of [390, 820, 1440])
       await trigger.click();
       const jump = page.locator(".jump");
       await expect(jump).toBeVisible({ timeout: 12000 });
+      const buttons = page.locator(".tour .psv-button:visible");
+      await expect(buttons.first()).toBeInViewport({ ratio: 1 });
+      for (const button of await buttons.all()) {
+        const bounds = (await button.boundingBox())!;
+        expect(Math.min(bounds.width, bounds.height)).toBeGreaterThanOrEqual(
+          44,
+        );
+      }
       const cone = page.locator(".mini svg g");
       const before = await cone.getAttribute("transform");
       await page.screenshot({

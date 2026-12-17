@@ -15,12 +15,13 @@ for (const colorScheme of ["dark", "light"] as const)
       if (path !== "/admin")
         await expect(page.locator(".maplabel").first()).toBeAttached();
       await page.addScriptTag({ content: axe.source });
-      const issues = await page.evaluate(async () =>
-        (await window.axe.run()).violations
-          .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
-          .map((v) => [v.id, v.nodes[0].html.slice(0, 120)]),
-      );
-      expect(issues).toEqual([]);
+      const issues = () =>
+        page.evaluate(async () =>
+          (await window.axe.run()).violations
+            .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+            .map((v) => [v.id, v.nodes[0].html.slice(0, 120)]),
+        );
+      expect(await issues()).toEqual([]);
       expect(await page.evaluate(() => document.body.scrollWidth)).toBe(320);
       if (path === "/") {
         await page.keyboard.press("Control+k");
@@ -29,6 +30,20 @@ for (const colorScheme of ["dark", "light"] as const)
         await expect(
           page.getByRole("heading", { name: "Audimax" }),
         ).toBeVisible();
+      } else if (path.includes("?demo")) {
+        await page.getByRole("button", { name: "Teilen · QR" }).click();
+        await expect(page.locator(".poster img")).toBeVisible();
+        expect(await issues()).toEqual([]);
+        await page.keyboard.press("Escape");
+        await page
+          .getByRole("button", { name: "Umsehen", exact: true })
+          .click();
+        await expect(page.locator(".jump")).toBeVisible();
+        expect(await issues()).toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(
+          page.getByRole("button", { name: "Umsehen", exact: true }),
+        ).toBeFocused();
       }
     }
   });
