@@ -1,15 +1,20 @@
-# UniNav · Universität Paderborn
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-v2-dark.svg"><img src="assets/readme/hero-v2-light.svg" width="100%" alt="UniNav — experimentelle Campusnavigation für die Universität Paderborn"></picture>
+
+<p align="center"><sub>[Abnahmestand](docs/06_FINAL_REPORT.md) · [Architektur](docs/02_ARCHITECTURE.md) · [Datenhinweis](data/README.md) · © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright)</sub></p>
 
 Experimentelle Campusnavigation für die Universität Paderborn mit
 **ungeprüftem OSM-Außenbereich** und einer **separaten Indoor-Simulation**.
 Keine offizielle Wegauskunft.
 
-> **Wichtig:** 89 importierte Orte, 21 mit direktem Eingang am
+> [!WARNING]
+> **Wichtig — ehrlicher Stand:** 89 importierte Orte, 21 mit direktem Eingang am
 > zusammenhängenden Wegenetz. Die realen Außenwege sind nicht für
 > stufenlose Navigation verifiziert. Die beiden Demo-Häuser und ihre
 > Routen sind erfunden — nur die Simulation hat Indoor-Geometrien.
 
-## Überblick
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/divider-v2-dark.svg"><img src="assets/readme/divider-v2-light.svg" width="100%" alt="Divider"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-01-ueberblick-v2-dark.svg"><img src="assets/readme/section-01-ueberblick-v2-light.svg" width="100%" alt="01 · Überblick"></picture>
 
 - Orte und Gebäudecodes suchen, Ort öffnen und eine Route wählen
   (Standard oder Barrierefrei, Letzteres nur in der Simulation geprüft)
@@ -20,14 +25,20 @@ Keine offizielle Wegauskunft.
 - Offline-fähig für den öffentlichen Datenstand (nur localhost oder HTTPS)
 - Quellen und Datenschutz unter `/info`, UI-Galerie unter `/dev/ui`
 
-## Tech-Stack
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/divider-v2-dark.svg"><img src="assets/readme/divider-v2-light.svg" width="100%" alt="Divider"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-02-tech-stack-v2-dark.svg"><img src="assets/readme/section-02-tech-stack-v2-light.svg" width="100%" alt="02 · Tech-Stack"></picture>
 
 Next.js (App Router), React, TypeScript und Tailwind CSS. Öffentlicher
 Browser → Snapshot und Suchindex → lokale Vektorkarte, MapLibre und A*.
 Verwaltung → gleichursprüngliche API → SQLite/Drizzle, revisionierte
 Daten, serverseitige Sitzungen.
 
-## Lokal starten
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/stack-v2-dark.svg"><img src="assets/readme/stack-v2-light.svg" width="100%" alt="Tech stack"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/divider-v2-dark.svg"><img src="assets/readme/divider-v2-light.svg" width="100%" alt="Divider"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-03-lokal-starten-v2-dark.svg"><img src="assets/readme/section-03-lokal-starten-v2-light.svg" width="100%" alt="03 · Lokal starten"></picture>
 
 Node.js 24 LTS mit npm und einem beschreibbaren Projektverzeichnis. Im Wurzelverzeichnis:
 
@@ -41,7 +52,12 @@ Auf `http://localhost:3000` einen Gebäudecode suchen (z. B. A), Ort öffnen und
 
 **Offline:** Dev-Server stoppen, `npm run build`, dann `npm start`. Online öffnen, auf „Offline verfügbar“ unten in der Seitenleiste warten. Dann Netzwerk trennen und neu laden. Nur localhost oder HTTPS. Der öffentliche Datenstand wird beim nächsten Online-Abruf aktualisiert. Keine Offline-Zusage für Verwaltung oder hochgeladene Medien. Bei Wechsel zurück zur Entwicklung die Websitedaten des Produktionsursprungs löschen oder einen anderen Port verwenden.
 
-## Betrieb
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/divider-v2-dark.svg"><img src="assets/readme/divider-v2-light.svg" width="100%" alt="Divider"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-04-betrieb-und-redaktion-v2-dark.svg"><img src="assets/readme/section-04-betrieb-und-redaktion-v2-light.svg" width="100%" alt="04 · Betrieb & Redaktion"></picture>
+
+<details>
+<summary><strong>Betrieb</strong> — Schema, Docker, Hosting, Backup &amp; Wiederherstellung</summary>
 
 Bei Updates auf Schema 4 vor dem Start `npm run db:setup` ausführen. Die Migration ersetzt ausschließlich die kurzlebigen Anmeldezähler. Pro Konto und Kalenderminute sind höchstens 15 fehlgeschlagene oder laufende Anmeldungen erlaubt. Unbekannte Konten teilen einen separaten Zähler.
 
@@ -49,7 +65,10 @@ Bei Updates auf Schema 4 vor dem Start `npm run db:setup` ausführen. Die Migrat
 
 `npm run db:backup` legt eine SQLite-Kopie einschließlich Medien unter `storage/backup-*.sqlite` an. Regelmäßig extern sichern und Zugriff beschränken: enthält Konten, Sitzungshashes und Pläne. Wiederherstellung bei gestopptem Server: aktuelles Storage-Verzeichnis als Ganzes sichern, leeres Verzeichnis anlegen, Kopie als `storage/campus.sqlite` einspielen, Setup und `npm run graph:check`, Dienst starten und Health sowie Revision kontrollieren.
 
-## Redaktionshandbuch
+</details>
+
+<details>
+<summary><strong>Redaktionshandbuch</strong> — Konten, Karte, Rundumblick, Daten &amp; Freigabe</summary>
 
 1. Ohne Konfiguration gibt es kein Standardkonto. `.env.example` als `.env` kopieren. Für benötigte Konten `UNINAV_ADMIN_PASSWORD`, `UNINAV_EDITOR_PASSWORD` bzw. `UNINAV_VIEWER_PASSWORD` mit verschiedenen zufälligen Werten ab 14 Zeichen setzen. `npm run db:setup` legt fehlende Konten an. Vorhandene Passwörter werden nicht überschrieben; Startpasswörter danach aus der Umgebung entfernen. Login `/admin` als `admin`, `editor` oder `viewer`. Standard-Origin ist `http://localhost:3000`, nicht `127.0.0.1`.
 2. Der Einstieg ist die Demo. „Paderborn · OSM“ nur für reale, freigegebene Datensätze verwenden. Alle Konten dürfen Entwürfe und Revisionslisten lesen. Nur Admins sehen Grundrissbilder und Auditprotokoll. Die Editorrolle darf ausschließlich bestehende Räume im Demo-Gebäude O bearbeiten (Name, per API auch englischer Name und optionale Kapazität). Admin verwaltet das Gesamtdokument. Eingaben sind zunächst lokal. Vor dem Tabwechsel im JSON-Editor die Arbeitskopie übernehmen, vor dem Verlassen den Entwurf speichern.
@@ -58,7 +77,11 @@ Bei Updates auf Schema 4 vor dem Start `npm run db:setup` ausführen. Die Migrat
 5. **Daten:** JSON ist das vollständige Fachmodell eines Campus, ohne Konten und Mediendateien. Bestehende IDs beibehalten, neue eindeutig vergeben. Gebäude, Etagen und POIs können über die JSON-Arbeitskopie angelegt werden. GeoJSON aktualisiert Geometrien und CSV aktualisiert Raumtexte, Code und Kapazität über vorhandene IDs. Export als Vorlage verwenden. Vorschau prüfen, Arbeitskopie übernehmen, dann Entwurf speichern. Neue OSM-Ausschnitte gemäß [Datenhinweis](data/README.md) erzeugen; Setup überschreibt keine laufende Redaktion. Geänderte Geometrien in den Entwurf importieren und Hintergrund neu bauen.
 6. **Freigabe:** Änderungsübersicht und Graph prüfen. „Veröffentlichen“ schreibt eine Revision; öffentliche Ansicht neu laden. Bei Versionskonflikt lokale Änderungen sichern und auf dem neuen Stand wiederholen. „Verlauf“ → „Wiederherstellen“ ersetzt den Entwurf und publiziert die gewählte Fassung als neue Revision. Nicht mehr referenzierte Uploads bleiben im Backup und in der DB.
 
-## Qualität, Tests und Architektur
+</details>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/divider-v2-dark.svg"><img src="assets/readme/divider-v2-light.svg" width="100%" alt="Divider"></picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/section-05-qualitaet-tests-und-architektur-v2-dark.svg"><img src="assets/readme/section-05-qualitaet-tests-und-architektur-v2-light.svg" width="100%" alt="05 · Qualität, Tests und Architektur"></picture>
 
 [Abnahmestand](docs/06_FINAL_REPORT.md) · [Nachweismatrix](docs/quality/TRACE.md)
 
@@ -75,3 +98,5 @@ E2E baut die Produktion und nutzt Port 3219 und einmalige Testdatenbanken unter 
 Next.js App Router, React, TypeScript, Tailwind. Öffentlicher Browser → Snapshot und Suchindex → lokale Vektorkarte, MapLibre und A*. Verwaltung → gleichursprüngliche API → SQLite/Drizzle, revisionierte Daten, serverseitige Sitzungen. Siehe [Audit](docs/00_AUDIT.md), [Anforderungen](docs/01_REQUIREMENTS.md), [Architektur](docs/02_ARCHITECTURE.md), [Modell](docs/03_DATA_MODEL.md), [Design](docs/04_DESIGN_SYSTEM.md), [Tests](docs/05_TEST_PLAN.md) und [Protokoll](docs/quality/QUALITY_LOG.md).
 
 © [OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright), ODbL 1.0, siehe [Extrakt und CC0-Panorama](data/README.md). Inter OFL, Lucide ISC, MapLibre GL JS BSD-3-Clause, Photo Sphere Viewer MIT. Paketversionen und Lizenzfelder im Lockfile; vollständige Lizenzfreigabe vor Veröffentlichung erforderlich.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/footer-v2-dark.svg"><img src="assets/readme/footer-v2-light.svg" width="100%" alt="UNINAV · KEINE OFFIZIELLE WEGAUSKUNFT"></picture>
