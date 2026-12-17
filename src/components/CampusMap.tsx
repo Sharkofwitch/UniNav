@@ -13,6 +13,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { height, type Options } from "./MapOptions";
 
 type Props = {
+  members: import("@/lib/live").Member[];
   view: Options;
   changeView: (view: Options) => void;
   data: Campus;
@@ -213,6 +214,26 @@ export default function CampusMap(props: Props) {
   const focus = lines?.focus;
   const container = useRef<HTMLDivElement>(null);
   const [map, ready] = useState<GLMap>();
+  useEffect(() => {
+    if (!map) return;
+    const markers: Marker[] = [];
+    for (const m of props.members) {
+      const point =
+        m.point ?? data.places.find((p) => p.id === m.place)?.position;
+      if (!point) continue;
+      const element = document.createElement("span");
+      element.className = "member-pin";
+      element.textContent = `${m.name} · ${new Date(m.at).toLocaleTimeString()}`;
+      markers.push(
+        new Marker({ element, anchor: "bottom", offset: [0, -22] })
+          .setLngLat(point)
+          .addTo(map),
+      );
+    }
+    return () => {
+      markers.forEach((m) => m.remove());
+    };
+  }, [map, data, props.members]);
   useEffect(() => {
     if (!focus || !map) return;
     const marker = new Marker({ color: "#086ae5" }).setLngLat(focus).addTo(map);

@@ -59,6 +59,47 @@
 .share-sheet h2 {
   padding-left: 8px;
 }
+.live label,
+.live small {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.live select,
+.live input {
+  width: 100%;
+  min-width: 0;
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 12px;
+}
+.live-indicator,
+.member-pin {
+  color: white;
+  background: #6741ac;
+  border: 2px solid white;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.875rem;
+  z-index: 4;
+  max-width: 180px;
+  overflow-wrap: anywhere;
+}
+.live-indicator {
+  position: absolute;
+  top: 56px;
+  left: calc(50% - 78px);
+}
+.live .stop-live {
+  color: var(--danger);
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  border: 1px solid currentColor;
+}
+.member-pin {
+  pointer-events: none;
+}
 .share-sheet :is(.poster, .share-pending) {
   display: grid;
   justify-items: center;

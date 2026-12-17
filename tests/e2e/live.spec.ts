@@ -1,0 +1,83 @@
+import { test, expect } from "@playwright/test";
+import { random } from "../../src/lib/live";
+test.use({ locale: "de-DE" });
+test("S12 S13 · check-in, consent, key isolation, offline stop", async ({
+  page,
+  browser,
+  context,
+}) => {
+  const reader = await browser.newPage({ locale: "de-DE" });
+  const traffic: string[] = [];
+  for (const p of [page, reader])
+    p.on("request", (r) =>
+      traffic.push(r.url().split("#")[0] + (r.postData() ?? "")),
+    );
+  try {
+    await page.goto("/app");
+    await page.getByText("Live-Standort", { exact: true }).click();
+    await page.getByText("Gruppe erstellen").click();
+    await page.getByText("Teilen · QR").click();
+    const url = await page.locator(".poster small").innerText();
+    expect(url).toMatch(/#live=[\w-]{43}\.[\w-]{43}$/);
+    await page.keyboard.press("Escape");
+    await reader.goto(url);
+    await reader.getByText("Nur ansehen").click();
+    await expect(reader.getByText(/verbunden · bis/)).toBeVisible();
+    await page.getByLabel("Anzeigename").fill("Alice-Private-71");
+    await page.getByLabel("Manueller Check-in").selectOption("w64748318");
+    await page.getByLabel("Treffpunkt vorschlagen").selectOption("w461392076");
+    const t = Date.now();
+    await page.getByText("Check-in senden").click();
+    await expect(reader.locator(".live")).toContainText("Alice-Private-71");
+    console.log("Live delivery ms", Date.now() - t);
+    await expect(reader.locator(".live")).toContainText("Treffpunkt: A");
+    expect(traffic.join(" ")).not.toContain("Alice-Private-71");
+    expect(traffic.join(" ")).not.toContain(url.split(".").at(-1)!);
+    await context.setOffline(true);
+    await page.getByText("Teilen beenden").click();
+    await expect(page.getByText(/Löschung nicht bestätigt/)).toBeVisible();
+    await context.setOffline(false);
+    await page.getByText("Löschung wiederholen").click();
+    await expect(page.getByText("Beitrag gelöscht.")).toBeVisible();
+    await expect(reader.locator(".live")).toContainText("abgelaufen");
+    await expect(reader.locator(".member-pin")).toHaveCount(0);
+  } finally {
+    await reader.close();
+  }
+});
+test("relay limits senders, packet size, write and delete credentials", async ({
+  request,
+  baseURL,
+}) => {
+  const post = (data: object) =>
+    request.post("/api/live", {
+      headers: { origin: baseURL!, "x-uninav": "1" },
+      data,
+    });
+  expect((await post({ action: "create", ttl: 86401 })).status()).toBe(400);
+  const { group } = await (await post({ action: "create", ttl: 600 })).json();
+  const viewer = random();
+  const join = (id = random()) => post({ action: "join", group, viewer: id });
+  const owner = await (await join()).json();
+  const second = await (await join(viewer)).json();
+  for (let i = 2; i < 8; i++) expect((await join()).ok()).toBe(true);
+  expect((await join()).status()).toBe(409);
+  const data = { group, ...owner, action: "send", packet: "a".repeat(60) };
+  expect((await post({ ...data, packet: "a".repeat(1025) })).status()).toBe(
+    400,
+  );
+  expect((await post({ ...data, token: second.token })).status()).toBe(403);
+  expect((await post(data)).ok()).toBe(true);
+  expect((await post(data)).status()).toBe(429);
+  expect(
+    (
+      await post({ group, ...owner, action: "stop", token: second.token })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (await post({ action: "read", group, viewer: random() })).status(),
+  ).toBe(409);
+  const read = await post({ action: "read", group, viewer });
+  expect(read.headers()["cache-control"]).toContain("no-store");
+  expect(await read.text()).not.toContain(owner.token);
+});

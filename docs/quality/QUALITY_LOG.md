@@ -1,5 +1,9 @@
 # Prüfprotokoll
 
+## 2026-12-17 · Live-Standort
+
+`npm run test:e2e -- live --repeat-each=3`: 6/6 in getrennten Chromium-Kontexten. Klick bis entschlüsselter manueller Check-in 1883/1884/1892 ms (Median 1884 ms, localhost). Nur ansehen, Treffpunkt, Offline-Stopp, erneute Löschung, Größenlimit, maximale Gruppengröße und fremde Tokens geprüft. Unit-Gegenproben für Schlüssel, Senderbindung, IV und Manipulation. Kein Mobilfunk- oder Sicherheitsgutachten. [Entwurf](../14_DSFA_ENTWURF.md).
+
 ## 2026-12-17 · Wegführung und Kartenmodi
 
 8/8 Wegführungsfälle inkl. synthetischer Außenpositionen, Rückkehr zur Linie, drei Abweichungen und `clearWatch`. Abstand zur Außengeometrie, Rücksetzschwelle 15 m, Auslösung über max(25 m, Genauigkeit + 10 m), höchstens 25 m Ungenauigkeit, maximal 30 Sekunden alte Messungen. Zentrieren zeigt den Schrittanfang. ETA basiert auf verbleibenden Schritten, keine sekundengenaue Messung des Gehfortschritts.

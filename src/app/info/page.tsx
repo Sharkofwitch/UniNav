@@ -4,22 +4,34 @@ export default function Info() {
       <h1>UniNav</h1>
       <h2>Datenschutz · Privacy</h2>
       <p>
-        Die Standortfreigabe ist freiwillig. Die App verarbeitet GPS-Koordinaten
-        nur auf diesem Gerät. Suchen und Routen werden lokal berechnet.
-        Favoriten, Verlauf, Sprache und öffentliche Offline-Daten bleiben bis
-        zum Löschen der Websitedaten im Browser. Ein Anmelde-Cookie ist nur für
-        die Verwaltung erforderlich (8 Stunden). Keine Tracking-Cookies. Beim
-        Abruf erhält der Webserver technisch IP-Adresse und angeforderte URL
-        einschließlich geteilter Orts-IDs.
+        Die Standortfreigabe ist freiwillig. Navigation und Suche laufen lokal.
+        Nur bei aktivem Live-Standort werden Außenpositionen oder manuelle
+        Check-ins im Browser verschlüsselt und übertragen. Jeder mit dem Link
+        kann sie lesen. Pro Sender bleibt nur der letzte verschlüsselte Beitrag
+        im Arbeitsspeicher des Servers, bis zur bestätigten Löschung oder
+        maximal 24 Stunden. Das Schließen des Tabs löscht den Beitrag nicht. Der
+        Server sieht Zeiten, Gruppenzuordnung und Datenmenge. Keine
+        Hintergrundortung. Favoriten, Verlauf, Sprache und öffentliche
+        Offline-Daten bleiben bis zum Löschen der Websitedaten im Browser. Ein
+        Anmelde-Cookie ist nur für die Verwaltung erforderlich (8 Stunden).
+        Keine Tracking-Cookies. Beim Abruf erhält der Webserver technisch
+        IP-Adresse und angeforderte URL einschließlich geteilter Orts-IDs.
       </p>
       <p lang="en">
-        Location is optional and stays on this device. Search and routing run
-        locally. Clear site data to remove favorites, history, language and
-        offline copies. Only administrators use an eight-hour session cookie. No
-        tracking cookies. The web server receives the IP address and requested
-        URL including shared place IDs.
+        Location is optional. Only explicit live sharing transmits encrypted
+        outdoor fixes or manual check-ins. Anyone with the link can read them.
+        The relay holds the last ciphertext per sender in memory for up to 24 h
+        or until confirmed deletion. Closing a tab does not delete it. Timing,
+        group membership and message sizes are visible to the relay. Search and
+        routing run locally. Clear site data to remove favorites, history,
+        language and offline copies. Only administrators use an eight-hour
+        session cookie. No tracking cookies. The web server receives the IP
+        address and requested URL including shared place IDs.
       </p>
       <h2>Quellen · Sources</h2>
+      <p>
+        Luftbild · Aerial imagery: Geobasis NRW · WMS NW DOP · dl-zero-de/2.0.
+      </p>
       <p>
         ©{" "}
         <a href="https://www.openstreetmap.org/copyright">

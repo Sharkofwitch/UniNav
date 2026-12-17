@@ -29,6 +29,7 @@ const Directions = dynamic(
   { ssr: false },
 );
 const PlaceCard = dynamic(() => import("./PlaceCard"), { ssr: false });
+const Live = dynamic(() => import("./Live"), { ssr: false });
 const CampusMap = dynamic(() => import("@/components/CampusMap"), {
   ssr: false,
 });
@@ -90,6 +91,10 @@ export default function Home({ children }: { children: React.ReactNode }) {
 }
 function Explorer({ data, revision, index, preview }: Snapshot) {
   const demo = data.provenance === "demo";
+  const [live, setLive] = useState<"off" | "open" | "hidden">(() =>
+    !demo && location.hash.startsWith("#live=") ? "open" : "off",
+  );
+  const [members, pins] = useState<import("@/lib/live").Member[]>([]);
   const [view, setView] = useState(() => loadMap(demo));
   function changeView(next: Options) {
     setView(next);
@@ -162,10 +167,10 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   });
   const [floor, level] = useState(place?.level);
   const [size, setSize] = useState(
-    place || demo || location.pathname !== "/" ? 1 : 0,
+    place || demo || !["/", "/app"].includes(location.pathname) ? 1 : 0,
   );
   const [message, report] = useState(() =>
-    location.pathname !== "/" && !place
+    !["/", "/app"].includes(location.pathname) && !place
       ? en
         ? "Unknown destination. Try a search."
         : "Ziel nicht gefunden. Nutze die Suche."
@@ -325,7 +330,8 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       <Boundary
         label={t("Karte konnte nicht geladen werden.", "Map unavailable.")}
       >
-        {demo ||
+        {members.length > 0 ||
+        demo ||
         place ||
         initial ||
         view.mode !== "standard" ||
@@ -334,6 +340,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         view.outside !== 1 ||
         view.outer !== "#687994" ? (
           <CampusMap
+            members={members}
             view={view}
             changeView={changeView}
             key={`${dark}-${en}`}
@@ -369,6 +376,15 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
           />
         )}
       </Boundary>
+      {live !== "off" && !preview && (
+        <Live
+          data={data}
+          en={en}
+          open={live === "open"}
+          hide={() => setLive("hidden")}
+          pins={pins}
+        />
+      )}
       <MapOptions
         en={en}
         demo={demo}
@@ -603,6 +619,11 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
                 </div>
                 {list(history)}
               </section>
+            )}
+            {!demo && !preview && (
+              <button onClick={() => setLive("open")}>
+                {t("Live-Standort", "Live location")}
+              </button>
             )}
             <section className="discover">
               <div className="row">
