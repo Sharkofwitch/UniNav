@@ -31,10 +31,12 @@ for (const dark of [false, true]) {
       ? `stroke="${color}" fill="none" stroke-width="${kind === "road" ? 7 : 2}" stroke-linejoin="round"`
       : `fill="${color}" stroke="${kind === "building" ? (dark ? "#657078" : "#aab5c2") : color}" stroke-width=".55"`;
     parts.push(`<g ${attrs}>`);
-    for (const shape of shapes.filter((s) => s.kind === kind))
-      parts.push(
-        `<path d="M${shape.points.map(xy).join(" ")}${line ? "" : "Z"}"/>`,
-      );
+    const paths = shapes
+      .filter((s) => s.kind === kind)
+      .map((shape) => `M${shape.points.map(xy).join(" ")}`);
+    // Independent open subpaths share one stroke. Keep polygon fills independent.
+    if (line) parts.push(`<path d="${paths.join("")}"/>`);
+    else for (const path of paths) parts.push(`<path d="${path}Z"/>`);
     parts.push("</g>");
   }
   writeFileSync(

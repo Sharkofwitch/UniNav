@@ -21,6 +21,7 @@ import { Offline } from "@/components/Offline";
 import { Overview } from "@/components/Overview";
 import { Boundary } from "@/components/Boundary";
 import { Sheet } from "@/components/Sheet";
+import { PlacePreview } from "./PlacePreview";
 import type { Campus, Place, Point } from "@/lib/model";
 const Directions = dynamic(
   () => import("./Directions").then((m) => m.Directions),
@@ -31,6 +32,9 @@ const CampusMap = dynamic(() => import("@/components/CampusMap"), {
   ssr: false,
 });
 type Snapshot = { data: Campus; revision: number; index: Index };
+function scrollToSearch() {
+  document.querySelector(".sheet .scroll")?.scrollTo(0, 0);
+}
 export default function Home({ children }: { children: React.ReactNode }) {
   const [snapshot, load] = useState<Snapshot>(),
     [error, fail] = useState(false);
@@ -121,7 +125,14 @@ function Explorer({ data, revision, index }: Snapshot) {
   const [night, system] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
-  const [query, search] = useState("");
+  const [query, setQuery] = useState("");
+  const [category, filter] = useState("");
+  const [expanded, expand] = useState(false);
+  const [limit, setLimit] = useState(80);
+  function search(text: string) {
+    filter("");
+    setQuery(text);
+  }
   const [opaque, setOpaque] = useState(() => read("opaque")[0] === "yes");
   const [routing, plan] = useState(location.pathname === "/route");
   const [picking, pick] = useState(false);
@@ -166,7 +177,7 @@ function Explorer({ data, revision, index }: Snapshot) {
     choose(places.get(selectedBuilding ?? ""));
     level(id);
     setSize(1);
-    document.querySelector(".scroll")?.scrollTo(0, 0);
+    scrollToSearch();
   }
   const select = useCallback(
     (p: Place) => {
@@ -178,13 +189,13 @@ function Explorer({ data, revision, index }: Snapshot) {
       remember(ids);
       store(data.id + "-recent", ids);
       move(0);
-      input.current?.blur();
+      document.getElementById("search")?.blur();
       setSize(1);
       choose(p);
       level(p.level ?? data.levels.find((l) => l.building === p.id)?.id);
       search("");
       report("");
-      document.querySelector(".scroll")?.scrollTo(0, 0);
+      scrollToSearch();
     },
     [data, stop],
   );
@@ -211,11 +222,14 @@ function Explorer({ data, revision, index }: Snapshot) {
             ? t("Parkplatz", "Parking")
             : p.category;
   const matches = useMemo(
-    () => find(index, query).flatMap((id) => places.get(id) ?? []),
-    [query, index, places],
+    () =>
+      category
+        ? data.places.filter((p) => p.category === category)
+        : find(index, query).flatMap((id) => places.get(id) ?? []),
+    [query, index, places, category, data],
   );
   const groups = new Map<string, Place[]>();
-  for (const p of matches) {
+  for (const p of matches.slice(0, limit)) {
     const heading =
       p.kind === "room"
         ? t("Räume", "Rooms")
@@ -227,6 +241,20 @@ function Explorer({ data, revision, index }: Snapshot) {
     groups.set(heading, group);
   }
   const results = [...groups.values()].flat();
+  const positions = new Map(results.map((p, i) => [p.id, i]));
+  const categories: Record<string, string> = {
+    building: t("Gebäude", "Buildings"),
+    parking: t("Parkplätze", "Parking"),
+    bus: "Bus",
+    seminar: "Seminar",
+    study: t("Lernplätze", "Study"),
+  };
+  const favorites = lookup(saved);
+  const history = lookup(recent).filter((p) => !saved.includes(p.id));
+  const clearRecent = () => {
+    remember([]);
+    store(data.id + "-recent", []);
+  };
   const list = (items: Place[]) => (
     <div className="list">
       {items.map((p) => {
@@ -244,6 +272,18 @@ function Explorer({ data, revision, index }: Snapshot) {
             id={query ? `choice-${p.id}` : undefined}
             aria-current={query && results[cursor] === p ? "true" : undefined}
             key={p.id}
+            onFocus={() => {
+              if (query) move(positions.get(p.id)!);
+            }}
+            onPointerMove={(e) => {
+              if (
+                query &&
+                results[cursor] !== p &&
+                e.pointerType === "mouse" &&
+                (e.movementX || e.movementY)
+              )
+                move(positions.get(p.id)!);
+            }}
             onClick={() => select(p)}
           >
             <Icon className={`place-glyph ${p.kind}`} size={36} />
@@ -251,6 +291,9 @@ function Explorer({ data, revision, index }: Snapshot) {
               {title(p)}
               <small>{type(p)}</small>
             </span>
+            {query && results[cursor] === p && (
+              <PlacePreview data={data} place={p} dark={dark} />
+            )}
           </button>
         );
       })}
@@ -342,6 +385,7 @@ function Explorer({ data, revision, index }: Snapshot) {
             value={query}
             onChange={(e) => {
               move(0);
+              scrollToSearch();
               setSize(2);
               search(e.target.value);
             }}
@@ -405,12 +449,23 @@ function Explorer({ data, revision, index }: Snapshot) {
         )}
         {query ? (
           results.length ? (
-            [...groups].map(([heading, items]) => (
-              <section key={heading} className="search-group">
-                <h2>{heading}</h2>
-                {list(items)}
-              </section>
-            ))
+            <>
+              <span className="sr-only" role="status">
+                {cursor + 1} {t("von", "of")} {results.length} ·{" "}
+                {title(results[cursor])} · {type(results[cursor])}
+              </span>
+              {[...groups].map(([heading, items]) => (
+                <section key={heading} className="search-group">
+                  <h2>{heading}</h2>
+                  {list(items)}
+                </section>
+              ))}
+              {matches.length > limit && (
+                <button onClick={() => setLimit(limit + 80)}>
+                  {t("Weitere Treffer", "More results")}
+                </button>
+              )}
+            </>
           ) : (
             <section className="empty-state">
               <SearchX size={32} />
@@ -467,7 +522,7 @@ function Explorer({ data, revision, index }: Snapshot) {
             route={() => {
               setSize(1);
               plan(true);
-              document.querySelector(".scroll")?.scrollTo(0, 0);
+              scrollToSearch();
             }}
             save={() => {
               const next = saved.includes(place.id)
@@ -489,28 +544,93 @@ function Explorer({ data, revision, index }: Snapshot) {
           </PlaceCard>
         ) : (
           <>
-            {!!recent.length && (
-              <>
+            {!!favorites.length && (
+              <section className="personal">
                 <div className="row">
-                  <h3>{t("Zuletzt gesucht", "Recent")}</h3>
+                  <h2>{t("Favoriten", "Favorites")}</h2>
+                  {!!recent.length && !history.length && (
+                    <button onClick={clearRecent}>
+                      {t("Verlauf löschen", "Clear history")}
+                    </button>
+                  )}
+                </div>
+                {list(favorites)}
+              </section>
+            )}
+            {!!history.length && (
+              <section className="personal">
+                <div className="row">
+                  <h2>{t("Zuletzt gewählt", "Recent")}</h2>
+                  <button onClick={clearRecent}>{t("Löschen", "Clear")}</button>
+                </div>
+                {list(history)}
+              </section>
+            )}
+            <section className="discover">
+              <div className="row">
+                <h2>{t("Orte entdecken", "Explore places")}</h2>
+                <button
+                  aria-controls="discover-tiles"
+                  aria-expanded={expanded}
+                  onClick={() => {
+                    expand(!expanded);
+                    setSize(2);
+                  }}
+                >
+                  {expanded ? t("Weniger", "Less") : t("Alle", "Show all")}
+                </button>
+              </div>
+              <div className="chipbar">
+                {[...new Set(data.places.map((p) => p.category))].map((k) => (
                   <button
+                    key={k}
                     onClick={() => {
-                      remember([]);
-                      store(data.id + "-recent", []);
+                      filter(k);
+                      setLimit(80);
+                      setQuery(categories[k] ?? k);
+                      move(0);
+                      setSize(2);
+                      input.current?.focus();
+                      input.current?.select();
+                      scrollToSearch();
                     }}
                   >
-                    {t("Löschen", "Clear")}
+                    {categories[k] ?? k}
                   </button>
-                </div>
-                {list(lookup(recent))}
-              </>
-            )}
-            {!!saved.length && (
-              <>
-                <h3>{t("Favoriten", "Favorites")}</h3>
-                {list(lookup(saved))}
-              </>
-            )}
+                ))}
+              </div>
+              <div
+                id="discover-tiles"
+                className="tiles"
+                data-expanded={expanded}
+              >
+                {data.places
+                  .filter((p) =>
+                    demo
+                      ? p.kind !== "room"
+                      : [
+                          "Audimax",
+                          "Universitätsbibliothek",
+                          "ME",
+                          "O",
+                          "A",
+                          "C",
+                        ].includes(p.code),
+                  )
+                  .map((p) => (
+                    <button key={p.id} onClick={() => select(p)}>
+                      <PlacePreview data={data} place={p} dark={dark} />
+                      <span>
+                        {p.code === "Universitätsbibliothek"
+                          ? t("Bibliothek", "Library")
+                          : title(p).length < 3
+                            ? `${type(p)} ${title(p)}`
+                            : title(p)}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </section>
             <div>
               <h2>{t("Universität Paderborn", "Paderborn University")}</h2>
               {!demo && <p>Warburger Straße 100 · 33098 Paderborn</p>}
@@ -534,42 +654,6 @@ function Explorer({ data, revision, index }: Snapshot) {
                   "Try the indoor navigation demo",
                 )}
               </button>
-            )}
-            <div className="chipbar">
-              {[...new Set(data.places.map((p) => p.category))].map((k) => (
-                <button
-                  key={k}
-                  onClick={() => {
-                    search(k);
-                    move(0);
-                  }}
-                >
-                  {(
-                    {
-                      building: t("Gebäude", "Buildings"),
-                      parking: t("Parkplätze", "Parking"),
-                      bus: "Bus",
-                      seminar: "Seminar",
-                      study: t("Lernplätze", "Study"),
-                    } as Record<string, string>
-                  )[k] ?? k}
-                </button>
-              ))}
-            </div>
-            <h3>{t("Orte entdecken", "Explore places")}</h3>
-            {list(
-              demo
-                ? data.places.filter((p) => p.kind !== "room")
-                : data.places.filter((p) =>
-                    [
-                      "Audimax",
-                      "Universitätsbibliothek",
-                      "ME",
-                      "O",
-                      "A",
-                      "C",
-                    ].includes(p.code),
-                  ),
             )}
             <small>
               {new Date(data.updatedAt).toLocaleDateString(en ? "en" : "de")} ·{" "}

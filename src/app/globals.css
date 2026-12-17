@@ -404,9 +404,103 @@
   color: #6939ae;
   background: #ede5fa;
 }
+.personal h2,
+.discover h2,
 .search-group h2 {
   font-size: 1.125rem;
   margin: 0 4px 8px;
+}
+.place-preview {
+  display: block;
+  background-color: var(--map);
+  background-repeat: no-repeat;
+  overflow: hidden;
+  height: 80px;
+  width: 100%;
+}
+.search-group .result {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 64px;
+  hyphens: auto;
+}
+.search-group .place-glyph {
+  justify-self: center;
+}
+.search-group .result[aria-current] > .place-glyph {
+  display: none;
+}
+.search-group .place-preview {
+  grid-area: 1/1;
+  height: 48px;
+  border-radius: 10px;
+}
+.personal .list,
+.tiles {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  padding: 5px;
+  margin: 0 -5px;
+}
+.sheet .personal .list {
+  background: none;
+}
+.tiles button,
+.personal .result {
+  flex: none;
+  scroll-snap-align: start;
+  scroll-margin-inline: 5px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  max-width: 90%;
+  outline-offset: -3px;
+}
+.tiles button {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  text-align: left;
+  width: calc(50% - 4px);
+  border-radius: 16px;
+  padding: 0;
+  overflow: hidden;
+}
+.tiles button > span:last-child {
+  padding: 0 12px 10px;
+}
+.discover .chipbar {
+  margin-bottom: 8px;
+}
+.tiles[data-expanded="true"] {
+  flex-wrap: wrap;
+}
+.discover .row button,
+.personal .row button {
+  font-size: 0.875rem;
+  background: none;
+}
+.personal .row button {
+  color: var(--danger);
+}
+.discover .row h2,
+.personal .row h2 {
+  margin-bottom: 0;
+}
+.discover .chipbar button {
+  font-weight: 500;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+@media (max-width: 700px) {
+  .sheet[data-size="0"]:not([style*="--drag-height"]) .tiles .place-preview {
+    display: none;
+  }
 }
 .search-group .result:hover:not([aria-current]) {
   background: color-mix(in srgb, var(--soft) 60%, var(--surface));

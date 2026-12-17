@@ -5,7 +5,7 @@
 |FR|Implementierung|Nachweis|Grenze|
 |---|---|---|---|
 |01–03|`Overview`, `CampusMap`|[Karte](../../tests/e2e/campus.spec.ts), [Bilder](map/)|Teil: reale Höhen fehlen, keine Geisteretage, keine Referenzgeräte-FPS|
-|04,10,11|`lib/search`, `Explorer`|[72 Suchfälle](../../tests/unit/search.test.ts), [20k im Browser](../../tests/e2e/search.spec.ts)|Teil: keine vollständige Gruppierung, Filter auf 40 Ergebnisse begrenzt|
+|04,10,11|`lib/search`, `Explorer`|[72 Suchfälle](../../tests/unit/search.test.ts), [20k im Browser](../../tests/e2e/search.spec.ts), [Entdecken](../../tests/e2e/discover.spec.ts)|Gruppierte Freitextsuche bis 40 Ergebnisse, exakte Kategorien in 80er-Schritten|
 |05–07|`routing`, `Directions`|[Kern](../../tests/unit/routing.test.ts), [Integrität](../../tests/unit/integrity.test.ts), [S2/S3](../../tests/e2e/route.spec.ts)|Teil: keine Vor-Ort-Führung, keine Live-Aufzüge, GPS-Snapping nur Annäherung|
 |08,09,12|`Explorer`, `Share`|[S1](../../tests/e2e/campus.spec.ts), [QR](../../tests/e2e/offline.spec.ts)|Teil: Druckansicht als Bild dekodiert und Ziel in frischem Browserkontext geprüft; kein Papierausdruck, keine Fotogalerie|
 |13–16|`Tour`|[S4 und 20 Zyklen](../../tests/e2e/tour.spec.ts), [Leerzustand](../../tests/e2e/failures.spec.ts)|Teil: dasselbe Demo-Foto, schematischer Blickkegel, Gyro unbestätigt, keine Wegpunktvorschau|

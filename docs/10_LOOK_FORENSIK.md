@@ -8,7 +8,7 @@ Zielbild: Das Auge findet zuerst den Ort, dann die nächste Aktion. Der Material
 
 |ID|Ist und Ursache|Erledigt erst mit|Status|
 |---|---|---|---|
-|LK-001|[Start mobil](quality/map/390-light.png): 46 % Anfangshöhe, Kopf, Adresse und Demo-Aktion vor den Treffern; „Orte entdecken“ angeschnitten.|Peek zeigt Suche vollständig, Medium persönliche Ziele, Large Entdecken.|offen|
+|LK-001|[Start mobil](quality/map/390-light.png): 46 % Anfangshöhe, Kopf, Adresse und Demo-Aktion vor den Treffern; „Orte entdecken“ angeschnitten.|Peek zeigt Suche vollständig, Medium persönliche Ziele, Large Entdecken.|[behoben](13_SCREENS.md#entdecken-und-kartenvorschau)|
 |LK-002|[Tablet](quality/map/820-dark.png): 380 px breite Leiste beansprucht fast die Hälfte der Breite und nahezu die ganze Höhe.|Kompaktere, nach Inhalt wachsende Spalte; Ziel und Karte bleiben sichtbar.|offen|
 |LK-003|`.glass` hat 90 % Deckung, festen 24-px-Blur und einen gleichmäßigen Rand. Die Karte scheint kaum durch, Lichtkante und Tiefenstaffel fehlen.|Messbare Durchsicht im Labor, klarer Lichtrand und lesbare opake Alternative in der App.|offen|
 |LK-004|[Steuergruppe](quality/map/390-light.png): 3D als Text neben Würfel, Plus/Minus und Kompass als Einzelglyphen; abgerundete Trennlinien wirken wie gestapelte Tasten.|Einheitliches Strichgewicht, optische Zentren, eine Fläche, Kompass nur bei Drehung.|offen|

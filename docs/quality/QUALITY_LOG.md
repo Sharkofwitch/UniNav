@@ -1,5 +1,14 @@
 # Prüfprotokoll
 
+## 2026-12-17 · Phase 13 · Entdecken
+
+1. [Erste Kacheln](discover/loop1.png): zweites Ziel angeschnitten, Filter und Kacheln gleich gewichtet. 18 Browserfälle grün. Kontrastverdacht beim markierten Treffer widerlegt: `#c0c6d0` auf `#303239` ergibt 7,45:1.
+2. [Zweite Fassung](discover/loop2.png): zwei ganze Kacheln sichtbar, persönliche Listen ohne Dubletten. 8/8 inkl. axe. Weitere Ziele per horizontalem Scrollen schwer zu entdecken.
+3. „Alle“ ergänzt, direkte Trefferposition statt linearer Suche bei Mausbewegung, Kategorien in 80er-Schritten. 82/82 reguläre Browserfälle bestanden, 14 historische bzw. Trace-Fälle ausgelassen, 92 Unit-Tests grün. Lange Wörter auf 820 px ungünstig getrennt, Löschaktion kaum unterscheidbar.
+4. [Vorschau](discover/preview-820-dark.png) ersetzt das Symbol, [Löschen](discover/personal-390-dark.png) farblich abgesetzt. 14/14 inkl. sechs Gegenproben mit leerer Ergebnismenge und Pfeiltasten/Enter, Lint und Typprüfung grün. Technische Nachprüfung: kein Absturz bei leerer Liste, keine veralteten Abhängigkeiten nachweisbar. Die Projektion entspricht bewusst der lokalen UPB-Übersicht.
+
+Lokale Einordnung: Hierarchie und Lesbarkeit 9/10, Vorschau 8/10 (kleiner Ausschnitt, kein Eingangsnachweis). CI am Vorgänger `43c138a`: 86 bzw. 74 Performance-Punkte bei 571 bzw. 1494 ms TBT. Die Übersicht gruppiert 1516 Linien als offene Unterpfade in zwei SVG-Elementen. [Lighthouse lokal, Runde 3](lighthouse.json) 100/100/100, LCP 757 ms, TBT 7,5 ms, CLS 0. Kein Kausalnachweis oder Ersatz für die CI-Messung.
+
 ## 2026-12-14 Phase 8 – Nachholprüfung der Rollen
 Unabhängige Prüfung: P0:0 P1:0 P2:1 P3:2. Globaler Anmeldezähler durch getrennte Kontozähler ersetzt, für unbekannte Nutzer denselben Passwortprüfaufwand vorgesehen. Keine IP-Erfassung; zusätzlicher Schutz vor Lastspitzen liegt beim Betreiber. Editor-Schreibzugriff serverseitig auf `simulation` und Gebäude O begrenzt, Kapazität kann auch entfernt werden. Leserechte an Entwürfen und Schutz der Grundrissbilder in README präzisiert. Vor der Migration lokales Backup (416 Seiten); Update auf Schema 4, beide Graphen, 92/92 Unit-Tests, Lint, Produktionsbuild und 10/10 Admin-E2E mit frischer DB erfolgreich. Kein Nachweis für exakt gleiches Zeitverhalten.
 

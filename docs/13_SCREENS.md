@@ -16,6 +16,14 @@ Der Griff erfasst den Zeiger. Nach 4 px Weg folgt das Sheet der Bewegung; außer
 
 Tipp oder Enter wechselt die Höhe. ↑/↓ bewegt um eine Stufe, Pos1/Ende direkt zum kleinsten/größten Zustand. Abbruch, verlorene Zeigererfassung, Höhenwechsel oder geänderte Bewegungspräferenz verwerfen die laufende Geste. [Browsernachweis](../tests/e2e/sheet.spec.ts) mit Maus und Tastatur; kein physischer Touch-Test.
 
+## Entdecken und Kartenvorschau
+
+Die folgenden Aufnahmen ersetzen für die Suche die erste Sheet-Serie. [Medium](quality/discover/personal-390-dark.png) zeigt gespeicherte Ziele und zuletzt besuchte Einträge getrennt. Favoriten erscheinen nur einmal. „Löschen“ entfernt den lokalen Verlauf des aktiven Campus. [Large](quality/discover/tiles-390-light.png) bietet horizontale Kacheln und „Alle“ für die mehrzeilige Darstellung. Kategorien filtern exakt nach dem Datenfeld und zeigen zunächst bis zu 80 Treffer. Die Freitextsuche bleibt auf 40 begrenzt.
+
+Die [Treffervorschau](quality/discover/preview-820-dark.png) folgt Pfeiltasten, Fokus oder Maus. Sie ersetzt das Typensymbol ohne Spaltenverschiebung. Die Position und, falls vorhanden, das Polygon stammen aus dem veröffentlichten Datensatz. Die Außenkarte nutzt die bestehende lokale SVG-Projektion, die Simulation ausschließlich ihre eigenen Geometrien. Die kleine Vorschau dient zur Orientierung, nicht als Eingangsnachweis.
+
+[Test](../tests/e2e/discover.spec.ts): Kategorien über 40 Treffer, Tastatur mit und ohne Ergebnisse, Favoriten nach Reload, Verlauf löschen. `npm run test:e2e -- discover` erzeugt 18 Bilder unter `test-results/screenshots/discover`.
+
 ## Kartensteuerung
 
 Eine schmalere Tastengruppe mit geraden Trennlinien, 44 px großen Zielen und einem 3D-Schalter ohne doppeltes Symbol. Die Übersicht bietet nach Verschiebung oder Zoom eine Zentriertaste. Die Detailkarte zeigt den Nordpfeil erst bei Drehung. „Transparenz reduzieren“ wirkt auf die bisherigen Navigationsflächen und bleibt lokal gespeichert. Das System kann Transparenz ebenfalls unterbinden.
@@ -36,4 +44,4 @@ Reproduktion: `npm run test:e2e -- place tour a11y offline`. Bilder in `test-res
 
 ## Offene Abnahme
 
-S9 teilweise belegt. Ausstehend sind unter anderem die Integration der drei Materialstufen, die visuelle Prüfung des Themenwechsels auf Flackern, Kartenvorschau bei Trefferfokus, finale Entdecken-Kacheln, Übergänge, Routen-, Navigations-, Einstellungs- und Live-Standort-Ansichten sowie die vollständige Fidelity-Matrix.
+S9 teilweise belegt. Ausstehend sind unter anderem die Integration der drei Materialstufen, die visuelle Prüfung des Themenwechsels auf Flackern, Übergänge, Routen-, Navigations-, Einstellungs- und Live-Standort-Ansichten sowie die vollständige Fidelity-Matrix.
