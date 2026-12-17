@@ -1,5 +1,11 @@
 # Prüfprotokoll
 
+## 2026-12-17 · Wege meiden (S11)
+
+1. [Mobil](avoid/loop1.png): vorhandene Regeln erst hinter dem Formular erreichbar. 13/13 Routen- und Ausschlussfälle.
+2. [Dunkel](avoid/loop2.png): Dauer direkt änderbar, Regel vor Formular. „Rückgängig“ am Rand abgeschnitten. 8/8 inklusive axe.
+3. [Konflikt](avoid/390-light.png): Hinweis mit Platz für Regel und Rückgängig in den sichtbaren Bereich gescrollt. 89 reguläre Browserfälle grün, 14 historische bzw. Trace-Fälle ausgelassen. Ein Offline-Test fand die Zielauswahl mit exaktem Label nicht; über Rolle und zugänglichen Namen im Einzeltest bestanden. Axe prüft auch die geöffnete Regelansicht. 97 Unit-Tests, Typprüfung und Lint grün. Englischer Konflikthinweis lokal mit `VERCEL=1` geprüft. Unabhängige visuelle Abnahme offen.
+
 ## 2026-12-17 · Routenvergleich
 
 1. [Erste Serie](compare/loop1.png): aktive Zeitangabe kontrastarm, Profilnamen abgeschnitten. Worker mit blockiertem Service Worker erfolgreich, mit Cache fehlte `#params`. Neue Response für Worker aus dem Cache erhält die Startparameter. 10/10 Routen- und Offlinefälle grün.

@@ -1,5 +1,5 @@
-import { alternatives, type Comparison } from "@/lib/routing";
+import { compare, type Comparison } from "@/lib/routing";
 
 self.onmessage = ({ data }: MessageEvent<Comparison>) => {
-  self.postMessage(alternatives(data));
+  self.postMessage(compare(data));
 };

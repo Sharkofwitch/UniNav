@@ -1,3 +1,4 @@
+import { blocked } from "./avoid";
 import {
   distance,
   type Campus,
@@ -54,6 +55,7 @@ export function route(
   profile: Profile = "standard",
   width = 90,
   reuse?: ReadonlyMap<string, number>,
+  exclusions?: ReadonlySet<string>,
 ): Route | null {
   const nodes = new Map(c.nodes.map((n) => [n.id, n]));
   const origin = nodes.get(start),
@@ -63,6 +65,7 @@ export function route(
   const adj = new Map(c.nodes.map((n) => [n.id, [] as Leg[]]));
   let scale = 1 / speed;
   for (const edge of c.edges) {
+    if (exclusions && blocked(edge, exclusions)) continue;
     if (
       profile === "stepfree" &&
       (edge.kind === "stairs" ||
@@ -126,6 +129,7 @@ export type Comparison = {
   start: string;
   end: string;
   profile: Profile;
+  exclude?: string[];
 };
 export type RouteOverlay = {
   segments: { points: Point[]; index: number; active: boolean }[];
@@ -134,14 +138,21 @@ export type RouteOverlay = {
 
 // Penalise reused stretches only during search, never in the displayed ETA.
 // Compare geometry rather than edge IDs (parallel records may coincide).
-export function alternatives({ data, start, end, profile }: Comparison) {
+export function alternatives({
+  data,
+  start,
+  end,
+  profile,
+  exclude,
+}: Comparison) {
+  const exclusions = exclude?.length ? new Set(exclude) : undefined;
   const choices: Route[] = [];
   const reuse = new Map<string, number>();
   const seen: Set<string>[] = [];
   const key = ({ from, to }: Leg) =>
     `${from.level}:${from.position}/${to.level}:${to.position}`;
   for (let pass = 0; pass < 8 && choices.length < 4; pass++) {
-    const candidate = route(data, start, end, profile, 90, reuse);
+    const candidate = route(data, start, end, profile, 90, reuse, exclusions);
     if (!candidate) break;
     if (!candidate.legs.length) return [candidate];
     for (const { edge } of candidate.legs)
@@ -162,6 +173,16 @@ export function alternatives({ data, start, end, profile }: Comparison) {
     }
   }
   return choices;
+}
+export function compare(request: Comparison) {
+  const routes = alternatives(request);
+  // Diagnose a personal conflict using the same accessibility profile.
+  // Never return the diagnostic path as a selectable alternative.
+  const conflict =
+    !routes.length &&
+    !!request.exclude?.length &&
+    !!route(request.data, request.start, request.end, request.profile);
+  return { routes, conflict };
 }
 export function nearest(c: Campus, p: Point) {
   let best: Vertex | undefined,

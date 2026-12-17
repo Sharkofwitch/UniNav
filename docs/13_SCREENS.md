@@ -54,6 +54,12 @@ Die [Routenvorschau](quality/guidance/preview-390-light.png) zeigt das Ziel, Dau
 
 Bis zu acht A*-Durchläufe gewichten bereits befahrene Kanten stärker. Nur die tatsächlichen Reisezeiten einschließlich Wartezeiten erscheinen im Vergleich. Höchstens vier Wege, maximal 1,6-fache Dauer des ersten Vorschlags und weniger als 90 % gemeinsame gerichtete Segmentlänge bezogen auf den kürzeren Weg. Der Vergleich nutzt Endpunktkoordinaten und Etagen; abweichend unterteilte, deckungsgleiche Linien werden damit nicht allgemein erkannt. Das Verfahren ist heuristisch. Die Prüfung des stufenlosen Profils gilt für jeden Durchlauf.
 
+## Wege meiden
+
+Unter dem Routenprofil „Wege meiden“ öffnen. Eine Treppe, Aufzüge oder Rampen als Typ oder einen einzelnen Abschnitt der gewählten Route aus der Liste auswählen. Die Abschnittsnummer folgt der Kantenfolge, nicht den zusammengefassten Manövern. Ein Abschnitt gilt in beiden Richtungen. „Diese Route“ endet beim Wechsel von Start oder Ziel bzw. Schließen der Planung. „Bis Mitternacht“ bezieht sich auf die lokale Uhr. Eine begonnene Führung behält ihre Schrittfolge bei. Dauerhafte Regeln und Tagesregeln liegen pro Campus unter `uninav:avoid:v1:<id>` im lokalen Speicher. Aktive Ausschlüsse werden nicht per QR geteilt.
+
+[Konflikt mobil](quality/avoid/390-light.png) · [Tablet](quality/avoid/820-dark.png). Nur wenn derselbe Start und dasselbe Ziel mit demselben Profil ohne persönliche Regeln verbunden wären, bietet die Planung eine einmalige Ausnahme an. Das Profil bleibt aktiv. Der Wechsel des Profils beendet die Ausnahme. Kartenauswahl von Sperrflächen und zeitgesteuerte administrative Sperren sind nicht umgesetzt.
+
 ## Offene Abnahme
 
 S9 teilweise belegt. Ausstehend sind unter anderem die Integration der drei Materialstufen, die visuelle Prüfung des Themenwechsels auf Flackern, Übergänge, Routen-, Navigations-, Einstellungs- und Live-Standort-Ansichten sowie die vollständige Fidelity-Matrix.

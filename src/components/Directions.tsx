@@ -11,6 +11,7 @@ import {
 import type { Campus, Place, Point } from "@/lib/model";
 import { ArrowDownUp, X } from "lucide-react";
 import { Share } from "./Share";
+import { Avoid, useAvoid } from "./Avoid";
 
 function duration(seconds: number) {
   const total = Math.round(seconds);
@@ -55,6 +56,8 @@ export function Directions({
   const [note, notify] = useState("");
   const [local, setPoint] = useState<Point>();
   const [step, advance] = useState(-1);
+  const avoid = useAvoid(data, step >= 0);
+  const { rules, paused } = avoid;
   const [follow, watch] = useState(false);
   const options = data.places.filter((p) => p.node);
   const placeName = (id: string) => {
@@ -75,25 +78,36 @@ export function Directions({
   }, [data, source, start, end]);
   const request = useMemo(
     () =>
-      origin && goal ? { data, start: origin, end: goal, profile } : undefined,
-    [data, origin, goal, profile],
+      origin && goal
+        ? {
+            data,
+            start: origin,
+            end: goal,
+            profile,
+            exclude: paused ? [] : rules.map((r) => r.target),
+          }
+        : undefined,
+    [data, origin, goal, profile, rules, paused],
   );
   const [answer, receive] = useState<{
     request: Comparison;
     routes?: Route[];
+    conflict?: boolean;
   }>();
   const [variant, choose] = useState(() => Number(params.get("variant") ?? 0));
   useEffect(() => {
     if (!request) return;
     let worker: Worker | undefined;
     let cancelled = false;
-    const finish = (routes?: Route[]) => {
-      if (!cancelled) receive({ request, routes });
+    const finish = (result?: { routes: Route[]; conflict: boolean }) => {
+      if (!cancelled) receive({ request, ...result });
       worker?.terminate();
     };
     try {
       worker = new Worker(new URL("./routes.worker.ts", import.meta.url));
-      worker.onmessage = ({ data }: MessageEvent<Route[]>) => finish(data);
+      worker.onmessage = ({
+        data,
+      }: MessageEvent<{ routes: Route[]; conflict: boolean }>) => finish(data);
       worker.onerror = () => finish();
       worker.onmessageerror = () => finish();
       worker.postMessage(request);
@@ -182,6 +196,7 @@ export function Directions({
           value={value}
           onChange={(e) => {
             set(e.target.value);
+            avoid.resetTrip();
             choose(0);
             advance(-1);
           }}
@@ -374,6 +389,7 @@ export function Directions({
             notify("");
             from("");
             pick(!picking && !point);
+            avoid.resetTrip();
           }}
         >
           {picking || point
@@ -385,6 +401,7 @@ export function Directions({
             aria-label={t("Tauschen", "Swap")}
             onClick={() => {
               from(end);
+              avoid.resetTrip();
               choose(0);
               to(start);
               advance(-1);
@@ -404,6 +421,7 @@ export function Directions({
             notify("");
             setPoint(undefined);
             watch(!follow);
+            avoid.resetTrip();
           }}
         >
           {follow
@@ -419,6 +437,7 @@ export function Directions({
             aria-pressed={profile === p}
             onClick={() => {
               change(p);
+              avoid.pause(false);
               choose(0);
               advance(-1);
             }}
@@ -433,6 +452,14 @@ export function Directions({
           </button>
         ))}
       </div>
+      <Avoid
+        data={data}
+        en={en}
+        state={avoid}
+        route={result}
+        conflict={!!current?.conflict}
+        reset={() => choose(0)}
+      />
       <div aria-live="polite">
         {note && <p>{note}</p>}
         {source && !origin ? (
@@ -448,7 +475,7 @@ export function Directions({
           <p>
             {t("Routenberechnung fehlgeschlagen.", "Route calculation failed.")}
           </p>
-        ) : origin && goal && !result ? (
+        ) : origin && goal && !result && !current?.conflict ? (
           <p>
             {profile === "stepfree"
               ? t(
@@ -494,7 +521,15 @@ export function Directions({
               </li>
             ))}
           </ol>
-          {!source && (
+          {!source && rules.length > 0 && !paused && (
+            <small>
+              {t(
+                "Teilen ist mit persönlichen Ausschlüssen deaktiviert.",
+                "Sharing is disabled with personal exclusions.",
+              )}
+            </small>
+          )}
+          {!source && (!rules.length || paused) && (
             <Share
               key={JSON.stringify([start, end, profile, selected])}
               en={en}

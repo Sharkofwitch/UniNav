@@ -46,6 +46,10 @@ for (const colorScheme of ["dark", "light"] as const)
         ).toBeFocused();
         await page.getByRole("button", { name: "Route", exact: true }).click();
         await expect(page.locator(".route-choices")).toBeVisible();
+        await page.getByRole("button", { name: /Wege meiden/ }).click();
+        await page.getByLabel("Was meiden?").selectOption("stairs");
+        await page.getByText("Regel hinzufügen").click();
+        await expect(page.locator("ol")).toContainText("Aufzug");
         expect(await issues()).toEqual([]);
       }
     }
