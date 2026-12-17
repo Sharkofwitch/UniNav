@@ -3,6 +3,7 @@ const required = [
   "/",
   "/info",
   "/context.json",
+  "/campus-dop.jpg",
   "/overview-light.svg",
   "/overview-dark.svg",
   "/api/campus",

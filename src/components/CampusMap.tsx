@@ -10,8 +10,11 @@ import { useEffect, useRef, useState, useEffectEvent } from "react";
 import { Compass, LocateFixed, Minus, Plus } from "lucide-react";
 import type { Campus, Place, Point } from "@/lib/model";
 import type { Feature, FeatureCollection } from "geojson";
+import { height, type Options } from "./MapOptions";
 
 type Props = {
+  view: Options;
+  changeView: (view: Options) => void;
   data: Campus;
   place?: Place;
   floor?: string;
@@ -146,6 +149,17 @@ function style(context: Context[], dark: boolean): StyleSpecification {
         "fill-outline-color": dark ? "#677584" : "#aeb4bb",
       },
     },
+    ...(["exterior", "interior"] as const).map((id) => ({
+      id,
+      type: "line" as const,
+      source: "places",
+      filter: ["==", "indoor", Number(id === "interior")] as [
+        "==",
+        string,
+        number,
+      ],
+      paint: { "line-width": 1, "line-color": "#687994" },
+    })),
     {
       id: "dimension",
       type: "fill-extrusion",
@@ -208,7 +222,7 @@ export default function CampusMap(props: Props) {
   }, [map, focus]);
   const [bearing, setBearing] = useState(0);
   const initial = props.initial;
-  const [tilt, setTilt] = useState(!!initial && !initial.gps);
+  const { view } = props;
   const [gps, position] = useState<Point | undefined>(
     initial?.gps ? initial.center : undefined,
   );
@@ -313,7 +327,8 @@ export default function CampusMap(props: Props) {
             feature(p.ring!, true, {
               id: p.id,
               active: Number(place?.id === p.id),
-              height: p.height ?? (p.kind === "room" ? 1 : 0),
+              height: height(p),
+              indoor: Number(p.kind === "room"),
             }),
           ),
       ),
@@ -412,18 +427,78 @@ export default function CampusMap(props: Props) {
           ),
         ),
       );
+  }, [map, lines]);
+  useEffect(() => {
+    if (!map?.getStyle()) return;
+    const aerial = !demo && view.mode !== "standard";
+    if (aerial && !map.getSource("dop")) {
+      map.addSource("dop", {
+        type: "image",
+        url: "/campus-dop.jpg",
+        coordinates: [
+          [8.763, 51.711],
+          [8.781, 51.711],
+          [8.781, 51.703],
+          [8.763, 51.703],
+        ],
+      });
+      map.addLayer(
+        {
+          id: "aerial",
+          type: "raster",
+          source: "dop",
+          paint: {
+            "raster-fade-duration": 0,
+            "raster-brightness-max": dark ? 0.64 : 1,
+          },
+        },
+        "road",
+      );
+    }
+    if (map.getLayer("aerial"))
+      map.setLayoutProperty(
+        "aerial",
+        "visibility",
+        aerial ? "visible" : "none",
+      );
+    for (const id of ["road", "foot"])
+      map.setPaintProperty(
+        id,
+        "line-opacity",
+        view.mode === "real" ? 0 : aerial ? 0.55 : 1,
+      );
+    map.setPaintProperty(
+      "outside",
+      "fill-opacity",
+      view.xray ? 0.13 : aerial ? 0.18 : 1,
+    );
+    map.setPaintProperty(
+      "floor-footprint",
+      "fill-opacity",
+      view.xray ? 0.25 : 1,
+    );
+    for (const [id, color, width] of [
+      ["exterior", view.outer, view.outside],
+      ["interior", view.inner, view.inside],
+      ["floor-outline", view.inner, view.inside],
+    ] as const) {
+      map.setPaintProperty(id, "line-color", color);
+      map.setPaintProperty(
+        id,
+        "line-width",
+        id === "exterior" && view.mode === "real" ? 0 : width,
+      );
+    }
     map.setPaintProperty(
       "dimension",
       "fill-extrusion-opacity",
-      tilt ? 0.75 : 0,
+      view.pitch ? (view.xray ? 0.18 : 0.75) : 0,
     );
     map.easeTo({
-      pitch: tilt ? 52 : 0,
-      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? 0
-        : 300,
+      pitch: view.pitch,
+      duration: 0,
     });
-  }, [map, tilt, lines]);
+  }, [map, view, demo, dark]);
   useEffect(() => {
     if (!map?.getStyle()) return;
     const mobile = innerWidth <= 700;
@@ -529,7 +604,13 @@ export default function CampusMap(props: Props) {
             <Compass style={{ transform: `rotate(${-bearing}deg)` }} />
           </button>
         )}
-        <button onClick={() => setTilt(!tilt)}>{tilt ? "2D" : "3D"}</button>
+        <button
+          onClick={() =>
+            props.changeView({ ...view, pitch: view.pitch ? 0 : 52 })
+          }
+        >
+          {view.pitch ? "2D" : "3D"}
+        </button>
         {!demo && (
           <button
             aria-label={en ? "My location" : "Mein Standort"}
@@ -546,6 +627,7 @@ export default function CampusMap(props: Props) {
         </button>
       </div>
       <small className="credit">
+        {view.mode !== "standard" && "Geobasis NRW · "}
         {!demo && (
           <>
             <a href="https://www.openstreetmap.org/copyright">

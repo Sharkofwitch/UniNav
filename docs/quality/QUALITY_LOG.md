@@ -1,5 +1,11 @@
 # Prüfprotokoll
 
+## 2026-12-17 · Wegführung und Kartenmodi
+
+8/8 Wegführungsfälle inkl. synthetischer Außenpositionen, Rückkehr zur Linie, drei Abweichungen und `clearWatch`. Abstand zur Außengeometrie, Rücksetzschwelle 15 m, Auslösung über max(25 m, Genauigkeit + 10 m), höchstens 25 m Ungenauigkeit, maximal 30 Sekunden alte Messungen. Zentrieren zeigt den Schrittanfang. ETA basiert auf verbleibenden Schritten, keine sekundengenaue Messung des Gehfortschritts.
+
+6/6 S14-Fälle nach Präzisierung des Luftbild-Selektors. [Mobil](layers/390-light.png) · [Tablet](layers/820-dark.png). WMS-Ecken und OSM-Punkte A, ME, Audimax visuell auf 660 × 473 und im Hybridmodus verglichen. Plausible Überlagerung, keine Vermessung. Neigung bis 60°, Durchsicht, Innen- und Außenkonturen, Offline-Neustart und Simulation ohne Luftbild. Keine Geländehöhen oder Dachgeometrien belegt. Physische Geräteprüfung und finale unabhängige Abnahme ausstehend.
+
 ## 2026-12-17 · Routenprofile
 
 1. [Mobile Auswahl](profiles/loop1.png). Der erste Test erwartete für „Einfachste“ die Treppe. Die Aufzugroute spart jedoch eine Richtungsänderung. Gegenprobe: eigenes Testnetz mit zwei verschiedenen Ankunftsrichtungen an derselben Kreuzung. Zusätzliche Tests für Zeit gegenüber Distanz und die 1,6-Grenze mit und ohne Ausschlüsse.

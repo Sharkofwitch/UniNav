@@ -22,6 +22,7 @@ import { Overview } from "@/components/Overview";
 import { Boundary } from "@/components/Boundary";
 import { Sheet } from "@/components/Sheet";
 import { PlacePreview } from "./PlacePreview";
+import { MapOptions, loadMap, type Options } from "./MapOptions";
 import type { Campus, Place, Point } from "@/lib/model";
 const Directions = dynamic(
   () => import("./Directions").then((m) => m.Directions),
@@ -89,6 +90,11 @@ export default function Home({ children }: { children: React.ReactNode }) {
 }
 function Explorer({ data, revision, index, preview }: Snapshot) {
   const demo = data.provenance === "demo";
+  const [view, setView] = useState(() => loadMap(demo));
+  function changeView(next: Options) {
+    setView(next);
+    store(`map:v1:${demo}`, [JSON.stringify(next)]);
+  }
   const [initial, open] = useState<{
     center: Point;
     zoom: number;
@@ -319,8 +325,17 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       <Boundary
         label={t("Karte konnte nicht geladen werden.", "Map unavailable.")}
       >
-        {demo || place || initial ? (
+        {demo ||
+        place ||
+        initial ||
+        view.mode !== "standard" ||
+        view.pitch ||
+        view.xray ||
+        view.outside !== 1 ||
+        view.outer !== "#687994" ? (
           <CampusMap
+            view={view}
+            changeView={changeView}
             key={`${dark}-${en}`}
             {...{
               data,
@@ -347,10 +362,20 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         ) : (
           <Overview
             {...{ data, dark, en, select, report: mapStatus }}
-            open={(center, zoom, gps) => open({ center, zoom, gps })}
+            open={(center, zoom, gps) => {
+              if (!gps) changeView({ ...view, pitch: 52 });
+              open({ center, zoom, gps });
+            }}
           />
         )}
       </Boundary>
+      <MapOptions
+        en={en}
+        demo={demo}
+        value={view}
+        place={place}
+        change={changeView}
+      />
       {demo && (
         <button
           className="demo demo-exit"
