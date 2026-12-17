@@ -7,7 +7,7 @@ for (const width of [390, 820, 1440])
     test(`Entdecken ${width} ${colorScheme}`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme });
-      await page.goto("/");
+      await page.goto("/app");
       const search = page.getByRole("searchbox");
       await search.focus();
       const capture = async (name: string) =>

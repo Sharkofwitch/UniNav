@@ -441,7 +441,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         <button
           className="demo demo-exit"
           onClick={() => {
-            location.href = new URL("/", location.origin).href;
+            location.href = new URL("/app", location.origin).href;
           }}
         >
           {t("Demo · Fiktive Karte", "Demo · Fictional map")}{" "}
@@ -760,7 +760,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
             {!demo && (
               <button
                 onClick={() => {
-                  location.href = new URL("/?demo", location.origin).href;
+                  location.href = new URL("/app?demo", location.origin).href;
                 }}
               >
                 {t(

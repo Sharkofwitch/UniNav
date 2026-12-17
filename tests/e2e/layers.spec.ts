@@ -8,7 +8,7 @@ for (const width of [390, 820, 1440])
       await page.emulateMedia({ colorScheme });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      await page.goto("/");
+      await page.goto("/app");
       const settings = page.getByRole("button", { name: "Kartenansicht" });
       const dialog = page.getByRole("dialog", { name: "Kartenansicht" });
       await settings.click();

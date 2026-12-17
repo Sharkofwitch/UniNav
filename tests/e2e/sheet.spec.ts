@@ -8,7 +8,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       colorScheme,
       reducedMotion: colorScheme === "dark" ? "reduce" : "no-preference",
     });
-    await page.goto("/");
+    await page.goto("/app");
     const sheet = page.locator(".sheet");
     const handle = page.locator(".handle");
     const box = page.getByRole("searchbox");
@@ -84,7 +84,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 test("S9 · Bewegungsreduktion während des Ziehens", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/app");
   await expect(page.getByRole("searchbox")).toBeInViewport();
   const handle = page.locator(".handle");
   const sheet = page.locator(".sheet");
@@ -102,7 +102,7 @@ test("S9 · Bewegungsreduktion während des Ziehens", async ({ page }) => {
 
 for (const interruption of ["Größenwechsel", "Capture-Verlust"]) {
   test(`S9 · ${interruption} während des Ziehens`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/app");
     await expect(page.getByRole("searchbox")).toBeInViewport();
     const handle = page.locator(".handle");
     const sheet = page.locator(".sheet");

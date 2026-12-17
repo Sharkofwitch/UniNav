@@ -22,7 +22,7 @@ for (const width of [390, 820, 1440])
       });
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme });
-      await page.goto("/");
+      await page.goto("/app");
       await expect(page.locator(".maplabel").first()).toBeAttached();
       await page.locator(".overview").evaluate(async (map) => {
         const image = new Image();

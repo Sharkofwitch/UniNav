@@ -1,6 +1,10 @@
 /* global version, assets */
 const required = [
   "/",
+  "/app",
+  ...["map", "route", "room"].flatMap((scene) =>
+    ["de", "en"].map((lang) => `/product/${scene}-${lang}.webp`),
+  ),
   "/info",
   "/context.json",
   "/campus-dop.jpg",
@@ -41,12 +45,15 @@ self.addEventListener("fetch", (event) => {
   const path = url.pathname;
   const navigation =
     request.mode === "navigate" &&
-    /^\/(?:(?:r|b|p)\/[^/]+|route|info)?$/.test(path);
+    /^\/(?:(?:r|b|p)\/[^/]+|route|info|app)?$/.test(path);
   const snapshot = path === "/api/campus";
   if (!navigation && !snapshot && !required.includes(path)) return;
   if (
     !navigation &&
-    (request.headers.has("rsc") || path === "/" || path === "/info")
+    (request.headers.has("rsc") ||
+      path === "/" ||
+      path === "/app" ||
+      path === "/info")
   )
     return;
   event.respondWith(
@@ -55,7 +62,9 @@ self.addEventListener("fetch", (event) => {
       const key = navigation
         ? path === "/info"
           ? "/info"
-          : "/"
+          : path === "/" && !url.searchParams.has("demo")
+            ? "/"
+            : "/app"
         : snapshot
           ? url.searchParams.has("demo")
             ? "/api/campus?demo"

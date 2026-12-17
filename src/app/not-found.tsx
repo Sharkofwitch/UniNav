@@ -13,7 +13,7 @@ export default async function NotFound() {
             ? "Check the link or search for a place on the map."
             : "Prüfe den Link oder suche den Ort auf der Karte."}
         </p>
-        <Link href="/">{en ? "Open campus map" : "Campuskarte öffnen"}</Link>
+        <Link href="/app">{en ? "Open campus map" : "Campuskarte öffnen"}</Link>
       </section>
     </main>
   );

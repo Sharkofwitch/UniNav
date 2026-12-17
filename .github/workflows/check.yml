@@ -43,8 +43,10 @@ jobs:
       - run: |
           npm start -- --hostname 127.0.0.1 --port 3223 &
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:3223/api/health
-          npx lighthouse http://127.0.0.1:3223 --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=./test-results/lighthouse.json
+          npx lighthouse http://127.0.0.1:3223/app --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=./test-results/lighthouse.json
           node scripts/metrics.mjs test-results/lighthouse.json
+          npx lighthouse http://127.0.0.1:3223/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=./test-results/product.json
+          node scripts/metrics.mjs test-results/product.json
       - run: npm audit --omit=dev
       - uses: actions/upload-artifact@v4
         if: always()

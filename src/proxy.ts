@@ -12,7 +12,7 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", policy);
   const res = NextResponse.next({ request: { headers } });
   if (
-    request.nextUrl.pathname === "/" &&
+    request.nextUrl.pathname === "/app" &&
     !request.nextUrl.searchParams.has("demo")
   )
     res.headers.set(

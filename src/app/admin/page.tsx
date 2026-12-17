@@ -118,7 +118,7 @@ export default function Admin() {
           <button
             type="button"
             onClick={() => {
-              location.href = new URL("/", location.origin).href;
+              location.href = new URL("/app", location.origin).href;
             }}
           >
             Zur Karte
