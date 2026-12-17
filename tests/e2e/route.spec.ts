@@ -54,6 +54,8 @@ for (const width of [390, 820, 1440])
       await expect(page.getByText(/min ·/)).toBeVisible();
       await page.getByRole("button", { name: "Starten" }).click();
       const guide = page.getByRole("region", { name: "Wegführung" });
+      await expect(guide.getByText(/Ankunft \d\d:\d\d/)).toBeVisible();
+      await guide.getByText("Schritt zentrieren").click();
       await expect(guide.getByText(/^Danach:/)).toBeInViewport();
       await expect(
         guide.getByRole("button", { name: "Beenden" }),

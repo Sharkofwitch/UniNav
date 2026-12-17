@@ -196,8 +196,16 @@ function style(context: Context[], dark: boolean): StyleSpecification {
 }
 export default function CampusMap(props: Props) {
   const { data, place, floor, dark, en, lines, pick, select } = props;
+  const focus = lines?.focus;
   const container = useRef<HTMLDivElement>(null);
   const [map, ready] = useState<GLMap>();
+  useEffect(() => {
+    if (!focus || !map) return;
+    const marker = new Marker({ color: "#086ae5" }).setLngLat(focus).addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [map, focus]);
   const [bearing, setBearing] = useState(0);
   const initial = props.initial;
   const [tilt, setTilt] = useState(!!initial && !initial.gps);
@@ -422,7 +430,16 @@ export default function CampusMap(props: Props) {
     const offset: [number, number] = mobile
       ? [0, -innerHeight * 0.21]
       : [175, 0];
-    if (lines?.segments.length) {
+    if (lines?.focus) {
+      map.easeTo({
+        center: lines.focus,
+        offset,
+        zoom: 19,
+        duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 280,
+      });
+    } else if (lines?.segments.length) {
       const xy = lines.segments.flatMap((s) => s.points);
       if (place && place.level === floor) xy.push(place.position);
       const x = xy.map((p) => p[0]),

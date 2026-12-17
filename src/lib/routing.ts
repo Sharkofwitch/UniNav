@@ -183,6 +183,7 @@ export type Comparison = {
   exclude?: string[];
 };
 export type RouteOverlay = {
+  focus?: Point;
   segments: { points: Point[]; index: number; active: boolean }[];
   choose?: (index: number) => void;
 };
@@ -261,13 +262,14 @@ export function instructions(
 ) {
   const t = (de: string, eng: string) => (en ? eng : de);
   const items: {
+    first: number;
     label: string;
     length: number;
     seconds: number;
     level?: string;
   }[] = [];
   let bearing: number | undefined;
-  for (const { from, to, edge } of r.legs) {
+  for (const [first, { from, to, edge }] of r.legs.entries()) {
     const angle = heading({ from, to, edge });
     const turn = bearing === undefined ? 0 : turnAngle(bearing, angle);
     const vertical = ["lift", "stairs", "ramp"].includes(edge.kind);
@@ -304,6 +306,7 @@ export function instructions(
       last.seconds += travelTime(c, edge, profile);
     } else
       items.push({
+        first,
         label,
         length: edge.length,
         seconds: travelTime(c, edge, profile),

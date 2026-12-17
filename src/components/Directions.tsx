@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useEffectEvent } from "react";
+import { progress, deviation } from "@/lib/progress";
 import {
   instructions,
   nearest,
@@ -18,12 +19,29 @@ function duration(seconds: number) {
   const total = Math.round(seconds);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} min`;
 }
+function Arrival({ seconds, en }: { seconds: number; en: boolean }) {
+  const [now, tick] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <span>
+      {en ? "Arrival" : "Ankunft"}{" "}
+      {new Date(now + seconds * 1000).toLocaleTimeString(
+        en ? "en-GB" : "de-DE",
+        { hour: "2-digit", minute: "2-digit" },
+      )}
+    </span>
+  );
+}
 
 export function Directions({
   data,
   en,
   destination,
   close,
+  center,
   draw,
   pick,
   picking,
@@ -35,6 +53,7 @@ export function Directions({
   en: boolean;
   destination: Place;
   close: () => void;
+  center: () => void;
   draw: (lines?: RouteOverlay) => void;
   pick: (active: boolean) => void;
   picking: boolean;
@@ -165,12 +184,14 @@ export function Directions({
   const selected = routes?.[variant] ? variant : 0;
   const result = routes?.[selected];
   const steps = result ? instructions(data, result, en, profile) : [];
+  const focus = result?.legs[steps[step]?.first]?.from.position;
   const levels = [
     ...new Set(result?.legs.flatMap((l) => [l.from.level, l.to.level])),
   ];
   useEffect(() => {
     if (!routes) return;
     draw({
+      focus,
       choose: step < 0 ? choose : undefined,
       segments: routes.flatMap((r, index) =>
         step >= 0 && index !== selected
@@ -188,10 +209,55 @@ export function Directions({
       ),
     });
     return () => draw(undefined);
-  }, [draw, routes, selected, floor, step]);
+  }, [draw, routes, selected, floor, step, focus]);
+  const fix = useEffectEvent(
+    (position: Point, accuracy: number, count: number) => {
+      if (accuracy > 25) {
+        notify(t("Standort zu ungenau.", "Location too imprecise."));
+        if (step < 0) setPoint(undefined);
+        return 0;
+      }
+      if (step < 0) {
+        notify("");
+        setPoint(position);
+        return 0;
+      }
+      if (!result || !steps[step]) return 0;
+      const match = progress(result, position, steps[step].first);
+      const misses = deviation(count, match.gap, accuracy);
+      if (misses >= 3) {
+        if (!nearest(data, position)) {
+          notify(
+            t(
+              "Abseits des Wegenetzes. Route bleibt erhalten.",
+              "Outside the path network. Keeping route.",
+            ),
+          );
+          return 0;
+        }
+        notify(
+          t("Route bei Abweichung neu berechnet.", "Rerouted after deviation."),
+        );
+        choose(0);
+        advance(0);
+        setPoint(position);
+        return 0;
+      }
+      notify(
+        misses ? t("Abweichung wird geprüft …", "Checking deviation…") : "",
+      );
+      if (match.gap < 15) {
+        const index = steps.findLastIndex((s) => s.first <= match.leg);
+        if (index > step && !steps[index].level) advance(index);
+      }
+      return misses;
+    },
+  );
   useEffect(() => {
     if (!follow || demo) return;
     let listening = true;
+    let misses = 0,
+      last = -1;
     const stop = () => {
       if (!listening) return;
       watch(false);
@@ -208,17 +274,15 @@ export function Directions({
       return;
     }
     const id = navigator.geolocation.watchPosition(
-      ({ coords }) => {
-        if (!listening) return;
-        if (coords.accuracy > 25) {
-          notify(en ? "Location too imprecise." : "Standort zu ungenau.");
-          setPoint(undefined);
-          advance(-1);
+      ({ coords, timestamp }) => {
+        if (!listening || timestamp <= last || Date.now() - timestamp > 30000)
           return;
-        }
-        notify("");
-        advance((i) => (i < 0 ? -1 : 0));
-        setPoint([coords.longitude, coords.latitude]);
+        last = timestamp;
+        misses = fix(
+          [coords.longitude, coords.latitude],
+          coords.accuracy,
+          misses,
+        );
       },
       stop,
       { enableHighAccuracy: true, timeout: 10000 },
@@ -253,7 +317,7 @@ export function Directions({
     );
   }
   function goToStep(index: number) {
-    if (index > 0) watch(false);
+    if (index > 0 || steps[index].level) watch(false);
     advance(index);
     level(steps[index].level);
     document.querySelector(".sheet .scroll")?.scrollTo(0, 0);
@@ -288,9 +352,10 @@ export function Directions({
           </p>
         </div>
         <strong>
-          {t("Noch etwa", "About")} {Math.max(1, Math.ceil(seconds / 60))} min ·{" "}
-          {Math.round(distance)} m
+          <Arrival seconds={seconds} en={en} /> ·{" "}
+          {Math.max(1, Math.ceil(seconds / 60))} min · {Math.round(distance)} m
         </strong>
+        {follow && note && <small role="status">{note}</small>}
         <div className="group">
           <button className="end-guidance" onClick={finish}>
             {t("Beenden", "Finish")}
@@ -303,6 +368,9 @@ export function Directions({
             </button>
           )}
         </div>
+        <button onClick={center}>
+          {t("Schritt zentrieren", "Center step")}
+        </button>
         {follow && (
           <button
             onClick={() => {

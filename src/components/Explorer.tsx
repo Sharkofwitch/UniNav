@@ -499,6 +499,10 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
             data={data}
             en={en}
             destination={place}
+            center={() => {
+              setSize(1);
+              recenter((n) => n + 1);
+            }}
             close={() => {
               level(place.level);
               stop();
