@@ -15,6 +15,7 @@ export function parseRules(data: Campus, raw: string, now: number): Rule[] {
   const valid = new Set<string>([
     ...avoidKinds,
     ...data.edges.map((e) => `edge:${e.id}`),
+    ...data.places.map((p) => `area:${p.id}`),
   ]);
   const rules: Rule[] = [];
   for (const item of parsed) {
@@ -32,4 +33,33 @@ export function parseRules(data: Campus, raw: string, now: number): Rule[] {
 }
 export function blocked(edge: Edge, targets: ReadonlySet<string>) {
   return targets.has(edge.kind) || targets.has(`edge:${edge.id}`);
+}
+
+// A disk can intersect a long segment even when both ends are outside it.
+export function exclusionsFor(data: Campus, targets: string[]) {
+  const excluded = new Set(targets);
+  const areas = data.places.filter((p) => excluded.has(`area:${p.id}`));
+  if (!areas.length) return excluded;
+  const nodes = new Map(data.nodes.map((n) => [n.id, n.position]));
+  for (const edge of data.edges) {
+    const [x, y] = nodes.get(edge.from)!;
+    const [u, v] = nodes.get(edge.to)!;
+    const dx = (u - x) * 69000,
+      dy = (v - y) * 111200;
+    for (const {
+      position: [lon, lat],
+    } of areas) {
+      const a = (lon - x) * 69000,
+        b = (lat - y) * 111200;
+      const t = Math.max(
+        0,
+        Math.min(1, (a * dx + b * dy) / (dx * dx + dy * dy || 1)),
+      );
+      if (Math.hypot(a - t * dx, b - t * dy) <= 25) {
+        excluded.add(`edge:${edge.id}`);
+        break;
+      }
+    }
+  }
+  return excluded;
 }

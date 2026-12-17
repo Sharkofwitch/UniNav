@@ -100,6 +100,7 @@ const edge = z.strictObject({
   covered: z.boolean(),
   oneWay: z.boolean().optional(),
   extra: z.number().nonnegative().optional(),
+  closedUntil: z.number().int().positive().max(8640000000000000).optional(),
 });
 export const schema = z.strictObject({
   ...meta,

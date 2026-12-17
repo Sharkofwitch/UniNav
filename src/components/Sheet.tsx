@@ -118,12 +118,13 @@ export function Sheet({
     <section ref={sheet} className="sheet glass" data-size={size}>
       <button
         className="handle"
-        aria-label={label}
-        aria-expanded={size !== 0}
+        aria-label={`${label} · ${size + 1}/3`}
         onKeyDown={(e) => {
           const next = new Map([
             ["ArrowUp", size + 1],
             ["ArrowDown", size - 1],
+            ["PageUp", size + 1],
+            ["PageDown", size - 1],
             ["Home", 0],
             ["End", 2],
           ]).get(e.key);

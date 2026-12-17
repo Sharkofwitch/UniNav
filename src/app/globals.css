@@ -672,6 +672,11 @@
 .search-group .place-glyph {
   justify-self: center;
 }
+.stage[data-compact="true"] .sheet .result {
+  min-height: 44px;
+  padding-block: 4px;
+  gap: 4px;
+}
 .search-group .result[aria-current] > .place-glyph {
   display: none;
 }

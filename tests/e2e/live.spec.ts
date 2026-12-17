@@ -1,6 +1,67 @@
 import { test, expect } from "@playwright/test";
 import { random } from "../../src/lib/live";
 test.use({ locale: "de-DE" });
+test("live GPS requires consent and stops locally while offline", async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        watchPosition(fn: PositionCallback) {
+          document.body.dataset.locating = "yes";
+          fn({
+            timestamp: Date.now(),
+            coords: { longitude: 8.7721158, latitude: 51.7070786, accuracy: 4 },
+          } as GeolocationPosition);
+          return 2;
+        },
+        clearWatch() {
+          document.body.dataset.locating = "no";
+        },
+      },
+    });
+  });
+  const bodies: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/live")) bodies.push(r.postData() ?? "");
+  });
+  await page.goto("/app");
+  await page.getByText("Live-Standort", { exact: true }).click();
+  await page.getByText("Gruppe erstellen").click();
+  await page.getByLabel("Anzeigename").fill("GPS-Private-72");
+  expect(await page.locator("body").getAttribute("data-locating")).toBeNull();
+  await page.getByText("Außenposition teilen").click();
+  await expect(page.locator(".member-pin")).toContainText("GPS-Private-72");
+  expect(bodies.join(" ")).not.toMatch(/GPS-Private-72|8\.7721158|51\.7070786/);
+  await page.keyboard.press("Escape");
+  await page.getByText(/Teilen aktiv/).click();
+  await context.setOffline(true);
+  await page.getByText("Teilen beenden").click();
+  await expect(page.locator("body")).toHaveAttribute("data-locating", "no");
+  await context.setOffline(false);
+  await page.getByText("Löschung wiederholen").click();
+  await expect(page.getByText("Beitrag gelöscht.")).toBeVisible();
+});
+test("relay expires a live group and refuses late updates", async ({
+  request,
+  baseURL,
+}) => {
+  const post = (data: object) =>
+    request.post("/api/live", {
+      headers: { origin: baseURL!, "x-uninav": "1" },
+      data,
+    });
+  const { group } = await (await post({ action: "create", ttl: 1 })).json();
+  const viewer = random();
+  const owner = await (await post({ action: "join", group, viewer })).json();
+  const send = { action: "send", group, ...owner, packet: "a".repeat(60) };
+  expect((await post(send)).ok()).toBe(true);
+  await expect
+    .poll(async () => (await post({ action: "read", group, viewer })).status())
+    .toBe(410);
+  expect((await post(send)).status()).toBe(410);
+});
 test("S12 S13 · check-in, consent, key isolation, offline stop", async ({
   page,
   browser,
@@ -25,7 +86,11 @@ test("S12 S13 · check-in, consent, key isolation, offline stop", async ({
     await expect(reader.getByText(/verbunden · bis/)).toBeVisible();
     await page.getByLabel("Anzeigename").fill("Alice-Private-71");
     await page.getByLabel("Manueller Check-in").selectOption("w64748318");
-    await page.getByLabel("Treffpunkt vorschlagen").selectOption("w461392076");
+    await page.getByText("Treffpunkt auf Karte wählen").click();
+    await page.getByRole("button", { name: "A", exact: true }).click();
+    await expect(page.getByLabel("Treffpunkt vorschlagen")).toHaveValue(
+      "w461392076",
+    );
     const t = Date.now();
     await page.getByText("Check-in senden").click();
     await expect(reader.locator(".live")).toContainText("Alice-Private-71");

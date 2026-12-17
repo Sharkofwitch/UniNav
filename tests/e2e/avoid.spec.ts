@@ -1,6 +1,24 @@
 import { test, expect } from "@playwright/test";
 import { evidence } from "./evidence";
 test.use({ locale: "de-DE", reducedMotion: "reduce" });
+test("S10/S11 · ordered waypoint and area conflict", async ({ page }) => {
+  await page.goto("/route?demo&from=bus&to=O2.267");
+  await page.getByText("Zwischenziel hinzufügen").click();
+  await page
+    .getByRole("combobox", { name: "Zwischenziel 1", exact: true })
+    .selectOption("W");
+  await page.getByText("Teilen · QR").click();
+  await expect(page.locator(".poster small")).toContainText("via=W");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Wege meiden/ }).click();
+  await page.getByLabel("Was meiden?").selectOption("area:W");
+  await page.getByText("Regel hinzufügen").click();
+  await expect(page.locator(".avoid").getByRole("status")).toContainText(
+    "blockieren",
+  );
+  await page.getByText("Rückgängig").click();
+  await expect(page.locator(".route-summary")).toBeVisible();
+});
 test("offline trip rules stay local and expire on changing the destination", async ({
   page,
   context,

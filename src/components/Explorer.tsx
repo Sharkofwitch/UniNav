@@ -98,7 +98,8 @@ export default function Home({ children }: { children: React.ReactNode }) {
 }
 function Explorer({ data, revision, index, preview }: Snapshot) {
   const demo = data.provenance === "demo";
-  const [live, setLive] = useState<"off" | "open" | "hidden">(() =>
+  const [meeting, meet] = useState("");
+  const [live, setLive] = useState<"off" | "open" | "hidden" | "picking">(() =>
     !demo && location.hash.startsWith("#live=") ? "open" : "off",
   );
   const [members, pins] = useState<import("@/lib/live").Member[]>([]);
@@ -217,6 +218,20 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   }
   const select = useCallback(
     (p: Place) => {
+      if (live === "picking") {
+        if (!p.node) {
+          report(
+            en
+              ? "Choose a place linked to a path."
+              : "Bitte einen Ort mit Wegeanschluss wählen.",
+          );
+          return;
+        }
+        meet(p.id);
+        setLive("open");
+        report("");
+        return;
+      }
       stop();
       const ids = [
         p.id,
@@ -233,7 +248,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       report("");
       scrollToSearch();
     },
-    [data, stop],
+    [data, stop, live, en],
   );
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
@@ -348,6 +363,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       data-theme={theme}
       data-opaque={opaque}
       data-accent={personal.accent}
+      data-compact={personal.compact}
       data-night={dark}
     >
       {settings && (
@@ -423,10 +439,29 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       </Boundary>
       {live !== "off" && !preview && (
         <Live
+          defaultDuration={personal.liveDuration}
           data={data}
           en={en}
           open={live === "open"}
-          hide={() => setLive("hidden")}
+          meeting={meeting}
+          meet={meet}
+          reopen={() => {
+            setLive("open");
+            report("");
+          }}
+          pickMeeting={() => {
+            setLive("picking");
+            setSize(0);
+            report(
+              t(
+                "Treffpunkt auf der Karte wählen.",
+                "Choose a meeting point on the map.",
+              ),
+            );
+          }}
+          hide={() =>
+            setLive((state) => (state === "picking" ? state : "hidden"))
+          }
           pins={pins}
         />
       )}

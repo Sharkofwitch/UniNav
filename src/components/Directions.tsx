@@ -69,12 +69,22 @@ export function Directions({
     [campus, personal.speed],
   );
   const demo = data.provenance === "demo";
+  const lengthText = (meters: number) =>
+    personal.units === "ft"
+      ? `${Math.round(meters / 0.3048)} ft`
+      : `${Math.round(meters)} m`;
   const params = new URLSearchParams(location.search);
   const [start, from] = useState(params.get("from") ?? (demo ? "bus" : ""));
   const [end, to] = useState(destination.id);
+  const [via, setVia] = useState(() => params.getAll("via").slice(0, 3));
+  const [weights, setWeights] = useState({ stairs: 0, uncovered: 0 });
   const [profile, change] = useState<Profile>(
     () => profiles.find((p) => p === params.get("profile")) ?? personal.profile,
   );
+  const wishes =
+    profile === "standard" && (weights.stairs || weights.uncovered)
+      ? weights
+      : undefined;
   const criteria: Record<Profile, [string, string]> = {
     standard: [
       t("Schnellste", "Fastest"),
@@ -149,11 +159,15 @@ export function Directions({
             data,
             start: origin,
             end: goal,
+            via: via
+              .filter(Boolean)
+              .map((id) => data.places.find((p) => p.id === id)?.node ?? ""),
+            wishes,
             profile,
             exclude: paused ? [] : rules.map((r) => r.target),
           }
         : undefined,
-    [data, origin, goal, profile, rules, paused],
+    [data, origin, goal, profile, rules, paused, via, wishes],
   );
   const [answer, receive] = useState<{
     request: Comparison;
@@ -189,6 +203,11 @@ export function Directions({
   const routes = current?.routes;
   const selected = routes?.[variant] ? variant : 0;
   const result = routes?.[selected];
+  const [tracked, track] = useState<{
+    route: Route;
+    leg: number;
+    fraction: number;
+  }>();
   const steps = result ? instructions(data, result, en, profile) : [];
   const focus = result?.legs[steps[step]?.first]?.from.position;
   const levels = [
@@ -245,6 +264,15 @@ export function Directions({
           t("Route bei Abweichung neu berechnet.", "Rerouted after deviation."),
         );
         choose(0);
+        if (tracked?.route === result && via.length) {
+          let passed = 0;
+          for (const [i, l] of result.legs.entries()) {
+            if (i > tracked.leg || (i === tracked.leg && tracked.fraction < 1))
+              break;
+            if (l.to.id === request?.via?.[passed]) passed++;
+          }
+          if (passed) setVia(via.filter(Boolean).slice(passed));
+        }
         advance(0);
         setPoint(position);
         return 0;
@@ -253,6 +281,7 @@ export function Directions({
         misses ? t("Abweichung wird geprüft …", "Checking deviation…") : "",
       );
       if (match.gap < 15) {
+        track({ route: result, ...match });
         const index = steps.findLastIndex((s) => s.first <= match.leg);
         if (index > step && !steps[index].level) advance(index);
       }
@@ -331,8 +360,24 @@ export function Directions({
   const active = steps[step];
   if (active) {
     const remaining = steps.slice(step);
-    const seconds = remaining.reduce((total, s) => total + s.seconds, 0);
-    const distance = remaining.reduce((total, s) => total + s.length, 0);
+    let walked = 0;
+    if (
+      follow &&
+      result &&
+      tracked?.route === result &&
+      tracked.leg >= active.first
+    ) {
+      for (let i = active.first; i <= tracked.leg; i++)
+        walked +=
+          result.legs[i].edge.length *
+          (i === tracked.leg ? tracked.fraction : 1);
+    }
+    const left = Math.max(0, active.length - walked);
+    const seconds =
+      remaining.reduce((total, s) => total + s.seconds, 0) -
+      active.seconds * (1 - left / (active.length || 1));
+    const distance =
+      remaining.reduce((total, s) => total + s.length, 0) - walked;
     const next = steps[step + 1];
     const finish = () => {
       watch(false);
@@ -349,7 +394,7 @@ export function Directions({
             {floorName} · {step + 1} / {steps.length} · {placeName(end)}
           </small>
           <h2>
-            {active.label} · {Math.round(active.length)} m
+            {active.label} · {lengthText(left)}
           </h2>
           <p>
             {next
@@ -359,7 +404,7 @@ export function Directions({
         </div>
         <strong>
           <Arrival seconds={seconds} en={en} /> ·{" "}
-          {Math.max(1, Math.ceil(seconds / 60))} min · {Math.round(distance)} m
+          {Math.max(1, Math.ceil(seconds / 60))} min · {lengthText(distance)}
         </strong>
         {follow && note && <small role="status">{note}</small>}
         <div className="group">
@@ -401,15 +446,17 @@ export function Directions({
       </div>
       {result && steps.length > 0 && (
         <>
-          <div className="route-summary">
+          <div className="route-summary" aria-live="polite">
             <div>
               <span className="route-criterion">
                 {selected
                   ? `Route ${selected + 1} · ${t("Alternative", "Alternate")}`
-                  : criteria[profile][0]}
+                  : wishes
+                    ? t("Wunschprofil", "Custom preferences")
+                    : criteria[profile][0]}
               </span>
               <strong>
-                {duration(result.seconds)} · {Math.round(result.meters)} m
+                {duration(result.seconds)} · {lengthText(result.meters)}
               </strong>
               <small>
                 {demo
@@ -459,7 +506,8 @@ export function Directions({
                       {i + 1} · {modes.join(" + ") || t("Weg", "Path")}
                     </span>
                     <strong>
-                      {duration(r.seconds)} · {Math.round(r.meters)}&nbsp;m
+                      {duration(r.seconds)} ·{" "}
+                      {lengthText(r.meters).replace(" ", "\u00a0")}
                     </strong>
                     <small>
                       {changes}{" "}
@@ -521,6 +569,7 @@ export function Directions({
             aria-label={t("Tauschen", "Swap")}
             onClick={() => {
               from(end);
+              setVia([...via].reverse());
               avoid.resetTrip();
               choose(0);
               to(start);
@@ -549,11 +598,58 @@ export function Directions({
             : t("Standort folgen", "Follow location")}
         </button>
       )}
+      {via.map((id, i) => (
+        <div key={i}>
+          {field(
+            id,
+            (value) => setVia(via.map((v, j) => (j === i ? value : v))),
+            `${t("Zwischenziel", "Via")} ${i + 1}`,
+          )}
+          <button
+            onClick={() => {
+              setVia(via.filter((_, j) => i !== j));
+              choose(0);
+              avoid.resetTrip();
+            }}
+          >
+            {t("Zwischenziel entfernen", "Remove stop")} {i + 1}
+          </button>
+        </div>
+      ))}
+      {via.length < 3 && (
+        <button
+          disabled={via.includes("")}
+          onClick={() => setVia([...via, ""])}
+        >
+          {t("Zwischenziel hinzufügen", "Add stop")}
+        </button>
+      )}
       {field(end, to, t("Ziel", "Destination"))}
+      {data.edges.some((e) => e.closedUntil) && (
+        <small>
+          {t(
+            "Zeitweilige Sperrungen laut Kartenstand werden berücksichtigt.",
+            "Temporary closures from this map version are respected.",
+          )}
+        </small>
+      )}
       <div
         className="group profiles"
         role="group"
         aria-label={t("Routenprofil", "Route preference")}
+        onKeyDown={(e) => {
+          if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+          const buttons = Array.from(
+            e.currentTarget.querySelectorAll("button"),
+          );
+          const at = buttons.findIndex((b) => b === e.target);
+          if (at < 0) return;
+          e.preventDefault();
+          buttons[
+            (at + (e.key === "ArrowLeft" ? -1 : 1) + buttons.length) %
+              buttons.length
+          ].focus();
+        }}
       >
         {profiles.map((p) => (
           <button
@@ -571,8 +667,51 @@ export function Directions({
         ))}
       </div>
       <small aria-live="polite" className="profile-hint">
-        {criteria[profile][1]}
+        {wishes
+          ? t(
+              "Gewichte ändern die Auswahl, nicht die angezeigte Gehzeit. Teilen ist deaktiviert.",
+              "Weights affect selection, not walking time. Sharing disabled.",
+            )
+          : criteria[profile][1]}
       </small>
+      {profile === "standard" && (
+        <details>
+          <summary>{t("Wunschprofil", "Custom preferences")}</summary>
+          <label>
+            {t("Je Treppenabschnitt", "Per stair segment")} · +{weights.stairs}{" "}
+            s
+            <input
+              type="range"
+              min="0"
+              max="120"
+              step="10"
+              value={weights.stairs}
+              onChange={(e) => {
+                setWeights({ ...weights, stairs: Number(e.target.value) });
+                choose(0);
+              }}
+            />
+          </label>
+          <label>
+            {t(
+              "Je Meter ohne Überdachungsnachweis",
+              "Per metre without confirmed cover",
+            )}{" "}
+            · +{weights.uncovered} s
+            <input
+              type="range"
+              min="0"
+              max="2"
+              step="0.1"
+              value={weights.uncovered}
+              onChange={(e) => {
+                setWeights({ ...weights, uncovered: Number(e.target.value) });
+                choose(0);
+              }}
+            />
+          </label>
+        </details>
+      )}
       <Avoid
         data={data}
         en={en}
@@ -637,7 +776,7 @@ export function Directions({
             {steps.map((s, i) => (
               <li key={i}>
                 <button className="result" onClick={() => goToStep(i)}>
-                  {i + 1}. {s.label} · {Math.round(s.length)} m
+                  {i + 1}. {s.label} · {lengthText(s.length)}
                 </button>
               </li>
             ))}
@@ -650,13 +789,18 @@ export function Directions({
               )}
             </small>
           )}
-          {!source && (!rules.length || paused) && (
+          {!source && !wishes && (!rules.length || paused) && (
             <Share
-              key={JSON.stringify([start, end, profile, selected])}
+              key={JSON.stringify([start, via, end, profile, selected])}
               en={en}
               demo={demo}
-              label={`${placeName(start)} → ${placeName(end)}`}
-              url={`${location.origin}/route?${new URLSearchParams({ from: start, to: end, profile, ...(selected ? { variant: String(selected) } : {}), ...(demo ? { demo: "" } : {}) })}`}
+              label={[start, ...via.filter(Boolean), end]
+                .map(placeName)
+                .join(" → ")}
+              url={`${location.origin}/route?${new URLSearchParams({ from: start, to: end, profile, ...(selected ? { variant: String(selected) } : {}), ...(demo ? { demo: "" } : {}) })}${via
+                .filter(Boolean)
+                .map((id) => `&via=${encodeURIComponent(id)}`)
+                .join("")}`}
             />
           )}
         </>

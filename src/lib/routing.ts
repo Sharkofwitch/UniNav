@@ -1,4 +1,4 @@
-import { blocked } from "./avoid";
+import { blocked, exclusionsFor } from "./avoid";
 import {
   distance,
   type Campus as BaseCampus,
@@ -66,10 +66,23 @@ function heading({ from, to }: Leg) {
 function turnAngle(a: number, b: number) {
   return Math.atan2(Math.sin(b - a), Math.cos(b - a));
 }
-function preferenceCost(c: Campus, leg: Leg, profile: Profile, previous?: Leg) {
+export type Wishes = { stairs: number; uncovered: number };
+function preferenceCost(
+  c: Campus,
+  leg: Leg,
+  profile: Profile,
+  previous?: Leg,
+  wishes?: Wishes,
+) {
   const { edge, from, to } = leg;
   if (profile === "shortest") return edge.length;
   const time = travelTime(c, edge, profile);
+  if (profile === "standard" && wishes)
+    return (
+      time +
+      (edge.kind === "stairs" ? wishes.stairs : 0) +
+      (edge.covered ? 0 : wishes.uncovered * edge.length)
+    );
   if (profile === "covered" && !edge.covered) return time + edge.length * 0.6;
   if (profile === "relaxed" && edge.kind === "stairs") return time + 30;
   if (profile === "easy") {
@@ -91,6 +104,7 @@ function findPath(
   width = 90,
   reuse?: ReadonlyMap<string, number>,
   exclusions?: ReadonlySet<string>,
+  wishes?: Wishes,
 ): Route | null {
   const nodes = new Map(c.nodes.map((n) => [n.id, n]));
   const origin = nodes.get(start),
@@ -99,7 +113,9 @@ function findPath(
   const speed = profile === "shortest" ? 1 : speedFor(c, profile);
   const adj = new Map(c.nodes.map((n) => [n.id, [] as Leg[]]));
   let scale = 1 / speed;
+  const now = Date.now();
   for (const edge of c.edges) {
+    if (edge.closedUntil && edge.closedUntil > now) continue;
     if (exclusions && blocked(edge, exclusions)) continue;
     if (
       profile === "stepfree" &&
@@ -147,7 +163,7 @@ function findPath(
       const next = profile === "easy" ? `${edge.id}/${to.id}` : to.id;
       const score =
         g +
-        preferenceCost(c, leg, profile, prior.get(key)?.leg) +
+        preferenceCost(c, leg, profile, prior.get(key)?.leg, wishes) +
         (reuse?.get(edge.id) ?? 0) * edge.length;
       if (score >= (cost.get(next) ?? Infinity)) continue;
       cost.set(next, score);
@@ -182,6 +198,8 @@ export type Comparison = {
   end: string;
   profile: Profile;
   exclude?: string[];
+  via?: string[];
+  wishes?: Wishes;
 };
 export type RouteOverlay = {
   focus?: Point;
@@ -197,19 +215,43 @@ export function alternatives({
   end,
   profile,
   exclude,
+  via = [],
+  wishes,
 }: Comparison) {
-  const exclusions = exclude?.length ? new Set(exclude) : undefined;
-  const fastest =
-    profile === "relaxed"
-      ? findPath(data, start, end, "standard", 90, undefined, exclusions)
-      : null;
+  const exclusions = exclude?.length ? exclusionsFor(data, exclude) : undefined;
+  function itinerary(
+    mode: Profile,
+    penalties?: ReadonlyMap<string, number>,
+  ): Route | null {
+    const result: Route = { legs: [], meters: 0, seconds: 0 };
+    let origin = start;
+    for (const goal of [...via, end]) {
+      const part = findPath(
+        data,
+        origin,
+        goal,
+        mode,
+        90,
+        penalties,
+        exclusions,
+        profile === "standard" ? wishes : undefined,
+      );
+      if (!part) return null;
+      result.legs.push(...part.legs);
+      result.meters += part.meters;
+      result.seconds += part.seconds;
+      origin = goal;
+    }
+    return result;
+  }
+  const fastest = profile === "relaxed" ? itinerary("standard") : null;
   const choices: Route[] = [];
   const reuse = new Map<string, number>();
   const seen: Set<string>[] = [];
   const key = ({ from, to }: Leg) =>
     `${from.level}:${from.position}/${to.level}:${to.position}`;
   for (let pass = 0; pass < 8 && choices.length < 4; pass++) {
-    let candidate = findPath(data, start, end, profile, 90, reuse, exclusions);
+    let candidate = itinerary(profile, reuse);
     if (!candidate) break;
     if (!candidate.legs.length) return [candidate];
     for (const { edge } of candidate.legs)
@@ -242,7 +284,7 @@ export function compare(request: Comparison) {
   const conflict =
     !routes.length &&
     !!request.exclude?.length &&
-    !!route(request.data, request.start, request.end, request.profile);
+    alternatives({ ...request, exclude: undefined }).length > 0;
   return { routes, conflict };
 }
 export function nearest(c: Campus, p: Point) {

@@ -174,6 +174,47 @@ export default function Preferences({
               onChange={(e) => update({ opaque: e.target.checked })}
             />
           </label>
+          <label className="row">
+            {t("Kompakte Listen", "Compact lists")}
+            <input
+              type="checkbox"
+              checked={!!v.compact}
+              onChange={(e) => update({ compact: e.target.checked })}
+            />
+          </label>
+          <label>
+            {t("Routenentfernungen", "Route distances")}
+            <select
+              value={v.units ?? "m"}
+              onChange={(e) =>
+                update({ units: e.target.value === "ft" ? "ft" : "m" })
+              }
+            >
+              <option value="m">{t("Meter", "Metres")}</option>
+              <option value="ft">{t("Fuß", "Feet")}</option>
+            </select>
+          </label>
+          {data.provenance !== "demo" && (
+            <label>
+              {t(
+                "Vorgabe für neue Live-Gruppen",
+                "Default for new live groups",
+              )}
+              <select
+                value={v.liveDuration ?? 3600}
+                onChange={(e) =>
+                  update({ liveDuration: Number(e.target.value) })
+                }
+              >
+                <option value={900}>15 min</option>
+                <option value={3600}>1 h</option>
+                <option value={0}>
+                  {t("Bis Mitternacht", "Until midnight")}
+                </option>
+                <option value={86400}>24 h</option>
+              </select>
+            </label>
+          )}
           <label>
             {t("Gehgeschwindigkeit", "Walking speed")}
             <select

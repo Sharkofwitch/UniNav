@@ -1,6 +1,16 @@
 # Phase 13 · Kartenoberfläche
 
-Arbeitsstand: Start, Suchsheet und Kartentasten. Das [Glas-Labor](12_GLASS_SYSTEM.md) bleibt separat, bis der Mittelklasse-Nachweis vorliegt. Die Bilder zeigen die bisherige Materialtechnik mit zusätzlichem opakem Modus.
+Arbeitsstand: `/app` mit Suchsheet, [Kartenmodi](quality/layers/), Ortsdetails, Routenvergleich, Führung, persönlichen Einstellungen und Live-Standort. Das [Glas-Labor](12_GLASS_SYSTEM.md) bleibt separat, bis der Mittelklasse-Nachweis vorliegt. Die Bilder zeigen die bisherige Materialtechnik mit zusätzlichem opakem Modus.
+
+## Routen und Treffen
+
+Bis drei Zwischenziele werden in Eingabereihenfolge besucht und als wiederholte `via`-Parameter geteilt. Das Wunschprofil gewichtet Treppen und fehlende Überdachungsnachweise. Angezeigte Zeiten bleiben Geh- und Wartezeiten. Persönliche Bereiche sperren alle Strecken, die einen Kreis von 25 m um einen Ort schneiden, unabhängig von der Etage. Einmalige Ausnahmen gelten ausschließlich für eigene Regeln.
+
+Treffpunkte werden aus dem Ortsmenü oder auf der Karte gewählt und erst mit einem Beitrag gesendet. „Alle da“ benötigt mindestens zwei Sender, gültige Beiträge aller Sender, höchstens 30 Sekunden Alter und übereinstimmende Ziele. Ein manueller Check-in muss den Zielort treffen. Bei GPS muss der Genauigkeitsradius höchstens 10 m betragen und vollständig in 20 m um das Ziel liegen. Keine Indoor-GPS-Bestätigung.
+
+## Einstellungen
+
+Unter „Notiz & Sammlung“ am Ort Zuhause, Sammlung und Notiz setzen. Unter „Einstellungen“ Erscheinung, kompakte Listen, Entfernungen, Gehgeschwindigkeit, Profil und Gruppendauer ändern. Der lokale JSON-Export enthält private Einträge; der Link enthält nur Anzeigeoptionen. Kartenoptionen und persönliche Wegsperren haben separate lokale Speicher und sind nicht im Export.
 
 ## Suchsheet
 

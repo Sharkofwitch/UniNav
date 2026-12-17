@@ -103,6 +103,10 @@ export function Avoid({
       .map(({ edge }, i) => ({ edge, target: `edge:${edge.id}`, i }))
       .filter((l) => available(l.target)) ?? [];
   const kinds = avoidKinds.filter(available);
+  const areas = data.places.map((p) => ({
+    target: `area:${p.id}`,
+    label: `${en ? p.en : p.name} · 25 m · ${t("alle Etagen", "all floors")}`,
+  }));
   return (
     <section className="avoid">
       <button aria-expanded={open} onClick={() => show(!open)}>
@@ -148,7 +152,8 @@ export function Avoid({
               : undefined;
             const label = edge
               ? `${describe(edge)} · ${edge.id}`
-              : names[r.target as Edge["kind"]];
+              : (areas.find((a) => a.target === r.target)?.label ??
+                names[r.target as Edge["kind"]]);
             return (
               <div key={r.target} className="rule">
                 <strong>{label}</strong>
@@ -235,12 +240,21 @@ export function Avoid({
                     )}
                   >
                     {legs.map(({ edge, target, i }) => (
-                      <option key={target} value={target}>
+                      <option key={i} value={target}>
                         {i + 1}. {describe(edge)} · {edge.id}
                       </option>
                     ))}
                   </optgroup>
                 )}
+                <optgroup label={t("Bereich um Ort", "Area around place")}>
+                  {areas
+                    .filter((a) => available(a.target))
+                    .map((a) => (
+                      <option key={a.target} value={a.target}>
+                        {a.label}
+                      </option>
+                    ))}
+                </optgroup>
               </select>
             </label>
             <label>
@@ -249,7 +263,14 @@ export function Avoid({
                 {durations}
               </select>
             </label>
-            <button type="submit" disabled={!kinds.length && !legs.length}>
+            <button
+              type="submit"
+              disabled={
+                !kinds.length &&
+                !legs.length &&
+                !areas.some((a) => available(a.target))
+              }
+            >
               {t("Regel hinzufügen", "Add rule")}
             </button>
           </form>

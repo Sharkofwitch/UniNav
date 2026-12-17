@@ -118,6 +118,7 @@ export async function POST(request: Request) {
     return reply({
       expires: g.expires,
       viewers: g.viewers.size,
+      senders: g.senders.size,
       items: Array.from(g.senders, ([sender, { packet, updated }]) => ({
         sender,
         packet,

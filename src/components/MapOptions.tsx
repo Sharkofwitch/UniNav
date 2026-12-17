@@ -12,11 +12,13 @@ export const defaults = {
   inner: "#2385c9",
   outside: 1,
   inside: 2,
+  floorWidth: 2,
+  floorColor: "#2385c9",
 };
 export type Options = typeof defaults;
 export function loadMap(demo: boolean): Options {
   try {
-    const raw = JSON.parse(read(`map:v1:${demo}`)[0]);
+    const raw = { ...defaults, ...JSON.parse(read(`map:v1:${demo}`)[0]) };
     const color = (x: unknown) =>
       typeof x === "string" && /^#[a-f0-9]{6}$/i.test(x);
     if (
@@ -24,10 +26,11 @@ export function loadMap(demo: boolean): Options {
       (demo && raw.mode !== "standard") ||
       !color(raw.outer) ||
       !color(raw.inner) ||
+      !color(raw.floorColor) ||
       typeof raw.xray !== "boolean"
     )
       return defaults;
-    for (const k of ["pitch", "outside", "inside"])
+    for (const k of ["pitch", "outside", "inside", "floorWidth"])
       if (
         !Number.isInteger(raw[k]) ||
         raw[k] < 0 ||
@@ -124,12 +127,19 @@ export function MapOptions({
             onChange={(e) => update({ xray: e.target.checked })}
           />
         </label>
-        {(["outside", "inside"] as const).map((key) => {
+        {(["outside", "inside", "floorWidth"] as const).map((key) => {
           const label =
             key === "outside"
               ? t("Außenkontur", "Exterior outline")
-              : t("Innenkontur", "Interior outline");
-          const color = key === "outside" ? "outer" : "inner";
+              : key === "inside"
+                ? t("Innenkontur", "Interior outline")
+                : t("Etagenkontur", "Floor outline");
+          const color =
+            key === "outside"
+              ? "outer"
+              : key === "inside"
+                ? "inner"
+                : "floorColor";
           return (
             <div key={key} className="row">
               <label>

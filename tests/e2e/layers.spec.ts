@@ -22,6 +22,7 @@ for (const width of [390, 820, 1440])
       await dialog.getByLabel(/Neigung/).press("End");
       await expect(dialog.getByLabel(/Neigung/)).toHaveValue("60");
       await dialog.getByLabel("Durchsicht").check();
+      await dialog.getByRole("slider", { name: /Etagenkontur/ }).press("End");
       await page.keyboard.press("Escape");
       await expect(page.getByText("2D", { exact: true })).toBeVisible();
       await page.getByText("2D", { exact: true }).click();
@@ -34,6 +35,12 @@ for (const width of [390, 820, 1440])
         path: evidence(`layers/${width}-${colorScheme}`),
       });
       await settings.click();
+      await expect(
+        dialog.getByRole("slider", { name: /Etagenkontur/ }),
+      ).toHaveValue("5");
+      await expect(
+        dialog.getByRole("slider", { name: /Innenkontur/ }),
+      ).toHaveValue("2");
       await expect(dialog.getByText("Hybrid")).toHaveAttribute(
         "aria-pressed",
         "true",

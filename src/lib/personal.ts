@@ -7,11 +7,14 @@ export type Look = {
   opaque: boolean;
   accent: "blue" | "purple" | "green";
   large: boolean;
+  compact?: boolean;
 };
 export type Personal = Look & {
   version: 1;
   campus: string;
   speed: number;
+  units?: "m" | "ft";
+  liveDuration?: number;
   profile: Profile;
   home: string;
   favorites: string[];
@@ -23,6 +26,7 @@ export function appearance(value: Look): Look {
     opaque: value.opaque,
     accent: value.accent,
     large: value.large,
+    compact: value.compact,
   };
 }
 function validLook(v: Look) {
@@ -31,6 +35,7 @@ function validLook(v: Look) {
     ["light", "dark", "auto"].includes(v.theme) &&
     typeof v.opaque === "boolean" &&
     typeof v.large === "boolean" &&
+    (v.compact === undefined || typeof v.compact === "boolean") &&
     ["blue", "purple", "green"].includes(v.accent)
   );
 }
@@ -60,6 +65,9 @@ export function decodePersonal(text: string, data: Campus): Personal {
       "stepfree",
     ].includes(v.profile) ||
     ![0, 0.8, 1, 1.3, 1.6].includes(v.speed) ||
+    (v.units !== undefined && !["m", "ft"].includes(v.units)) ||
+    (v.liveDuration !== undefined &&
+      ![900, 3600, 0, 86400].includes(v.liveDuration)) ||
     (v.home !== "" && !valid(v.home)) ||
     !Array.isArray(v.favorites) ||
     !v.favorites.every(valid) ||
@@ -89,6 +97,8 @@ export function decodePersonal(text: string, data: Campus): Personal {
     campus: data.id,
     version: 1,
     speed: v.speed,
+    units: v.units,
+    liveDuration: v.liveDuration,
     profile: v.profile,
     home: v.home,
     favorites: v.favorites,

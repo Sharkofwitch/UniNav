@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useMemo, useEffectEvent } from "react";
 import {
   invitation,
+  allArrived,
   random,
   relay,
   seal,
@@ -22,12 +23,22 @@ export default function Live({
   en,
   open,
   hide,
+  meeting,
+  meet,
+  reopen,
+  pickMeeting,
+  defaultDuration,
   pins,
 }: {
   data: Campus;
   en: boolean;
   open: boolean;
   hide: () => void;
+  meeting: string;
+  meet: (id: string) => void;
+  reopen: () => void;
+  pickMeeting: () => void;
+  defaultDuration?: number;
   pins: (members: Member[]) => void;
 }) {
   const t = (de: string, eng: string) => (en ? eng : de);
@@ -41,8 +52,9 @@ export default function Live({
   const [gps, locate] = useState(false);
   const [name, rename] = useState("");
   const [place, select] = useState("");
-  const [meeting, meet] = useState("");
-  const [ttl, duration] = useState(3600);
+  const [senders, setSenders] = useState(0);
+  const [avatar, setAvatar] = useState<Update["avatar"]>("●");
+  const [ttl, duration] = useState(defaultDuration ?? 3600);
   const [busy, wait] = useState(false);
   const [issue, warn] = useState("");
   const [network, status] = useState("");
@@ -79,6 +91,10 @@ export default function Live({
     show([]);
     status("");
     count(0);
+    setSenders(0);
+    meet("");
+    select("");
+    rename("");
     if (invitation(location.hash))
       history.replaceState(null, "", location.pathname + location.search);
   }
@@ -156,6 +172,7 @@ export default function Live({
         );
         if (!active) return;
         count(response.viewers);
+        setSenders(response.senders);
         const valid = entries.flatMap((r) =>
           r.status === "fulfilled" ? [r.value] : [],
         );
@@ -184,15 +201,17 @@ export default function Live({
   }, [session, viewer]);
   async function publish(
     owner: Identity,
-    update: Pick<Update, "point" | "place">,
+    update: Pick<Update, "point" | "place" | "accuracy">,
     version: number,
+    at = Date.now(),
   ) {
     if (!session) return;
     const packet = await seal(session, owner.sender, {
       name,
+      avatar,
       ...update,
       meeting: meeting || undefined,
-      at: Date.now(),
+      at,
     });
     if (version !== generation.current) return;
     await relay({ action: "send", group: session.group, ...owner, packet });
@@ -211,7 +230,7 @@ export default function Live({
       }
       const version = generation.current;
       try {
-        await publish(identity, { point }, version);
+        await publish(identity, { point, accuracy }, version, Math.floor(at));
         if (version === generation.current) warn("");
       } catch (e) {
         if (version === generation.current) warn(describe(e));
@@ -226,24 +245,33 @@ export default function Live({
     if (!gps) return;
     let last = 0,
       active = true;
-    const id = navigator.geolocation.watchPosition(
-      ({ coords, timestamp }) => {
-        if (!active || document.hidden || Date.now() - last < 2000) return;
-        last = Date.now();
-        void sendPosition(
-          [coords.longitude, coords.latitude],
-          coords.accuracy,
-          timestamp,
-        );
-      },
-      () => {
-        if (active) denied();
-      },
-      { enableHighAccuracy: true, timeout: 15000 },
-    );
+    let id: number | undefined;
+    function sync() {
+      if (id !== undefined) navigator.geolocation.clearWatch(id);
+      id = undefined;
+      if (document.hidden || !active) return;
+      id = navigator.geolocation.watchPosition(
+        ({ coords, timestamp }) => {
+          if (!active || document.hidden || Date.now() - last < 2000) return;
+          last = Date.now();
+          void sendPosition(
+            [coords.longitude, coords.latitude],
+            coords.accuracy,
+            timestamp,
+          );
+        },
+        () => {
+          if (active) denied();
+        },
+        { enableHighAccuracy: true, timeout: 15000 },
+      );
+    }
+    document.addEventListener("visibilitychange", sync);
+    sync();
     return () => {
       active = false;
-      navigator.geolocation.clearWatch(id);
+      document.removeEventListener("visibilitychange", sync);
+      if (id !== undefined) navigator.geolocation.clearWatch(id);
     };
   }, [gps]);
   async function start(auto: boolean) {
@@ -301,16 +329,14 @@ export default function Live({
       {label(p.id)}
     </option>
   ));
-  const destination = meeting || members.find((m) => m.meeting)?.meeting;
-  const goal = places.find((p) => p.id === destination)?.node;
+  const destination = members.find((m) => m.meeting)?.meeting;
+  const target = places.find((p) => p.id === destination);
+  const goal = target?.node;
   const title = t("Live-Standort", "Live location");
   return (
     <>
       {session && !open && (
-        <button
-          className="live-indicator"
-          onClick={() => dialog.current?.showModal()}
-        >
+        <button className="live-indicator" onClick={reopen}>
           {identity
             ? t("Teilen aktiv", "Sharing")
             : pending
@@ -325,10 +351,10 @@ export default function Live({
           if (e.target === e.currentTarget) hide();
         }}
         className="share-sheet live"
-        aria-label={title}
+        aria-labelledby="live-title"
       >
         <header className="row">
-          <h2>{title}</h2>
+          <h2 id="live-title">{title}</h2>
           <button onClick={() => dialog.current?.close()}>
             {t("Schließen", "Close")}
           </button>
@@ -403,6 +429,21 @@ export default function Live({
                 {t("Treffpunkt", "Meeting point")}: {label(destination)}
               </strong>
             )}
+            {!network &&
+              target &&
+              allArrived(members, senders, target, now) && (
+                <strong role="status">
+                  {t("Alle da", "Everyone has arrived")}
+                </strong>
+              )}
+            <div className="sr-only" role="status">
+              {members
+                .map(
+                  (m) =>
+                    `${m.name}: ${m.place ? label(m.place) : t("Außenposition", "Outside")}${now - m.at > 30000 ? t(" veraltet", " stale") : ""}`,
+                )
+                .join("; ")}
+            </div>
             {members.map((m) => {
               const age = Math.max(0, Math.floor((now - m.at) / 1000));
               const origin = m.point
@@ -411,8 +452,10 @@ export default function Live({
               const trip = origin && goal ? route(data, origin, goal) : null;
               return (
                 <div key={m.sender}>
-                  <strong>{m.name}</strong> ·{" "}
-                  {m.point ? t("Außenposition", "Outside") : label(m.place)}
+                  <strong>
+                    {m.avatar} {m.name}
+                  </strong>{" "}
+                  · {m.point ? t("Außenposition", "Outside") : label(m.place)}
                   <small>
                     {age > 30 ? t("Veraltet · ", "Stale · ") : ""}
                     {age} s ·{" "}
@@ -433,6 +476,25 @@ export default function Live({
                     onChange={(e) => rename(e.target.value)}
                   />
                 </label>
+                <label>
+                  Avatar
+                  <select
+                    value={avatar}
+                    onChange={(e) =>
+                      setAvatar(e.target.value as Update["avatar"])
+                    }
+                  >
+                    {["●", "◆", "★", "▲"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <button onClick={pickMeeting}>
+                  {t(
+                    "Treffpunkt auf Karte wählen",
+                    "Pick meeting point on map",
+                  )}
+                </button>
                 <label>
                   {t("Treffpunkt vorschlagen", "Suggest meeting point")}
                   <select

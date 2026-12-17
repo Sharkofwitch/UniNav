@@ -10,6 +10,37 @@ const request: Comparison = {
   end: "O2.267d",
   profile: "standard",
 };
+test("ordered stops respect every constraint including on the return leg", () => {
+  const via = ["W2.267d", "O-in"];
+  const trips = compare({ ...request, via, profile: "stepfree" }).routes;
+  expect(trips.length).toBeGreaterThan(0);
+  for (const trip of trips) {
+    const nodes = trip.legs.map((l) => l.to.id);
+    expect(nodes.indexOf(via[0])).toBeGreaterThan(-1);
+    expect(nodes.indexOf(via[1])).toBeGreaterThan(nodes.indexOf(via[0]));
+    expect(trip.legs.some((l) => l.edge.kind === "stairs")).toBe(false);
+  }
+  expect(compare({ ...request, via, exclude: ["area:W"] })).toEqual({
+    routes: [],
+    conflict: true,
+  });
+  const closed = structuredClone(data);
+  const edge = closed.edges.find((e) => e.to === "W-in")!;
+  edge.closedUntil = Date.now() + 60000;
+  expect(
+    compare({ ...request, via, data: closed, exclude: ["stairs"] }),
+  ).toEqual({ routes: [], conflict: false });
+  edge.closedUntil = Date.now() - 1;
+  expect(
+    compare({ ...request, via, data: closed }).routes.length,
+  ).toBeGreaterThan(0);
+});
+test("personal weights change order but not actual time", () => {
+  const custom = compare({ ...request, wishes: { stairs: 120, uncovered: 0 } })
+    .routes[0];
+  const lift = compare({ ...request, exclude: ["stairs"] }).routes[0];
+  expect(custom).toEqual(lift);
+});
 test("the selected stair segment is excluded in either direction and on every alternative", () => {
   const stairs = data.edges.find((e) => e.kind === "stairs")!;
   for (const [start, end] of [

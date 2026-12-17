@@ -501,7 +501,7 @@ export default function CampusMap(props: Props) {
     for (const [id, color, width] of [
       ["exterior", view.outer, view.outside],
       ["interior", view.inner, view.inside],
-      ["floor-outline", view.inner, view.inside],
+      ["floor-outline", view.floorColor, view.floorWidth],
     ] as const) {
       map.setPaintProperty(id, "line-color", color);
       map.setPaintProperty(

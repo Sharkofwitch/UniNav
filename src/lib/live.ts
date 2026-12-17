@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Point } from "./model";
+import { distance, type Point, type Place } from "./model";
 
 const encode = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
@@ -16,6 +16,7 @@ export type Identity = { sender: string; token: string };
 export type Snapshot = {
   expires: number;
   viewers: number;
+  senders: number;
   items: { sender: string; packet: string; updated: number }[];
 };
 export function invitation(hash: string): Invite | undefined {
@@ -25,6 +26,8 @@ export function invitation(hash: string): Invite | undefined {
 const message = z
   .strictObject({
     name: z.string().trim().min(1).max(28),
+    avatar: z.enum(["●", "◆", "★", "▲"]).optional(),
+    accuracy: z.number().min(0).max(25).optional(),
     point: z
       .tuple([
         z.number().min(8.763).max(8.781),
@@ -38,6 +41,35 @@ const message = z
   .refine((m) => !!m.point !== !!m.place);
 export type Update = z.infer<typeof message>;
 export type Member = Update & { sender: string; updated: number };
+export function allArrived(
+  members: Member[],
+  senders: number,
+  goal: Place,
+  now: number,
+) {
+  return (
+    senders >= 2 &&
+    members.length === senders &&
+    members.every((m) => {
+      if (
+        m.at > now ||
+        now - m.at > 30000 ||
+        now - m.updated > 30000 ||
+        m.updated > now
+      )
+        return false;
+      if (m.meeting && m.meeting !== goal.id) return false;
+      if (m.place) return m.place === goal.id;
+      return (
+        !!m.point &&
+        !goal.level &&
+        m.accuracy !== undefined &&
+        m.accuracy <= 10 &&
+        distance(m.point, goal.position) + m.accuracy <= 20
+      );
+    })
+  );
+}
 export function onCampus([lon, lat]: Point) {
   return lon >= 8.763 && lon <= 8.781 && lat >= 51.703 && lat <= 51.711;
 }

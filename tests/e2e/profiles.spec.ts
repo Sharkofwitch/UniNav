@@ -18,7 +18,7 @@ for (const width of [390, 820, 1440])
         path: evidence(`profiles/${width}-${colorScheme}`),
       });
       await page.getByText("Teilen · QR").click();
-      await expect(page.locator("dialog small")).toContainText(
+      await expect(page.locator(".poster small")).toContainText(
         "profile=relaxed",
       );
       await page.keyboard.press("Escape");
