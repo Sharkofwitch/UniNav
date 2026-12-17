@@ -1,0 +1,122 @@
+import { read } from "./preferences";
+import type { Campus } from "./model";
+import type { Profile } from "./routing";
+
+export type Look = {
+  theme: "light" | "dark" | "auto";
+  opaque: boolean;
+  accent: "blue" | "purple" | "green";
+  large: boolean;
+};
+export type Personal = Look & {
+  version: 1;
+  campus: string;
+  speed: number;
+  profile: Profile;
+  home: string;
+  favorites: string[];
+  entries: { id: string; collection: string; note: string }[];
+};
+export function appearance(value: Look): Look {
+  return {
+    theme: value.theme,
+    opaque: value.opaque,
+    accent: value.accent,
+    large: value.large,
+  };
+}
+function validLook(v: Look) {
+  return (
+    v &&
+    ["light", "dark", "auto"].includes(v.theme) &&
+    typeof v.opaque === "boolean" &&
+    typeof v.large === "boolean" &&
+    ["blue", "purple", "green"].includes(v.accent)
+  );
+}
+export function lookLink(hash: string) {
+  try {
+    if (!hash.startsWith("#look=") || hash.length > 500) return;
+    const v = JSON.parse(decodeURIComponent(hash.slice(6)));
+    if (validLook(v)) return appearance(v);
+  } catch {
+    return;
+  }
+}
+export function decodePersonal(text: string, data: Campus): Personal {
+  const v = JSON.parse(text);
+  const ids = new Set(data.places.map((p) => p.id));
+  const valid = (id: string) => ids.has(id);
+  if (
+    !validLook(v) ||
+    v.version !== 1 ||
+    v.campus !== data.id ||
+    ![
+      "standard",
+      "shortest",
+      "easy",
+      "relaxed",
+      "covered",
+      "stepfree",
+    ].includes(v.profile) ||
+    ![0, 0.8, 1, 1.3, 1.6].includes(v.speed) ||
+    (v.home !== "" && !valid(v.home)) ||
+    !Array.isArray(v.favorites) ||
+    !v.favorites.every(valid) ||
+    new Set(v.favorites).size !== v.favorites.length ||
+    !Array.isArray(v.entries) ||
+    v.entries.length > ids.size
+  )
+    throw Error("Invalid settings");
+  const seen = new Set<string>();
+  const entries = v.entries.map(
+    ({ id, note, collection }: Personal["entries"][number]) => {
+      if (
+        !valid(id) ||
+        seen.has(id) ||
+        typeof note !== "string" ||
+        note.length > 500 ||
+        typeof collection !== "string" ||
+        collection.length > 60
+      )
+        throw Error("Invalid entry");
+      seen.add(id);
+      return { id, note, collection };
+    },
+  );
+  return {
+    ...appearance(v),
+    campus: data.id,
+    version: 1,
+    speed: v.speed,
+    profile: v.profile,
+    home: v.home,
+    favorites: v.favorites,
+    entries,
+  };
+}
+export const personalKey = (data: Campus) => `uninav:personal:${data.id}`;
+export function loadPersonal(data: Campus): Personal {
+  try {
+    const raw = localStorage.getItem(personalKey(data));
+    if (raw) return decodePersonal(raw, data);
+  } catch {
+    /* Corrupt or unavailable storage: fall back to previous preferences. */
+  }
+  const theme = read("theme")[0];
+  return {
+    version: 1,
+    campus: data.id,
+    theme: theme === "dark" || theme === "light" ? theme : "auto",
+    opaque: read("opaque")[0] === "yes",
+    accent: "blue",
+    large: false,
+    profile: "standard",
+    speed: 0,
+    home: "",
+    favorites: [...new Set(read(data.id + "-favorites"))].filter((id) =>
+      data.places.some((p) => p.id === id),
+    ),
+    entries: [],
+  };
+}

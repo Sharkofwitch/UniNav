@@ -1,11 +1,14 @@
 import { blocked } from "./avoid";
 import {
   distance,
-  type Campus,
+  type Campus as BaseCampus,
   type Edge,
   type Vertex,
   type Point,
 } from "./model";
+type Campus = BaseCampus & { walkingSpeed?: number };
+const speedFor = (c: Campus, p: Profile) =>
+  c.walkingSpeed || (p === "stepfree" ? 1 : 1.3);
 export const profiles = [
   "standard",
   "shortest",
@@ -52,9 +55,7 @@ function dequeue(heap: Candidate[]) {
 }
 function travelTime(c: Campus, edge: Edge, profile: Profile) {
   const delay = edge.kind === "lift" ? c.wait : edge.kind === "door" ? 2 : 0;
-  return (
-    edge.length / (profile === "stepfree" ? 1 : 1.3) + (edge.extra ?? 0) + delay
-  );
+  return edge.length / speedFor(c, profile) + (edge.extra ?? 0) + delay;
 }
 function heading({ from, to }: Leg) {
   return Math.atan2(
@@ -95,7 +96,7 @@ function findPath(
   const origin = nodes.get(start),
     goal = nodes.get(end);
   if (!origin || !goal) return null;
-  const speed = profile === "stepfree" || profile === "shortest" ? 1 : 1.3;
+  const speed = profile === "shortest" ? 1 : speedFor(c, profile);
   const adj = new Map(c.nodes.map((n) => [n.id, [] as Leg[]]));
   let scale = 1 / speed;
   for (const edge of c.edges) {

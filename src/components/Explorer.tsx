@@ -4,6 +4,12 @@ import { useCallback, useEffect, useState, useRef, useMemo } from "react";
 import { find, type Index } from "@/lib/search";
 import { read, store } from "@/lib/preferences";
 import {
+  loadPersonal,
+  personalKey,
+  lookLink,
+  type Personal,
+} from "@/lib/personal";
+import {
   Building2,
   Bus,
   DoorOpen,
@@ -29,6 +35,7 @@ const Directions = dynamic(
   { ssr: false },
 );
 const PlaceCard = dynamic(() => import("./PlaceCard"), { ssr: false });
+const Preferences = dynamic(() => import("./Personal"), { ssr: false });
 const Live = dynamic(() => import("./Live"), { ssr: false });
 const CampusMap = dynamic(() => import("@/components/CampusMap"), {
   ssr: false,
@@ -108,7 +115,22 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   const [en, language] = useState(() =>
     (read("language")[0] ?? navigator.language).startsWith("en"),
   );
-  const [saved, save] = useState(() => read(data.id + "-favorites"));
+  const [personal, setPersonal] = useState(() => loadPersonal(data));
+  const { favorites: saved, theme, opaque } = personal;
+  const [settings, configure] = useState(() => !!lookLink(location.hash));
+  function commit(value: Personal) {
+    try {
+      localStorage.setItem(personalKey(data), JSON.stringify(value));
+      setPersonal(value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  function mode(theme: Personal["theme"]) {
+    const next = { ...personal, theme };
+    if (!commit(next)) setPersonal(next);
+  }
   const [recent, remember] = useState(() => read(data.id + "-recent"));
   const [cursor, move] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -131,13 +153,12 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
   }, []);
-  const [theme, mode] = useState<"light" | "dark" | "auto">(() => {
-    const saved = read("theme")[0];
-    return saved === "light" || saved === "dark" ? saved : "auto";
-  });
   useEffect(() => {
-    store("theme", [theme]);
-  }, [theme]);
+    document.documentElement.style.fontSize = personal.large ? "118%" : "";
+    return () => {
+      document.documentElement.style.fontSize = "";
+    };
+  }, [personal.large]);
   const [night, system] = useState(
     () => matchMedia("(prefers-color-scheme: dark)").matches,
   );
@@ -149,7 +170,6 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
     filter("");
     setQuery(text);
   }
-  const [opaque, setOpaque] = useState(() => read("opaque")[0] === "yes");
   const [routing, plan] = useState(location.pathname === "/route");
   const [picking, pick] = useState(false);
   const [point, setPoint] = useState<Point>();
@@ -323,7 +343,32 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
     report("");
   };
   return (
-    <main className="stage" data-theme={theme} data-opaque={opaque}>
+    <main
+      className="stage"
+      data-theme={theme}
+      data-opaque={opaque}
+      data-accent={personal.accent}
+      data-night={dark}
+    >
+      {settings && (
+        <Preferences
+          data={data}
+          en={en}
+          current={personal}
+          save={commit}
+          select={select}
+          place={place}
+          close={() => {
+            configure(false);
+            if (lookLink(location.hash))
+              window.history.replaceState(
+                null,
+                "",
+                location.pathname + location.search,
+              );
+          }}
+        />
+      )}
       <a className="skip" href="#search">
         {t("Zur Suche", "Skip to search")}
       </a>
@@ -537,6 +582,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
           )
         ) : place && routing ? (
           <Directions
+            personal={personal}
             data={data}
             en={en}
             destination={place}
@@ -582,22 +628,31 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
               const next = saved.includes(place.id)
                 ? saved.filter((x) => x !== place.id)
                 : [place.id, ...saved];
-              save(next);
-              if (!store(data.id + "-favorites", next))
+              if (!commit({ ...personal, favorites: next })) {
+                setPersonal({ ...personal, favorites: next });
                 report(
                   t(
                     "Nur für diese Sitzung gespeichert.",
                     "Saved for this session only.",
                   ),
                 );
+              }
             }}
           >
+            <button onClick={() => configure(true)}>
+              {t("Notiz & Sammlung", "Note & collection")}
+            </button>
             {floor &&
               place.kind === "building" &&
               list(data.places.filter((p) => p.level === floor))}
           </PlaceCard>
         ) : (
           <>
+            {personal.home && (
+              <button onClick={() => select(places.get(personal.home)!)}>
+                {t("Zuhause", "Home")} · {title(places.get(personal.home)!)}
+              </button>
+            )}
             {!!favorites.length && (
               <section className="personal">
                 <div className="row">
@@ -730,13 +785,18 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
               checked={opaque}
               onChange={(e) => {
                 const value = e.target.checked;
-                setOpaque(value);
-                store("opaque", [value ? "yes" : "no"]);
+                const next = { ...personal, opaque: value };
+                if (!commit(next)) setPersonal(next);
               }}
             />
           </label>
         )}
         <Offline en={en} />
+        {!query && !place && (
+          <button onClick={() => configure(true)}>
+            {t("Einstellungen", "Settings")}
+          </button>
+        )}
         {!query && !routing && (
           <div className="row">
             <a href="/info">{t("Info & Datenschutz", "Info & privacy")}</a>

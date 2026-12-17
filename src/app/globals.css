@@ -59,6 +59,45 @@
 .share-sheet h2 {
   padding-left: 8px;
 }
+.stage[data-accent="purple"] {
+  --accent: #6630b0;
+  --on: #fff;
+}
+.stage[data-accent="purple"][data-night="true"] {
+  --accent: #ccaaff;
+  --on: #101119;
+}
+.stage[data-accent="green"] {
+  --accent: #006249;
+  --on: #fff;
+}
+.stage[data-accent="green"][data-night="true"] {
+  --accent: #6af0bd;
+  --on: #101119;
+}
+.personal-settings label:not(.row),
+.personal-settings details[open] {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.personal-settings summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  font-weight: 600;
+}
+.personal-settings :is(input:not([type="checkbox"]), select, textarea) {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  width: 100%;
+  min-width: 0;
+}
+.personal-settings button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .live label,
 .live small {
   display: grid;

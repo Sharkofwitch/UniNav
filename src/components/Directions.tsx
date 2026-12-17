@@ -37,7 +37,8 @@ function Arrival({ seconds, en }: { seconds: number; en: boolean }) {
 }
 
 export function Directions({
-  data,
+  data: campus,
+  personal,
   en,
   destination,
   close,
@@ -50,6 +51,7 @@ export function Directions({
   level,
 }: {
   data: Campus;
+  personal: import("@/lib/personal").Personal;
   en: boolean;
   destination: Place;
   close: () => void;
@@ -62,12 +64,16 @@ export function Directions({
   level: (f?: string) => void;
 }) {
   const t = (de: string, eng: string) => (en ? eng : de);
+  const data = useMemo(
+    () => ({ ...campus, walkingSpeed: personal.speed }),
+    [campus, personal.speed],
+  );
   const demo = data.provenance === "demo";
   const params = new URLSearchParams(location.search);
   const [start, from] = useState(params.get("from") ?? (demo ? "bus" : ""));
   const [end, to] = useState(destination.id);
   const [profile, change] = useState<Profile>(
-    () => profiles.find((p) => p === params.get("profile")) ?? "standard",
+    () => profiles.find((p) => p === params.get("profile")) ?? personal.profile,
   );
   const criteria: Record<Profile, [string, string]> = {
     standard: [
