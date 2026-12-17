@@ -1,9 +1,21 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { instructions, nearest, route, type Profile } from "@/lib/routing";
+import {
+  instructions,
+  nearest,
+  type Profile,
+  type Route,
+  type RouteOverlay,
+  type Comparison,
+} from "@/lib/routing";
 import type { Campus, Place, Point } from "@/lib/model";
 import { ArrowDownUp, X } from "lucide-react";
 import { Share } from "./Share";
+
+function duration(seconds: number) {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} min`;
+}
 
 export function Directions({
   data,
@@ -21,7 +33,7 @@ export function Directions({
   en: boolean;
   destination: Place;
   close: () => void;
-  draw: (lines?: Point[][]) => void;
+  draw: (lines?: RouteOverlay) => void;
   pick: (active: boolean) => void;
   picking: boolean;
   point?: Point;
@@ -51,7 +63,7 @@ export function Directions({
     return p.kind === "room" ? p.code : en ? p.en : p.name;
   };
   const source = local ?? point;
-  const { origin, goal, result } = useMemo(() => {
+  const { origin, goal } = useMemo(() => {
     const a = source
       ? nearest(data, source)?.id
       : data.places.find((p) => p.id === start)?.node;
@@ -59,23 +71,69 @@ export function Directions({
     return {
       origin: a,
       goal: b,
-      result: a && b ? route(data, a, b, profile) : null,
     };
-  }, [data, source, start, end, profile]);
+  }, [data, source, start, end]);
+  const request = useMemo(
+    () =>
+      origin && goal ? { data, start: origin, end: goal, profile } : undefined,
+    [data, origin, goal, profile],
+  );
+  const [answer, receive] = useState<{
+    request: Comparison;
+    routes?: Route[];
+  }>();
+  const [variant, choose] = useState(() => Number(params.get("variant") ?? 0));
+  useEffect(() => {
+    if (!request) return;
+    let worker: Worker | undefined;
+    let cancelled = false;
+    const finish = (routes?: Route[]) => {
+      if (!cancelled) receive({ request, routes });
+      worker?.terminate();
+    };
+    try {
+      worker = new Worker(new URL("./routes.worker.ts", import.meta.url));
+      worker.onmessage = ({ data }: MessageEvent<Route[]>) => finish(data);
+      worker.onerror = () => finish();
+      worker.onmessageerror = () => finish();
+      worker.postMessage(request);
+    } catch {
+      queueMicrotask(() => finish());
+    }
+    return () => {
+      cancelled = true;
+      worker?.terminate();
+    };
+  }, [request]);
+  const current = request && answer?.request === request ? answer : undefined;
+  const routes = current?.routes;
+  const selected = routes?.[variant] ? variant : 0;
+  const result = routes?.[selected];
   const steps = result ? instructions(data, result, en, profile) : [];
   const levels = [
     ...new Set(result?.legs.flatMap((l) => [l.from.level, l.to.level])),
   ];
   useEffect(() => {
-    draw(
-      result?.legs
-        .filter(
-          (l) => l.from.level === floor || (l.to.level === floor && !!floor),
-        )
-        .map((l) => [l.from.position, l.to.position]),
-    );
+    if (!routes) return;
+    draw({
+      choose: step < 0 ? choose : undefined,
+      segments: routes.flatMap((r, index) =>
+        step >= 0 && index !== selected
+          ? []
+          : r.legs
+              .filter(
+                (l) =>
+                  l.from.level === floor || (l.to.level === floor && !!floor),
+              )
+              .map((l) => ({
+                points: [l.from.position, l.to.position],
+                index,
+                active: index === selected,
+              })),
+      ),
+    });
     return () => draw(undefined);
-  }, [draw, result, floor]);
+  }, [draw, routes, selected, floor, step]);
   useEffect(() => {
     if (!follow || demo) return;
     let listening = true;
@@ -124,6 +182,7 @@ export function Directions({
           value={value}
           onChange={(e) => {
             set(e.target.value);
+            choose(0);
             advance(-1);
           }}
         >
@@ -211,28 +270,81 @@ export function Directions({
         </button>
       </div>
       {result && steps.length > 0 && (
-        <div className="route-summary">
-          <div>
-            <strong>
-              {Math.ceil(result.seconds / 60)} min · {Math.round(result.meters)}{" "}
-              m
-            </strong>
-            <small>
-              {demo
-                ? t(
-                    "Nur Simulation · kein echter Weg",
-                    "Simulation only · not a real route",
-                  )
-                : t(
-                    "OSM · Wege und Zugänge ungeprüft",
-                    "OSM · paths and access unverified",
-                  )}
-            </small>
+        <>
+          <div className="route-summary">
+            <div>
+              <strong>
+                {duration(result.seconds)} · {Math.round(result.meters)} m
+              </strong>
+              <small>
+                {demo
+                  ? t(
+                      "Nur Simulation · kein echter Weg",
+                      "Simulation only · not a real route",
+                    )
+                  : t(
+                      "OSM · Wege und Zugänge ungeprüft",
+                      "OSM · paths and access unverified",
+                    )}
+              </small>
+            </div>
+            <button className="primary" onClick={() => goToStep(0)}>
+              {t("Starten", "Start")}
+            </button>
           </div>
-          <button className="primary" onClick={() => goToStep(0)}>
-            {t("Starten", "Start")}
-          </button>
-        </div>
+          {routes && routes.length > 1 && (
+            <div
+              role="group"
+              aria-label={t("Routenvergleich", "Compare routes")}
+              className="route-choices"
+            >
+              {routes.map((r, i) => {
+                const stairs = r.legs.some((l) => l.edge.kind === "stairs");
+                const lift = r.legs.some((l) => l.edge.kind === "lift");
+                const changes = r.legs.filter(
+                  (l) =>
+                    l.from.level && l.to.level && l.from.level !== l.to.level,
+                ).length;
+                const indoor = r.legs.reduce(
+                  (s, l) =>
+                    s + (l.from.level && l.to.level ? l.edge.length : 0),
+                  0,
+                );
+                const modes = [
+                  stairs ? t("Treppe", "Stairs") : "",
+                  lift ? t("Aufzug", "Lift") : "",
+                ].filter(Boolean);
+                return (
+                  <button
+                    key={i}
+                    aria-pressed={i === selected}
+                    onClick={() => choose(i)}
+                  >
+                    <span>
+                      {i + 1} · {modes.join(" + ") || t("Weg", "Path")}
+                    </span>
+                    <strong>
+                      {duration(r.seconds)} · {Math.round(r.meters)}&nbsp;m
+                    </strong>
+                    <small>
+                      {changes}{" "}
+                      {t(
+                        "Wechsel",
+                        changes === 1 ? "floor change" : "floor changes",
+                      )}
+                      <br />
+                      {r.legs.some(
+                        (l) => !l.edge.verified && l.edge.provenance !== "demo",
+                      )
+                        ? t("Ungeprüft", "Unverified")
+                        : `${Math.round((indoor / r.meters) * 100)} % ${t("innen", "indoors")}`}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
       {picking ? null : source ? (
         <p>
@@ -257,6 +369,7 @@ export function Directions({
           onClick={() => {
             watch(false);
             setPoint(undefined);
+            choose(0);
             advance(-1);
             notify("");
             from("");
@@ -272,6 +385,7 @@ export function Directions({
             aria-label={t("Tauschen", "Swap")}
             onClick={() => {
               from(end);
+              choose(0);
               to(start);
               advance(-1);
             }}
@@ -285,6 +399,7 @@ export function Directions({
           aria-pressed={follow}
           onClick={() => {
             from("");
+            choose(0);
             advance(-1);
             notify("");
             setPoint(undefined);
@@ -304,6 +419,7 @@ export function Directions({
             aria-pressed={profile === p}
             onClick={() => {
               change(p);
+              choose(0);
               advance(-1);
             }}
           >
@@ -325,6 +441,12 @@ export function Directions({
               "Kein naher Außenweg. Wähle einen Eingang als Start.",
               "No nearby path. Choose an entrance.",
             )}
+          </p>
+        ) : request && !current ? (
+          <p>{t("Berechne Wege …", "Finding routes…")}</p>
+        ) : current && !routes ? (
+          <p>
+            {t("Routenberechnung fehlgeschlagen.", "Route calculation failed.")}
           </p>
         ) : origin && goal && !result ? (
           <p>
@@ -374,11 +496,11 @@ export function Directions({
           </ol>
           {!source && (
             <Share
-              key={JSON.stringify([start, end, profile])}
+              key={JSON.stringify([start, end, profile, selected])}
               en={en}
               demo={demo}
               label={`${placeName(start)} → ${placeName(end)}`}
-              url={`${location.origin}/route?${new URLSearchParams({ from: start, to: end, profile, ...(demo ? { demo: "" } : {}) })}`}
+              url={`${location.origin}/route?${new URLSearchParams({ from: start, to: end, profile, ...(selected ? { variant: String(selected) } : {}), ...(demo ? { demo: "" } : {}) })}`}
             />
           )}
         </>

@@ -142,7 +142,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   const [routing, plan] = useState(location.pathname === "/route");
   const [picking, pick] = useState(false);
   const [point, setPoint] = useState<Point>();
-  const [lines, draw] = useState<Point[][]>();
+  const [lines, draw] = useState<import("@/lib/routing").RouteOverlay>();
   const [centerRequest, recenter] = useState(0);
   const [place, choose] = useState(() => {
     const [, kind, key] = location.pathname.split("/");

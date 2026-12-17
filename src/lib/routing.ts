@@ -53,6 +53,7 @@ export function route(
   end: string,
   profile: Profile = "standard",
   width = 90,
+  reuse?: ReadonlyMap<string, number>,
 ): Route | null {
   const nodes = new Map(c.nodes.map((n) => [n.id, n]));
   const origin = nodes.get(start),
@@ -91,22 +92,22 @@ export function route(
       const legs: Leg[] = [];
       let key = end,
         meters = 0,
-        penalty = 0;
+        seconds = 0;
       while (key !== start) {
         const leg = prior.get(key)!;
         legs.push(leg);
         meters += leg.edge.length;
         key = leg.from.id;
-        if (profile === "covered" && !leg.edge.covered)
-          penalty += leg.edge.length * 0.6;
+        seconds += travelTime(c, leg.edge, profile);
       }
-      return { legs: legs.reverse(), seconds: g - penalty, meters };
+      return { legs: legs.reverse(), seconds, meters };
     }
     for (const leg of adj.get(id)!) {
       const { edge, to } = leg;
       const seconds =
         g +
         travelTime(c, edge, profile) +
+        (reuse?.get(edge.id) ?? 0) * edge.length +
         (profile === "covered" && !edge.covered ? edge.length * 0.6 : 0);
       if (seconds >= (cost.get(to.id) ?? Infinity)) continue;
       cost.set(to.id, seconds);
@@ -119,6 +120,48 @@ export function route(
     }
   }
   return null;
+}
+export type Comparison = {
+  data: Campus;
+  start: string;
+  end: string;
+  profile: Profile;
+};
+export type RouteOverlay = {
+  segments: { points: Point[]; index: number; active: boolean }[];
+  choose?: (index: number) => void;
+};
+
+// Penalise reused stretches only during search, never in the displayed ETA.
+// Compare geometry rather than edge IDs (parallel records may coincide).
+export function alternatives({ data, start, end, profile }: Comparison) {
+  const choices: Route[] = [];
+  const reuse = new Map<string, number>();
+  const seen: Set<string>[] = [];
+  const key = ({ from, to }: Leg) =>
+    `${from.level}:${from.position}/${to.level}:${to.position}`;
+  for (let pass = 0; pass < 8 && choices.length < 4; pass++) {
+    const candidate = route(data, start, end, profile, 90, reuse);
+    if (!candidate) break;
+    if (!candidate.legs.length) return [candidate];
+    for (const { edge } of candidate.legs)
+      reuse.set(edge.id, (reuse.get(edge.id) ?? 0) + 1);
+    const distinct = seen.every((path, i) => {
+      const shared = candidate.legs.reduce(
+        (sum, l) => sum + (path.has(key(l)) ? l.edge.length : 0),
+        0,
+      );
+      return shared < 0.9 * Math.min(choices[i].meters, candidate.meters);
+    });
+    if (
+      distinct &&
+      (!choices.length || candidate.seconds <= choices[0].seconds * 1.6)
+    ) {
+      choices.push(candidate);
+      seen.push(new Set(candidate.legs.map(key)));
+    }
+  }
+  return choices;
 }
 export function nearest(c: Campus, p: Point) {
   let best: Vertex | undefined,

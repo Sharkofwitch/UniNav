@@ -20,7 +20,7 @@ type Props = {
   select: (p: Place) => void;
   report: (s: string) => void;
   centerRequest: number;
-  lines?: Point[][];
+  lines?: import("@/lib/routing").RouteOverlay;
   pick?: (p: Point) => void;
   initial?: { center: Point; zoom: number; gps?: boolean };
 };
@@ -157,13 +157,26 @@ function style(context: Context[], dark: boolean): StyleSpecification {
       },
     },
     {
+      id: "alternative",
+      type: "line",
+      source: "route",
+      filter: ["==", "active", 0],
+      paint: {
+        "line-width": 6,
+        "line-color": dark ? "#d1b4ff" : "#7145a8",
+        "line-dasharray": [2, 1],
+      },
+    },
+    {
       id: "route-halo",
+      filter: ["==", "active", 1],
       type: "line",
       source: "route",
       paint: { "line-width": 10, "line-color": "#fff" },
     },
     {
       id: "route",
+      filter: ["==", "active", 1],
       type: "line",
       source: "route",
       paint: { "line-width": 6, "line-color": "#086ae5" },
@@ -193,11 +206,14 @@ export default function CampusMap(props: Props) {
   );
   const demo = data.provenance === "demo";
   const report = useEffectEvent((s: string) => props.report(s));
-  const clicked = useEffectEvent((id: string | undefined, p: Point) => {
-    if (props.pick) return props.pick(p);
-    const item = data.places.find((a) => a.id === id);
-    if (item) props.select(item);
-  });
+  const clicked = useEffectEvent(
+    (id: string | undefined, p: Point, index?: number) => {
+      if (props.pick) return props.pick(p);
+      if (index !== undefined && lines?.choose) return lines.choose(index);
+      const item = data.places.find((a) => a.id === id);
+      if (item) props.select(item);
+    },
+  );
   useEffect(() => {
     let instance: GLMap | undefined;
     const ac = new AbortController();
@@ -241,6 +257,9 @@ export default function CampusMap(props: Props) {
           m.queryRenderedFeatures(e.point, { layers: ["outside"] })[0]
             ?.properties?.id,
           [e.lngLat.lng, e.lngLat.lat],
+          m.queryRenderedFeatures(e.point, {
+            layers: ["route", "alternative"],
+          })[0]?.properties?.index,
         ),
       );
     }
@@ -379,7 +398,11 @@ export default function CampusMap(props: Props) {
     map
       .getSource<import("maplibre-gl").GeoJSONSource>("route")
       ?.setData(
-        collection((lines || []).map((line) => feature(line, false, {}))),
+        collection(
+          (lines?.segments ?? []).map(({ points, index, active }) =>
+            feature(points, false, { index, active: Number(active) }),
+          ),
+        ),
       );
     map.setPaintProperty(
       "dimension",
@@ -399,8 +422,8 @@ export default function CampusMap(props: Props) {
     const offset: [number, number] = mobile
       ? [0, -innerHeight * 0.21]
       : [175, 0];
-    if (lines?.length) {
-      const xy = lines.flat();
+    if (lines?.segments.length) {
+      const xy = lines.segments.flatMap((s) => s.points);
       if (place && place.level === floor) xy.push(place.position);
       const x = xy.map((p) => p[0]),
         y = xy.map((p) => p[1]);

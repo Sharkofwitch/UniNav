@@ -61,6 +61,10 @@ self.addEventListener("fetch", (event) => {
             : "/api/campus"
           : path;
       const cached = await cache.match(key, { ignoreVary: true });
+      // The precached URL has no fragment. Keep the original worker URL
+      // (including Turbopack's #params bootstrap) as the response URL.
+      if (cached && request.destination === "worker")
+        return new Response(cached.body, { headers: cached.headers });
       if (cached && !navigation && !snapshot) return cached;
       try {
         const response = await fetch(request);

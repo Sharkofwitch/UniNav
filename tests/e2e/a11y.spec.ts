@@ -44,6 +44,9 @@ for (const colorScheme of ["dark", "light"] as const)
         await expect(
           page.getByRole("button", { name: "Umsehen", exact: true }),
         ).toBeFocused();
+        await page.getByRole("button", { name: "Route", exact: true }).click();
+        await expect(page.locator(".route-choices")).toBeVisible();
+        expect(await issues()).toEqual([]);
       }
     }
   });

@@ -1,5 +1,13 @@
 # Prüfprotokoll
 
+## 2026-12-17 · Routenvergleich
+
+1. [Erste Serie](compare/loop1.png): aktive Zeitangabe kontrastarm, Profilnamen abgeschnitten. Worker mit blockiertem Service Worker erfolgreich, mit Cache fehlte `#params`. Neue Response für Worker aus dem Cache erhält die Startparameter. 10/10 Routen- und Offlinefälle grün.
+2. [Zweite Serie](compare/loop2.png): Zeit auf Sekunden aufgelöst, aktive Textfarbe korrigiert, Profile umbrechbar. Auf 820 px stand die Einheit allein. 8/8 inklusive axe bei 320 px und Auswahl der Aufzuglinie per Kartenklick.
+3. [Dritte Serie](compare/820-dark.png): Zahl und Einheit zusammengehalten, Dauer in Kopf und Kachel identisch. 83 Browserfälle grün, 14 historische bzw. Trace-Fälle ausgelassen. 94 Unit-Tests, Typprüfung und Lint grün. Unabhängige visuelle Abnahme ausstehend.
+
+Lokaler Produktionsbuild `VERCEL=1`, Chromium auf dem Mac: A → O vier Vorschläge (276, 300, 305, 314 m). Fünf neue Worker mit bereits geladenen Assets, jeweils Konstruktion bis Antwort einschließlich Datentransfer: 31, 33, 23, 14, 13 ms. Kein Smartphone- oder Kaltstartnachweis. [Verfahren und Grenzen](../13_SCREENS.md#routenvergleich).
+
 ## 2026-12-17 · Vorschau und Wegführung
 
 Die öffentliche Hauptdomain lieferte vor der Änderung 200 für `/`, aber 500 für `/api/campus?demo`. Der Branch-Link leitet Gäste zur Vercel-Anmeldung um. Lokaler Produktionsbuild mit `VERCEL=1 UNINAV_DIR=/dev/null/no-database npm start -- --hostname 127.0.0.1 --port 3000`: Health und beide Snapshots 200, 89 Außenorte bzw. 11 Demo-Orte, Verwaltung und Admin-API 404. Chromium: Einstieg über `/?demo`, Direktlink zur Aufzugroute, acht Schritte (143 m, 3 min), Rückkehr zur Ortskarte und Außenkarte geprüft. Dies ist keine Bestätigung der entfernten Laufzeit.

@@ -48,6 +48,12 @@ Reproduktion: `npm run test:e2e -- place tour a11y offline`. Bilder in `test-res
 
 Die [Routenvorschau](quality/guidance/preview-390-light.png) zeigt das Ziel, Dauer, Länge, Herkunft und Starttaste vor den Eingabefeldern. [Mobil](quality/guidance/390-dark.png) · [Tablet](quality/guidance/820-light.png) · [Desktop](quality/guidance/1440-dark.png): „Weiter“ schaltet Schritt und Kartenebene um. Die Restdauer enthält Tür- und Aufzugzeiten, keine Gewichtungsaufschläge. Bei aktiver Außenortung wechselt „Manuell weiter“ auf manuelle Fortschreibung. Die Simulation nutzt keine Standortmessung.
 
+## Routenvergleich
+
+[Demo mit Treppe und Aufzug](https://uni-nav-git-phase-2-liquid-glass-sharkofwitchs-projects.vercel.app/route?demo&from=bus&to=O2.267) · [A → O im Außenbereich](https://uni-nav-git-phase-2-liquid-glass-sharkofwitchs-projects.vercel.app/route?from=w461392076&to=w64748318). [Mobil](quality/compare/390-light.png) · [Tablet](quality/compare/820-dark.png). Die gewählte Linie ist blau, Alternativen sind gestrichelt. Die Auswahl über Kartenlinie oder Schaltfläche wechselt die Anweisungen. `variant=1` wählt den zweiten Vorschlag im aktuellen Datenstand, keine dauerhaft gespeicherte Geometrie.
+
+Bis zu acht A*-Durchläufe gewichten bereits befahrene Kanten stärker. Nur die tatsächlichen Reisezeiten einschließlich Wartezeiten erscheinen im Vergleich. Höchstens vier Wege, maximal 1,6-fache Dauer des ersten Vorschlags und weniger als 90 % gemeinsame gerichtete Segmentlänge bezogen auf den kürzeren Weg. Der Vergleich nutzt Endpunktkoordinaten und Etagen; abweichend unterteilte, deckungsgleiche Linien werden damit nicht allgemein erkannt. Das Verfahren ist heuristisch. Die Prüfung des stufenlosen Profils gilt für jeden Durchlauf.
+
 ## Offene Abnahme
 
 S9 teilweise belegt. Ausstehend sind unter anderem die Integration der drei Materialstufen, die visuelle Prüfung des Themenwechsels auf Flackern, Übergänge, Routen-, Navigations-, Einstellungs- und Live-Standort-Ansichten sowie die vollständige Fidelity-Matrix.
