@@ -62,7 +62,7 @@ export function Directions({
       result: a && b ? route(data, a, b, profile) : null,
     };
   }, [data, source, start, end, profile]);
-  const steps = result ? instructions(data, result, en) : [];
+  const steps = result ? instructions(data, result, en, profile) : [];
   const levels = [
     ...new Set(result?.legs.flatMap((l) => [l.from.level, l.to.level])),
   ];
@@ -78,7 +78,9 @@ export function Directions({
   }, [draw, result, floor]);
   useEffect(() => {
     if (!follow || demo) return;
+    let listening = true;
     const stop = () => {
+      if (!listening) return;
       watch(false);
       setPoint(undefined);
       advance(-1);
@@ -94,18 +96,24 @@ export function Directions({
     }
     const id = navigator.geolocation.watchPosition(
       ({ coords }) => {
+        if (!listening) return;
         if (coords.accuracy > 25) {
           notify(en ? "Location too imprecise." : "Standort zu ungenau.");
           setPoint(undefined);
+          advance(-1);
           return;
         }
         notify("");
+        advance((i) => (i < 0 ? -1 : 0));
         setPoint([coords.longitude, coords.latitude]);
       },
       stop,
       { enableHighAccuracy: true, timeout: 10000 },
     );
-    return () => navigator.geolocation.clearWatch(id);
+    return () => {
+      listening = false;
+      navigator.geolocation.clearWatch(id);
+    };
   }, [demo, follow, en]);
   function field(value: string, set: (id: string) => void, name: string) {
     return (
@@ -129,14 +137,103 @@ export function Directions({
       </label>
     );
   }
+  function goToStep(index: number) {
+    if (index > 0) watch(false);
+    advance(index);
+    level(steps[index].level);
+    document.querySelector(".sheet .scroll")?.scrollTo(0, 0);
+  }
+  const active = steps[step];
+  if (active) {
+    const remaining = steps.slice(step);
+    const seconds = remaining.reduce((total, s) => total + s.seconds, 0);
+    const distance = remaining.reduce((total, s) => total + s.length, 0);
+    const next = steps[step + 1];
+    const finish = () => {
+      watch(false);
+      setPoint(undefined);
+      close();
+    };
+    const floorName = active.level
+      ? `${t("Etage", "Floor")} ${data.levels.find((l) => l.id === active.level)?.ordinal}`
+      : t("Draußen", "Outside");
+    return (
+      <section aria-label={t("Wegführung", "Guidance")} className="guidance">
+        <div aria-live="polite" aria-atomic="true">
+          <small>
+            {floorName} · {step + 1} / {steps.length} · {placeName(end)}
+          </small>
+          <h2>
+            {active.label} · {Math.round(active.length)} m
+          </h2>
+          <p>
+            {next
+              ? `${t("Danach", "Next")}: ${next.label}`
+              : t("Letzter Abschnitt", "Final segment")}
+          </p>
+        </div>
+        <strong>
+          {t("Noch etwa", "About")} {Math.max(1, Math.ceil(seconds / 60))} min ·{" "}
+          {Math.round(distance)} m
+        </strong>
+        <div className="group">
+          <button className="end-guidance" onClick={finish}>
+            {t("Beenden", "Finish")}
+          </button>
+          {next && (
+            <button className="primary" onClick={() => goToStep(step + 1)}>
+              {follow
+                ? t("Manuell weiter", "Continue manually")
+                : t("Weiter", "Next")}
+            </button>
+          )}
+        </div>
+        {follow && (
+          <button
+            onClick={() => {
+              watch(false);
+              advance(-1);
+              setPoint(undefined);
+            }}
+          >
+            {t("Ortung stoppen", "Stop location")}
+          </button>
+        )}
+      </section>
+    );
+  }
   return (
-    <section className="block">
+    <section className="block route-panel">
       <div className="row">
-        <h2>Route</h2>
+        <h2>{end ? `${t("Nach", "To")} ${placeName(end)}` : "Route"}</h2>
         <button aria-label={t("Schließen", "Close")} onClick={close}>
           <X />
         </button>
       </div>
+      {result && steps.length > 0 && (
+        <div className="route-summary">
+          <div>
+            <strong>
+              {Math.ceil(result.seconds / 60)} min · {Math.round(result.meters)}{" "}
+              m
+            </strong>
+            <small>
+              {demo
+                ? t(
+                    "Nur Simulation · kein echter Weg",
+                    "Simulation only · not a real route",
+                  )
+                : t(
+                    "OSM · Wege und Zugänge ungeprüft",
+                    "OSM · paths and access unverified",
+                  )}
+            </small>
+          </div>
+          <button className="primary" onClick={() => goToStep(0)}>
+            {t("Starten", "Start")}
+          </button>
+        </div>
+      )}
       {picking ? null : source ? (
         <p>
           {t(
@@ -242,28 +339,16 @@ export function Directions({
                 )}
           </p>
         ) : (
-          result && (
+          result &&
+          !result.legs.length && (
             <strong>
-              {result.legs.length
-                ? `${Math.ceil(result.seconds / 60)} min · ${Math.round(result.meters)} m`
-                : t("Start und Ziel sind gleich.", "Already there.")}
+              {t("Start und Ziel sind gleich.", "Already there.")}
             </strong>
           )
         )}
       </div>
       {result && !!steps.length && (
         <>
-          <small>
-            {demo
-              ? t(
-                  "Nur Simulation · kein echter Weg",
-                  "Simulation only · not a real route",
-                )
-              : t(
-                  "OSM · Wege und Zugänge ungeprüft",
-                  "OSM · paths and access unverified",
-                )}
-          </small>
           <div className="chipbar">
             {levels.map((l) => (
               <button
@@ -278,31 +363,10 @@ export function Directions({
               </button>
             ))}
           </div>
-          <button
-            className="primary"
-            onClick={() => {
-              const s = step + 1 >= steps.length ? -1 : step + 1;
-              advance(s);
-              level(steps[s]?.level);
-            }}
-          >
-            {step < 0
-              ? t("Starten", "Start")
-              : step + 1 === steps.length
-                ? t("Beenden", "Finish")
-                : t("Weiter", "Next")}
-          </button>
           <ol className="list">
             {steps.map((s, i) => (
               <li key={i}>
-                <button
-                  className="result"
-                  aria-current={step === i ? "step" : undefined}
-                  onClick={() => {
-                    advance(i);
-                    level(s.level);
-                  }}
-                >
+                <button className="result" onClick={() => goToStep(i)}>
                   {i + 1}. {s.label} · {Math.round(s.length)} m
                 </button>
               </li>

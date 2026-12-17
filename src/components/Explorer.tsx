@@ -31,7 +31,12 @@ const PlaceCard = dynamic(() => import("./PlaceCard"), { ssr: false });
 const CampusMap = dynamic(() => import("@/components/CampusMap"), {
   ssr: false,
 });
-type Snapshot = { data: Campus; revision: number; index: Index };
+type Snapshot = {
+  data: Campus;
+  revision: number;
+  index: Index;
+  preview?: boolean;
+};
 function scrollToSearch() {
   document.querySelector(".sheet .scroll")?.scrollTo(0, 0);
 }
@@ -82,7 +87,7 @@ export default function Home({ children }: { children: React.ReactNode }) {
   if (!snapshot) return children;
   return <Explorer {...snapshot} />;
 }
-function Explorer({ data, revision, index }: Snapshot) {
+function Explorer({ data, revision, index, preview }: Snapshot) {
   const demo = data.provenance === "demo";
   const [initial, open] = useState<{
     center: Point;
@@ -494,7 +499,11 @@ function Explorer({ data, revision, index }: Snapshot) {
             data={data}
             en={en}
             destination={place}
-            close={stop}
+            close={() => {
+              level(place.level);
+              stop();
+              scrollToSearch();
+            }}
             {...{ draw, point, floor, level }}
             picking={picking}
             pick={(active) => {
@@ -657,11 +666,13 @@ function Explorer({ data, revision, index }: Snapshot) {
             )}
             <small>
               {new Date(data.updatedAt).toLocaleDateString(en ? "en" : "de")} ·{" "}
-              {t("Version", "Revision")} {revision}
+              {preview
+                ? t("Vorschau · nur lesbar", "Read-only preview")
+                : `${t("Version", "Revision")} ${revision}`}
             </small>
           </>
         )}
-        {!query && (
+        {!query && !routing && (
           <label className="row">
             {t("Transparenz reduzieren", "Reduce transparency")}
             <input
@@ -676,10 +687,10 @@ function Explorer({ data, revision, index }: Snapshot) {
           </label>
         )}
         <Offline en={en} />
-        {!query && (
+        {!query && !routing && (
           <div className="row">
             <a href="/info">{t("Info & Datenschutz", "Info & privacy")}</a>
-            <a href="/admin">{t("Verwaltung", "Admin")}</a>
+            {!preview && <a href="/admin">{t("Verwaltung", "Admin")}</a>}
           </div>
         )}
       </Sheet>

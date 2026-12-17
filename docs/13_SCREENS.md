@@ -42,6 +42,12 @@ Eine schmalere Tastengruppe mit geraden Trennlinien, 44 px großen Zielen und ei
 
 Reproduktion: `npm run test:e2e -- place tour a11y offline`. Bilder in `test-results/screenshots/`, PDF in `test-results/room.pdf`. Je 390/820/1440 × 844, Hell/Dunkel; Fehler in DE und EN. Die Fehlerfälle blockieren den Service Worker gezielt, damit kein gespeicherter Stand den 503 verdeckt.
 
+## Laufende Vorschau und Wegführung
+
+[Demo öffnen](https://uni-nav-git-phase-2-liquid-glass-sharkofwitchs-projects.vercel.app/?demo) · [Aufzugroute](https://uni-nav-git-phase-2-liquid-glass-sharkofwitchs-projects.vercel.app/route?demo&from=bus&to=O2.267&profile=stepfree). Die Branch-Adresse gehört zur Vercel-Vorschau und verlangt eine Anmeldung. Bei `VERCEL=1` liest die Website nur die beiden mitgelieferten Datenstände. Verwaltung und Medien-API sind dann gesperrt. Der öffentliche OSM-Datensatz und die Simulation bleiben getrennt. Der reguläre selbst gehostete Betrieb verwendet die veröffentlichten Datenbankrevisionen.
+
+Die [Routenvorschau](quality/guidance/preview-390-light.png) zeigt das Ziel, Dauer, Länge, Herkunft und Starttaste vor den Eingabefeldern. [Mobil](quality/guidance/390-dark.png) · [Tablet](quality/guidance/820-light.png) · [Desktop](quality/guidance/1440-dark.png): „Weiter“ schaltet Schritt und Kartenebene um. Die Restdauer enthält Tür- und Aufzugzeiten, keine Gewichtungsaufschläge. Bei aktiver Außenortung wechselt „Manuell weiter“ auf manuelle Fortschreibung. Die Simulation nutzt keine Standortmessung.
+
 ## Offene Abnahme
 
 S9 teilweise belegt. Ausstehend sind unter anderem die Integration der drei Materialstufen, die visuelle Prüfung des Themenwechsels auf Flackern, Übergänge, Routen-, Navigations-, Einstellungs- und Live-Standort-Ansichten sowie die vollständige Fidelity-Matrix.

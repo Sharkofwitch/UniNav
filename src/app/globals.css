@@ -222,6 +222,46 @@
   background: var(--accent);
   color: var(--on);
 }
+.route-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.route-summary strong,
+.route-summary small {
+  display: block;
+}
+.route-summary strong {
+  font-size: 1.125rem;
+  margin-bottom: 4px;
+}
+.route-summary button {
+  flex: none;
+}
+.route-panel .group button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.guidance {
+  display: grid;
+  gap: 12px;
+  background: var(--surface);
+  padding: 16px;
+  border-radius: 16px;
+}
+.guidance h2 {
+  margin: 4px 0;
+}
+.guidance .end-guidance {
+  color: var(--danger);
+}
+.guidance .group button {
+  min-height: 48px;
+}
 .map {
   position: absolute !important;
   inset: 0;

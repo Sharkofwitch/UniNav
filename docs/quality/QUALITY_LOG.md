@@ -1,5 +1,11 @@
 # Prüfprotokoll
 
+## 2026-12-17 · Vorschau und Wegführung
+
+Die öffentliche Hauptdomain lieferte vor der Änderung 200 für `/`, aber 500 für `/api/campus?demo`. Der Branch-Link leitet Gäste zur Vercel-Anmeldung um. Lokaler Produktionsbuild mit `VERCEL=1 UNINAV_DIR=/dev/null/no-database npm start -- --hostname 127.0.0.1 --port 3000`: Health und beide Snapshots 200, 89 Außenorte bzw. 11 Demo-Orte, Verwaltung und Admin-API 404. Chromium: Einstieg über `/?demo`, Direktlink zur Aufzugroute, acht Schritte (143 m, 3 min), Rückkehr zur Ortskarte und Außenkarte geprüft. Dies ist keine Bestätigung der entfernten Laufzeit.
+
+Erste Bilder: Haltestelle unter dem Sheet, Ziel hinter der Steuerung. Kartenabstand angepasst, Zielposition in die Kameragrenzen aufgenommen. [Aktuelle Ansichten](../13_SCREENS.md#laufende-vorschau-und-wegführung). Unabhängige Sichtprüfung ohne bestätigte Verdeckung in den drei Stichproben. Produktionslauf 82 reguläre Browserfälle bestanden, 14 gezielt ausgelassen; 92 Unit-Tests, Typprüfung und Lint grün. S10/S16 bleiben offen: unter anderem Routenvergleich, absolute Ankunftszeit, Abweichungserkennung und Geräteprüfung fehlen.
+
 ## 2026-12-17 · Phase 13 · Entdecken
 
 1. [Erste Kacheln](discover/loop1.png): zweites Ziel angeschnitten, Filter und Kacheln gleich gewichtet. 18 Browserfälle grün. Kontrastverdacht beim markierten Treffer widerlegt: `#c0c6d0` auf `#303239` ergibt 7,45:1.

@@ -400,8 +400,9 @@ export default function CampusMap(props: Props) {
       ? [0, -innerHeight * 0.21]
       : [175, 0];
     if (lines?.length) {
-      const xy = lines.flat(),
-        x = xy.map((p) => p[0]),
+      const xy = lines.flat();
+      if (place && place.level === floor) xy.push(place.position);
+      const x = xy.map((p) => p[0]),
         y = xy.map((p) => p[1]);
       map.fitBounds(
         [
@@ -411,10 +412,12 @@ export default function CampusMap(props: Props) {
         {
           maxZoom: 19,
           padding: {
-            left: mobile ? 40 : 410,
-            right: 80,
-            top: 60,
-            bottom: mobile ? innerHeight * 0.48 : 60,
+            left: mobile ? 48 : Math.min(innerWidth * 0.5, 440),
+            right: 120,
+            top: mobile ? Math.min(96, innerHeight * 0.19) : 88,
+            bottom: mobile
+              ? innerHeight * 0.48 + Math.min(44, innerHeight * 0.12)
+              : 60,
           },
           duration: 0,
         },

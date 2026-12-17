@@ -41,6 +41,12 @@ function dequeue(heap: Candidate[]) {
   heap[i] = last;
   return first;
 }
+function travelTime(c: Campus, edge: Edge, profile: Profile) {
+  const delay = edge.kind === "lift" ? c.wait : edge.kind === "door" ? 2 : 0;
+  return (
+    edge.length / (profile === "stepfree" ? 1 : 1.3) + (edge.extra ?? 0) + delay
+  );
+}
 export function route(
   c: Campus,
   start: string,
@@ -98,13 +104,9 @@ export function route(
     }
     for (const leg of adj.get(id)!) {
       const { edge, to } = leg;
-      const delay =
-        edge.kind === "lift" ? c.wait : edge.kind === "door" ? 2 : 0;
       const seconds =
         g +
-        edge.length / speed +
-        (edge.extra ?? 0) +
-        delay +
+        travelTime(c, edge, profile) +
         (profile === "covered" && !edge.covered ? edge.length * 0.6 : 0);
       if (seconds >= (cost.get(to.id) ?? Infinity)) continue;
       cost.set(to.id, seconds);
@@ -128,9 +130,19 @@ export function nearest(c: Campus, p: Point) {
     }
   return best;
 }
-export function instructions(c: Campus, r: Route, en: boolean) {
+export function instructions(
+  c: Campus,
+  r: Route,
+  en: boolean,
+  profile: Profile = "standard",
+) {
   const t = (de: string, eng: string) => (en ? eng : de);
-  const items: { label: string; length: number; level?: string }[] = [];
+  const items: {
+    label: string;
+    length: number;
+    seconds: number;
+    level?: string;
+  }[] = [];
   let bearing: number | undefined;
   for (const { from, to, edge } of r.legs) {
     const angle = Math.atan2(
@@ -170,9 +182,16 @@ export function instructions(c: Campus, r: Route, en: boolean) {
       last &&
       last.level === to.level &&
       last.label === straight
-    )
+    ) {
       last.length += edge.length;
-    else items.push({ label, length: edge.length, level: to.level });
+      last.seconds += travelTime(c, edge, profile);
+    } else
+      items.push({
+        label,
+        length: edge.length,
+        seconds: travelTime(c, edge, profile),
+        level: to.level,
+      });
     bearing = vertical ? undefined : angle;
   }
   return items;
