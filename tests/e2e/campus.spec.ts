@@ -1,53 +1,60 @@
 import { test, expect } from "@playwright/test";
 import { evidence } from "./evidence";
 test.use({ locale: "de-DE", permissions: [] });
-test("LK-012 · restore overview after opening an outdoor place", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/app");
-  await page.getByLabel("Zoom +", { exact: true }).click();
-  await page.mouse.move(150, 300);
-  await page.mouse.down();
-  await page.mouse.move(193, 327, { steps: 10 });
-  await page.mouse.up();
-  const frame = () =>
-    page
-      .locator(".overview")
-      .evaluate((el) => [el.style.backgroundPosition, el.style.backgroundSize]);
-  const before = await frame();
-  let release!: () => void;
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/context.json", async (route) => {
-    await pending;
-    await route.continue();
-  });
-  await page.getByRole("searchbox").fill("Audimax");
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#place-title")).toHaveText("Audimax");
-  try {
-    await expect(page.locator(".map-loading")).toBeVisible();
-    expect(
-      await page
-        .locator(".map-loading")
+test.describe("delayed detail data", () => {
+  // Intercept the request directly instead of serving cached context.json.
+  test.use({ serviceWorkers: "block" });
+  test("LK-012 · restore overview after opening an outdoor place", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/app");
+    await page.getByLabel("Zoom +", { exact: true }).click();
+    await page.mouse.move(150, 300);
+    await page.mouse.down();
+    await page.mouse.move(193, 327, { steps: 10 });
+    await page.mouse.up();
+    const frame = () =>
+      page
+        .locator(".overview")
         .evaluate((el) => [
           el.style.backgroundPosition,
           el.style.backgroundSize,
-        ]),
-    ).toEqual(before);
-  } finally {
-    release();
-  }
-  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-  await expect(page.locator(".map-loading")).toHaveCount(0);
-  await page
-    .getByRole("region", { name: "Audimax" })
-    .getByRole("button", { name: "Schließen", exact: true })
-    .click();
-  await expect(page.locator(".overview")).toBeVisible();
-  expect(await frame()).toEqual(before);
+        ]);
+    const before = await frame();
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/context.json", async (route) => {
+      await pending;
+      await route.continue();
+    });
+    await page.getByRole("searchbox").fill("Audimax");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#place-title")).toHaveText("Audimax");
+    try {
+      await expect(page.locator(".map-loading")).toBeVisible();
+      expect(
+        await page
+          .locator(".map-loading")
+          .evaluate((el) => [
+            el.style.backgroundPosition,
+            el.style.backgroundSize,
+          ]),
+      ).toEqual(before);
+    } finally {
+      release();
+    }
+    await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+    await expect(page.locator(".map-loading")).toHaveCount(0);
+    await page
+      .getByRole("region", { name: "Audimax" })
+      .getByRole("button", { name: "Schließen", exact: true })
+      .click();
+    await expect(page.locator(".overview")).toBeVisible();
+    expect(await frame()).toEqual(before);
+  });
 });
 for (const width of [390, 820, 1440])
   for (const colorScheme of ["light", "dark"] as const) {
