@@ -131,7 +131,9 @@ test("S12 S13 · check-in, consent, key isolation, offline stop", async ({
       JSON.stringify({ network: "localhost", samples, median }),
     );
     expect(median).toBeLessThanOrEqual(3000);
-    await expect(reader.locator(".live .sr-only")).toHaveCSS("width", "1px");
+    await expect(
+      reader.locator(".live .sr-only").filter({ hasText: "Alice-Private-73" }),
+    ).toHaveCSS("width", "1px");
     await expect(reader.locator(".live")).toContainText("Treffpunkt: A");
     expect(traffic.join(" ")).not.toContain("Alice-Private-");
     expect(traffic.join(" ")).not.toContain(url.split(".").at(-1)!);

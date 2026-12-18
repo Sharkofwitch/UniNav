@@ -372,6 +372,11 @@ export default function Live({
         </header>
         {issue && <p role="status">{issue}</p>}
         {network && <p role="status">{network}</p>}
+        <span className="sr-only" role="status">
+          {gps
+            ? t("Außenortung eingeschaltet.", "Outdoor tracking enabled.")
+            : ""}
+        </span>
         {!session ? (
           <>
             <p>
@@ -551,6 +556,14 @@ export default function Live({
                       "Share my saved home location for this meeting.",
                     )}
                   </label>
+                )}
+                {!name.trim() && (
+                  <small>
+                    {t(
+                      "Zum Teilen einen Anzeigenamen eingeben. Für einen Check-in zusätzlich einen Ort wählen.",
+                      "Enter a name to share. For a check-in, also select a place.",
+                    )}
+                  </small>
                 )}
                 <button
                   disabled={

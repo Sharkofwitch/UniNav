@@ -123,6 +123,7 @@ export function MapOptions({
               min="0"
               max="60"
               value={value.pitch}
+              aria-valuetext={`${value.pitch}°`}
               onChange={(e) => update({ pitch: +e.target.value })}
             />
           </label>
@@ -156,6 +157,7 @@ export function MapOptions({
                     min="0"
                     max="5"
                     value={value[key]}
+                    aria-valuetext={`${value[key]} px`}
                     onChange={(e) => update({ [key]: +e.target.value })}
                   />
                 </label>

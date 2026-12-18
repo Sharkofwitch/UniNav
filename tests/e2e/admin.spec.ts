@@ -163,6 +163,12 @@ for (const width of [390, 820, 1440])
       await login(scoped ? "editor" : "admin");
       await page.getByRole("button", { name: "Karte", exact: true }).click();
       await expect(page.locator(".drawing")).toBeInViewport();
+      for (const strip of await page
+        .locator(".admin-strip,.work .chipbar")
+        .all())
+        expect(
+          await strip.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
