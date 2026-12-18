@@ -44,6 +44,24 @@ export function EdgeEditor({ data, update, report }: Props) {
         {edge.from} → {edge.to} · {Math.round(edge.length)} m
       </p>
       <label>
+        Länge in Metern
+        <input
+          type="number"
+          min="0.01"
+          step="any"
+          value={edge.length || ""}
+          onChange={(e) => change({ length: Number(e.target.value) })}
+        />
+      </label>
+      <button
+        onClick={() => {
+          if (confirm(`${edge.id} aus dem Entwurf entfernen?`))
+            update({ ...data, edges: data.edges.filter((e) => e !== edge) });
+        }}
+      >
+        Abschnitt entfernen
+      </button>
+      <label>
         Breite in cm (leer bei unbekannter Breite)
         <input
           type="number"

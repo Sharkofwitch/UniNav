@@ -1,7 +1,33 @@
 import { test, expect } from "vitest";
 import { demo } from "../../scripts/demo";
-import { route } from "../../src/lib/routing";
+import { alternatives, route } from "../../src/lib/routing";
 import { progress, deviation, locate } from "../../src/lib/progress";
+test("three ordered stops can revisit a junction and return to the start", () => {
+  const data = demo();
+  const via = ["O-in", "W-in", "O-in"];
+  const [trip] = alternatives({
+    data,
+    start: "stop",
+    end: "stop",
+    via,
+    profile: "standard",
+  });
+  let passed = 0;
+  for (const [id, count] of [
+    ["stop", 0],
+    ["O-in", 1],
+    ["stop", 1],
+    ["W-in", 2],
+    ["O-in", 3],
+    ["stop", 3],
+  ] as const) {
+    const node = data.nodes.find((n) => n.id === id)!;
+    const fix = locate(trip, node.position, 4, 0, via, passed);
+    expect(fix.passed).toBe(count);
+    expect(fix.arrived).toBe(id === "stop" && count === 3);
+    passed = fix.passed;
+  }
+});
 test("overlapping return path stays locked until a precise stop fix", () => {
   const r = route(demo(), "stop", "O2.267d")!;
   const [a, b] = r.legs;

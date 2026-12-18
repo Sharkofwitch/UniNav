@@ -188,6 +188,28 @@ test("field review, quality filters and an invalid file replace the previous pre
   await expect(page.locator("aside pre")).toContainText("Gesperrt bis:");
   await page.getByText(/Sperrung entfernen/).click();
   await expect(page.locator("aside pre")).not.toContainText("Gesperrt bis:");
+  await page.getByLabel("Etage", { exact: true }).selectOption("");
+  await page.getByText("Wegpunkt bearbeiten", { exact: true }).click();
+  const node = page.getByLabel("Wegpunkt auf dieser Ebene");
+  await node.selectOption("stop");
+  await expect(
+    page.getByText("Wegpunkt entfernen", { exact: true }),
+  ).toBeDisabled();
+  await node.selectOption("fork");
+  const lon = page.getByLabel("Längengrad");
+  await lon.fill(String(Number(await lon.inputValue()) + 0.0001));
+  await page.getByText("Wegpunkt verschieben").click();
+  await expect(page.locator("aside pre")).toContainText("Position:");
+  await expect(page.locator("aside pre")).toContainText("Länge:");
+  await page.getByRole("button", { name: /Zurück ·/ }).click();
+  await expect(page.locator("aside pre")).not.toContainText("Position:");
+  await node.selectOption("fork");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("Wegpunkt entfernen", { exact: true }).click();
+  await expect(page.locator("aside pre")).toContainText("Wegpunkt entfernt:");
+  await expect(
+    page.getByRole("button", { name: "Veröffentlichen" }),
+  ).toBeDisabled();
 });
 test("panorama upload, hot spot, public preview and rollback", async ({
   page,

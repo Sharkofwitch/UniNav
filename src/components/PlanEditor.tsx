@@ -38,6 +38,7 @@ export function PlanEditor({ data, update, report, scope }: Props) {
   const [kind, nodeType] = useState<Vertex["kind"]>("hall");
   const [opacity, fade] = useState(0.55);
   const [first, connect] = useState("");
+  const [moving, move] = useState("");
   const [image, show] = useState("");
   const [building, focus] = useState(
     data.places.find((p) => p.kind === "building")?.id ?? "",
@@ -70,10 +71,35 @@ export function PlanEditor({ data, update, report, scope }: Props) {
       (scope === undefined && n.kind === "entrance" && l?.ordinal === 0),
   );
   const lookup = new Map(nodes.map((n) => [n.id, project(n.position)]));
+  const vertex = nodes.find((n) => n.id === moving);
+  const linked = vertex && data.places.filter((p) => p.node === vertex.id);
+  function relocate(position: Point) {
+    if (scope !== undefined || !vertex) return;
+    const edges = data.edges.map((edge) => {
+      if (edge.from !== vertex.id && edge.to !== vertex.id) return edge;
+      const other = data.nodes.find(
+        (n) => n.id === (edge.from === vertex.id ? edge.to : edge.from),
+      );
+      const length =
+        other && other.level === vertex.level
+          ? Math.max(0.1, distance(position, other.position))
+          : edge.length;
+      return { ...edge, length, verified: false };
+    });
+    update({
+      ...data,
+      edges,
+      nodes: data.nodes.map((n) =>
+        n === vertex ? { ...n, position, verified: false } : n,
+      ),
+    });
+    move("");
+  }
   function click(pos: Point) {
     const p = inverse(pos),
       id = crypto.randomUUID();
     const nearby = nodes.find((n) => distance(p, n.position) < 9 / scale);
+    if (vertex) return relocate(p);
     if (scope && (!b?.ring || !withinFootprint(b.ring, p)))
       return report("Punkt innerhalb des zugewiesenen Gebäudes wählen.");
     if (tool === "POI") {
@@ -110,7 +136,11 @@ export function PlanEditor({ data, update, report, scope }: Props) {
         connect(nearby.id);
         return;
       }
-      const from = data.nodes.find((n) => n.id === first)!;
+      const from = data.nodes.find((n) => n.id === first);
+      if (!from) {
+        connect("");
+        return report("Startknoten fehlt. Bitte erneut wählen.");
+      }
       if (first === nearby.id)
         return report("Zwei verschiedene Knoten wählen.");
       const vertical =
@@ -275,6 +305,7 @@ export function PlanEditor({ data, update, report, scope }: Props) {
         value={floor}
         onChange={(e) => {
           level(e.target.value);
+          move("");
           draw([]);
           select("");
           show("");
@@ -386,6 +417,7 @@ export function PlanEditor({ data, update, report, scope }: Props) {
               aria-pressed={x === tool}
               onClick={() => {
                 choose(x);
+                move("");
                 draw([]);
                 connect("");
                 if (x === "Gebäude") level("");
@@ -577,7 +609,7 @@ export function PlanEditor({ data, update, report, scope }: Props) {
             key={n.id}
             cx={project(n.position)[0]}
             cy={project(n.position)[1]}
-            r={first === n.id ? 10 : 6}
+            r={first === n.id || vertex === n ? 10 : 6}
             fill={n.kind === "door" ? "var(--danger)" : "var(--ink)"}
           >
             <title>
@@ -601,6 +633,104 @@ export function PlanEditor({ data, update, report, scope }: Props) {
           />
         ))}
       </svg>
+      {scope === undefined && (
+        <details
+          onToggle={(e) => {
+            if (!e.currentTarget.open) move("");
+          }}
+        >
+          <summary>Wegpunkt bearbeiten</summary>
+          <label>
+            Wegpunkt auf dieser Ebene
+            <select
+              value={vertex?.id ?? ""}
+              onChange={(e) => {
+                move(e.target.value);
+                connect("");
+                draw([]);
+              }}
+            >
+              <option value="">Auswählen</option>
+              {nodes.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.id} · {n.kind}
+                </option>
+              ))}
+            </select>
+          </label>
+          {vertex && (
+            <>
+              <p>
+                Auf die Karte tippen oder Koordinaten eingeben. Auf derselben
+                Ebene ersetzt die Luftlinie die bisherigen Abschnittslängen.
+                Prüfvermerke der betroffenen Wege entfallen.
+              </p>
+              <form
+                key={vertex.id}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  relocate([Number(form.get("lon")), Number(form.get("lat"))]);
+                }}
+              >
+                <label>
+                  Längengrad
+                  <input
+                    required
+                    name="lon"
+                    type="number"
+                    step="any"
+                    min="-180"
+                    max="180"
+                    defaultValue={vertex.position[0]}
+                  />
+                </label>
+                <label>
+                  Breitengrad
+                  <input
+                    required
+                    name="lat"
+                    type="number"
+                    step="any"
+                    min="-90"
+                    max="90"
+                    defaultValue={vertex.position[1]}
+                  />
+                </label>
+                <button type="submit">Wegpunkt verschieben</button>
+              </form>
+              {!!linked?.length && (
+                <p>
+                  Vor dem Entfernen die Zuordnung lösen:{" "}
+                  {linked.map((p) => p.code).join(", ")}
+                </p>
+              )}
+              <button
+                disabled={!!linked?.length}
+                onClick={() => {
+                  if (
+                    !confirm(
+                      `${vertex.id} und alle angeschlossenen Abschnitte entfernen?`,
+                    )
+                  )
+                    return;
+                  update({
+                    ...data,
+                    nodes: data.nodes.filter((n) => n !== vertex),
+                    edges: data.edges.filter(
+                      (e) => e.from !== vertex.id && e.to !== vertex.id,
+                    ),
+                  });
+                  move("");
+                }}
+              >
+                Wegpunkt entfernen
+              </button>
+              <button onClick={() => move("")}>Abbrechen</button>
+            </>
+          )}
+        </details>
+      )}
       {["Raum", "Passpunkte", "Gebäude"].includes(tool) && (
         <div className="row">
           <button

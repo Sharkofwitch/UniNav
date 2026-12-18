@@ -436,6 +436,44 @@ function Workspace({ state, action, report, busy }: Props) {
           {tab === "Orte" && (
             <section className="block">
               <h2>Orte</h2>
+              {admin && (
+                <details>
+                  <summary>Campus bearbeiten</summary>
+                  <label>
+                    Campusname
+                    <input
+                      value={data.name}
+                      onChange={(e) =>
+                        update({ ...data, name: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Startzoom (12–21)
+                    <input
+                      type="number"
+                      min={12}
+                      max={21}
+                      step="any"
+                      value={data.zoom || ""}
+                      onChange={(e) =>
+                        update({ ...data, zoom: Number(e.target.value) })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Wartezeit am Aufzug (Sekunden)
+                    <input
+                      type="number"
+                      min={0}
+                      value={data.wait}
+                      onChange={(e) =>
+                        update({ ...data, wait: Number(e.target.value) })
+                      }
+                    />
+                  </label>
+                </details>
+              )}
               <input
                 type="search"
                 placeholder="Code oder Name"
@@ -527,6 +565,36 @@ function Workspace({ state, action, report, busy }: Props) {
                         )}
                         {admin && (
                           <>
+                            <label>
+                              Ortscode
+                              <input
+                                value={p.code}
+                                onChange={(e) =>
+                                  change({ code: e.target.value })
+                                }
+                              />
+                            </label>
+                            <label>
+                              Kategorie
+                              <input
+                                value={p.category}
+                                onChange={(e) =>
+                                  change({ category: e.target.value })
+                                }
+                              />
+                            </label>
+                            <label>
+                              Wegpunkt-ID{" "}
+                              {p.kind === "room"
+                                ? "(Tür auf derselben Etage)"
+                                : "(optional)"}
+                              <input
+                                value={p.node ?? ""}
+                                onChange={(e) =>
+                                  change({ node: e.target.value || undefined })
+                                }
+                              />
+                            </label>
                             <label>
                               Öffnungszeiten
                               <input
