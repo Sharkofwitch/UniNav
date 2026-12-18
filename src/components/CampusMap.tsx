@@ -55,8 +55,8 @@ function style(context: Context[], dark: boolean): StyleSpecification {
         "#183c53",
         "#36393d",
         "#363f40",
-        "#464e50",
-        "#535b60",
+        "#495556",
+        "#849595",
         "#45505b",
       ]
     : [
@@ -104,7 +104,7 @@ function style(context: Context[], dark: boolean): StyleSpecification {
           ["exponential", 2],
           ["zoom"],
           15,
-          i ? 1.5 : 5,
+          i ? (dark ? 1.8 : 1.5) : 5,
           19,
           i ? 20 : 70,
         ],
@@ -397,9 +397,12 @@ export default function CampusMap(props: Props) {
               y + 22 > panel.top &&
               y - 22 < panel.bottom) ||
               (p.code.length > 16 && map.getZoom() < 17) ||
+              (dark && p.category === "parking" && map.getZoom() < 16) ||
               (x + w > innerWidth - 76 && y < 270) ||
               used.some(
-                (a) => Math.abs(a.y - y) < 44 && Math.abs(a.x - x) < w + a.w,
+                (a) =>
+                  Math.abs(a.y - y) < (dark ? 52 : 44) &&
+                  Math.abs(a.x - x) < w + a.w + (dark ? 8 : 0),
               )));
         el.style.display = hide ? "none" : "flex";
         if (!hide) used.push({ x, y, w });
@@ -451,7 +454,7 @@ export default function CampusMap(props: Props) {
       resize.disconnect();
       markers.forEach((m) => m.remove());
     };
-  }, [map, data, place, floor, demo, en, gps, pick, select]);
+  }, [map, data, place, floor, demo, dark, en, gps, pick, select]);
   useEffect(() => {
     if (!map?.getStyle()) return;
     map

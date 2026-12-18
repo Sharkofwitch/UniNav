@@ -78,6 +78,7 @@ export function Overview({
       size = Math.max(22, p.code.length * 4.5 + 10);
     if (
       p.code.length > 18 ||
+      (dark && p.category === "parking" && zoom <= 0) ||
       left < size ||
       left > w - size ||
       top < 26 ||
@@ -93,7 +94,8 @@ export function Overview({
     if (
       labels.some(
         (l) =>
-          Math.abs(l.top - top) < 44 && Math.abs(l.left - left) < l.size + size,
+          Math.abs(l.top - top) < (dark ? 52 : 44) &&
+          Math.abs(l.left - left) < l.size + size + (dark ? 8 : 0),
       )
     )
       continue;
