@@ -21,12 +21,13 @@
   gap: 12px;
 }
 .product nav {
-  height: 80px;
+  min-height: 72px;
+  flex-wrap: wrap;
   gap: 24px;
 }
 .product nav strong {
   margin-right: auto;
-  font-size: 1.45rem;
+  font-size: 1.25rem;
   letter-spacing: -0.05em;
 }
 .product a {
@@ -40,7 +41,7 @@
   text-decoration: underline;
 }
 .product a:focus-visible {
-  outline-color: currentColor;
+  outline: 3px solid #132d26;
   outline-offset: 4px;
 }
 .product nav a:last-child,
@@ -71,7 +72,15 @@
   background:
     radial-gradient(ellipse at 30% 55%, #264682, transparent 70%), #101c33;
   color: white;
-  --green: #1253b1;
+  --green: #c3deff;
+}
+.product .scene:nth-of-type(2) a {
+  color: #101c33;
+  outline-color: white;
+}
+.product section a:hover,
+.product nav a:last-child:hover {
+  filter: brightness(1.08);
 }
 .scene:nth-of-type(2) figure {
   order: -1;
@@ -88,14 +97,14 @@
 .product h2 {
   font-size: clamp(3rem, 6.6vw, 6rem);
   line-height: 1.01;
-  letter-spacing: -0.073em;
+  letter-spacing: -0.058em;
   text-wrap: balance;
   margin: 24px 0;
   font-weight: 730;
   overflow-wrap: anywhere;
 }
 .product h2 {
-  font-size: clamp(2.6rem, 5.5vw, 5.2rem);
+  font-size: clamp(2.4rem, 5.28vw, 4.8rem);
 }
 .product p {
   font-size: clamp(1rem, 1.55vw, 1.28rem);
@@ -118,14 +127,18 @@
   position: relative;
   justify-self: center;
   width: min(100%, 310px);
-  border-radius: 42px;
-  border: 7px solid #12231f;
+  --frame: 8px;
+  --curve: 44px;
+  border-radius: var(--curve);
+  border: var(--frame) solid #12231f;
   box-shadow:
+    0 0 0 1px #ffffff80,
     0 36px 64px #0f251f40,
     0 6px 12px #0f251f20;
 }
 .scene figure:before {
   content: "";
+  pointer-events: none;
   position: absolute;
   inset: -12% -70%;
   border: 1px solid currentColor;
@@ -140,7 +153,7 @@
 .scene img {
   width: 100%;
   height: auto;
-  border-radius: 35px;
+  border-radius: calc(var(--curve) - var(--frame));
   display: block;
 }
 .end {
@@ -160,7 +173,7 @@
 }
 @media (max-width: 720px) {
   .product nav {
-    height: 70px;
+    min-height: 64px;
     gap: 12px;
     font-size: 0.84rem;
   }
