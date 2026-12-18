@@ -24,7 +24,7 @@ import {
   Languages,
 } from "lucide-react";
 import { Offline } from "@/components/Offline";
-import { Overview } from "@/components/Overview";
+import { Overview, type OverviewFrame } from "@/components/Overview";
 import { Boundary } from "@/components/Boundary";
 import { Sheet } from "@/components/Sheet";
 import { PlacePreview } from "./PlacePreview";
@@ -105,6 +105,8 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   );
   const [members, pins] = useState<import("@/lib/live").Member[]>([]);
   const [view, setView] = useState(() => loadMap(demo));
+  const overview = useRef<OverviewFrame | undefined>(undefined);
+  const [previous, saveFrame] = useState<OverviewFrame>();
   function changeView(next: Options) {
     setView(next);
     store(`map:v1:${demo}`, [JSON.stringify(next)]);
@@ -240,6 +242,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         return;
       }
       stop();
+      saveFrame(overview.current);
       const ids = [
         p.id,
         ...read(data.id + "-recent").filter((id) => id !== p.id),
@@ -283,7 +286,9 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
     () =>
       category
         ? data.places.filter((p) => p.category === category)
-        : find(index, query).flatMap((id) => places.get(id) ?? []),
+        : query
+          ? find(index, query).flatMap((id) => places.get(id) ?? [])
+          : [],
     [query, index, places, category, data],
   );
   const groups = new Map<string, Place[]>();
@@ -417,6 +422,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         view.outside !== 1 ||
         view.outer !== "#687994" ? (
           <CampusMap
+            previous={previous}
             members={members}
             view={view}
             changeView={changeView}
@@ -445,6 +451,8 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
           />
         ) : (
           <Overview
+            previous={previous}
+            snapshotRef={overview}
             {...{ data, dark, en, select, report: mapStatus }}
             open={(center, zoom, gps) => {
               if (!gps) changeView({ ...view, pitch: 52 });

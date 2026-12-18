@@ -147,6 +147,56 @@ test("S12 S13 · check-in, consent, key isolation, offline stop", async ({
     await reader.close();
   }
 });
+test("S13 · two independent check-ins and individual withdrawal", async ({
+  page,
+  browser,
+}) => {
+  const guest = await browser.newPage({ locale: "de-DE" });
+  try {
+    await page.goto("/app");
+    await page.getByText("Live-Standort", { exact: true }).click();
+    await page.getByText("Gruppe erstellen").click();
+    await page.getByText("Teilen · QR").click();
+    const url = await page.locator(".poster small").innerText();
+    await page.keyboard.press("Escape");
+    await guest.goto(url);
+    await guest.getByText("Nur ansehen").click();
+    for (const [client, name] of [
+      [page, "Lina"],
+      [guest, "Sam"],
+    ] as const) {
+      await client.getByLabel("Anzeigename").fill(name);
+      await client
+        .getByLabel("Treffpunkt vorschlagen")
+        .selectOption("w461392076");
+      await client.getByLabel("Manueller Check-in").selectOption("w461392076");
+      await client.getByText("Check-in senden").click();
+      if (client === page) {
+        await expect(
+          guest.locator(".live strong").filter({ hasText: "Lina" }),
+        ).toBeVisible();
+        await expect(guest.getByText("Alle da", { exact: true })).toHaveCount(
+          0,
+        );
+      }
+    }
+    for (const client of [page, guest])
+      await expect(client.getByText("Alle da", { exact: true })).toBeVisible();
+    await guest.getByText("Teilen beenden").click();
+    await expect(guest.getByText("Beitrag gelöscht.")).toBeVisible();
+    await expect(page.getByText("Alle da", { exact: true })).toHaveCount(0);
+    await expect(
+      page.locator(".live strong").filter({ hasText: "Lina" }),
+    ).toBeVisible();
+    await expect(
+      page.locator(".live strong").filter({ hasText: "Sam" }),
+    ).toHaveCount(0);
+    await page.getByText("Teilen beenden").click();
+    await expect(page.getByText("Beitrag gelöscht.")).toBeVisible();
+  } finally {
+    await guest.close();
+  }
+});
 test("relay limits senders, packet size, write and delete credentials", async ({
   request,
   baseURL,

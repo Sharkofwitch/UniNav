@@ -13,6 +13,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { height, type Options } from "./MapOptions";
 
 type Props = {
+  previous?: import("./Overview").OverviewFrame;
   members: import("@/lib/live").Member[];
   view: Options;
   changeView: (view: Options) => void;
@@ -243,6 +244,7 @@ export default function CampusMap(props: Props) {
   }, [map, focus]);
   const [bearing, setBearing] = useState(0);
   const initial = props.initial;
+  const [entry] = useState(props.previous);
   const { view } = props;
   const [gps, position] = useState<Point | undefined>(
     initial?.gps ? initial.center : undefined,
@@ -280,8 +282,8 @@ export default function CampusMap(props: Props) {
       const m = (instance = new GLMap({
         container: container.current!,
         style: style(context, dark),
-        center: data.center,
-        zoom: data.zoom,
+        center: entry?.center ?? data.center,
+        zoom: entry?.mapZoom ?? data.zoom,
         minZoom: 14,
         maxZoom: 21,
         attributionControl: false,
@@ -318,7 +320,7 @@ export default function CampusMap(props: Props) {
       ac.abort();
       instance?.remove();
     };
-  }, [data, dark, demo, en]);
+  }, [data, dark, demo, en, entry]);
   useEffect(() => {
     if (!map || !map.getContainer().isConnected || !map.getStyle()) return;
     const building = floor && data.levels.find((l) => l.id === floor)?.building;

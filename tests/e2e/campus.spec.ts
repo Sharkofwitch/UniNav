@@ -1,6 +1,32 @@
 import { test, expect } from "@playwright/test";
 import { evidence } from "./evidence";
 test.use({ locale: "de-DE", permissions: [] });
+test("LK-012 · restore overview after opening an outdoor place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/app");
+  await page.getByLabel("Zoom +", { exact: true }).click();
+  await page.mouse.move(150, 300);
+  await page.mouse.down();
+  await page.mouse.move(193, 327, { steps: 10 });
+  await page.mouse.up();
+  const frame = () =>
+    page
+      .locator(".overview")
+      .evaluate((el) => [el.style.backgroundPosition, el.style.backgroundSize]);
+  const before = await frame();
+  await page.getByRole("searchbox").fill("Audimax");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#place-title")).toHaveText("Audimax");
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await page
+    .getByRole("region", { name: "Audimax" })
+    .getByLabel("Schließen", { exact: true })
+    .click();
+  await expect(page.locator(".overview")).toBeVisible();
+  expect(await frame()).toEqual(before);
+});
 for (const width of [390, 820, 1440])
   for (const colorScheme of ["light", "dark"] as const) {
     test(`Campus ${width} ${colorScheme}`, async ({ page }) => {

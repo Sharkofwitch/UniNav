@@ -1,8 +1,22 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { LocateFixed, Minus, Plus, MapPinned } from "lucide-react";
 import type { Campus, Place, Point } from "@/lib/model";
+export type OverviewFrame = {
+  pan: Point;
+  zoom: number;
+  center: Point;
+  mapZoom: number;
+};
 export function Overview({
+  previous,
+  snapshotRef,
   data,
   dark,
   en,
@@ -10,6 +24,8 @@ export function Overview({
   open,
   report,
 }: {
+  previous?: OverviewFrame;
+  snapshotRef: RefObject<OverviewFrame | undefined>;
   data: Campus;
   dark: boolean;
   en: boolean;
@@ -22,11 +38,24 @@ export function Overview({
   const [panel, setPanel] = useState<DOMRect>();
   const [w, h] = bounds;
   const mobile = w <= 700;
-  const [pan, move] = useState<Point>([0, 0]);
-  const [zoom, set] = useState(0);
+  const [pan, move] = useState<Point>(previous?.pan ?? [0, 0]);
+  const [zoom, set] = useState(previous?.zoom ?? 0);
   const scale = 1.18 * 2 ** zoom;
   const x = w / 2 + (mobile ? 0 : 175) + pan[0],
     y = h * (mobile ? 0.29 : 0.5) + pan[1];
+  // Match SVG metres to the 512-pixel Mercator world at zoom zero.
+  const mapZoom = Math.log2((scale * 69000 * 360) / 512);
+  useLayoutEffect(() => {
+    snapshotRef.current = {
+      pan,
+      zoom,
+      mapZoom,
+      center: [
+        8.771 + (w / 2 - x) / scale / 69000,
+        51.708 + (y - h / 2) / scale / 111200,
+      ],
+    };
+  }, [snapshotRef, pan, zoom, mapZoom, w, h, x, y, scale]);
   const drag = useRef<Point | undefined>(undefined);
   const moved = useRef(false);
   useEffect(() => {
@@ -196,7 +225,7 @@ export function Overview({
                 8.771 - pan[0] / scale / 69000,
                 51.708 + pan[1] / scale / 111200,
               ],
-              16.8 + zoom,
+              mapZoom,
             )
           }
         >
