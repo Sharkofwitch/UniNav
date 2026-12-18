@@ -52,6 +52,38 @@ for (const name of ["admin", "editor", "viewer"]) {
       room.building = "W";
       expect((await post(draft)).status()).toBe(403);
       room.building = "O";
+      if (name === "editor") {
+        const ownRing = room.ring;
+        room.ring = data.places.find(
+          (p: { id: string }) => p.id === "W2.267",
+        ).ring;
+        expect((await post(draft)).status()).toBe(403);
+        room.ring = ownRing;
+        const foreign = {
+          ...data.edges[0],
+          id: "cross-building",
+          kind: "hall",
+          from: "O0h",
+          to: "W0h",
+          verified: false,
+        };
+        expect(
+          (
+            await post({
+              ...draft,
+              data: { ...data, edges: [...data.edges, foreign] },
+            })
+          ).status(),
+        ).toBe(403);
+        const other = await request.post(
+          api + "?kind=plan&campus=simulation&scope=W",
+          {
+            headers: { ...headers, "content-type": "image/png" },
+            data: Buffer.from("not an image"),
+          },
+        );
+        expect(other.status()).toBe(403);
+      }
     }
     room.name = "Redaktion";
     if (name === "editor") delete room.capacity;
@@ -122,10 +154,31 @@ for (const width of [390, 820, 1440])
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme });
       await page.goto("/admin");
-      await page.getByLabel("Benutzername").fill("admin");
-      await page.getByLabel("Passwort").fill(password("admin"));
-      await page.getByText("Anmelden").click();
+      const login = async (name: string) => {
+        await page.getByLabel("Benutzername").fill(name);
+        await page.getByLabel("Passwort").fill(password(name));
+        await page.getByText("Anmelden").click();
+      };
+      const scoped = colorScheme === "dark";
+      await login(scoped ? "editor" : "admin");
       await page.getByRole("button", { name: "Karte", exact: true }).click();
+      await expect(page.locator(".drawing")).toBeInViewport();
+      for (const strip of await page
+        .locator(".admin-strip,.work .chipbar")
+        .all())
+        expect(
+          await strip.evaluate((el) => el.scrollWidth - el.clientWidth),
+        ).toBeLessThanOrEqual(1);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      await page.screenshot({
+        path: evidence(`editor-entry/${width}-${colorScheme}`),
+      });
+      if (scoped)
+        await expect(
+          page.getByLabel("Etage", { exact: true }).locator("option"),
+        ).toHaveCount(2);
       const plan = await sharp({
         create: { width: 600, height: 440, channels: 3, background: "#e1e9fa" },
       })
@@ -145,9 +198,9 @@ for (const width of [390, 820, 1440])
           position: { x: (x * box.width) / 600, y: (y * box.height) / 440 },
         });
       }
-      await click(90, 60);
-      await click(510, 60);
-      await click(90, 360);
+      await click(130, 110);
+      await click(470, 110);
+      await click(130, 330);
       await page.getByText("Ausrichten", { exact: true }).click();
       await expect(page.getByText("Deckkraft")).toBeVisible();
       await page.getByRole("button", { name: "Raum", exact: true }).click();
@@ -174,6 +227,13 @@ for (const width of [390, 820, 1440])
       const live = async () =>
         JSON.stringify(await (await request.get("/api/campus?demo")).json());
       expect(await live()).not.toContain("DEMO-QA");
+      if (scoped) {
+        await expect(
+          page.getByText("Veröffentlichen", { exact: true }),
+        ).toHaveCount(0);
+        await page.getByText("Abmelden").click();
+        await login("admin");
+      }
       page.on("dialog", (d) => d.accept());
       await page.getByText("Veröffentlichen", { exact: true }).click();
       await expect.poll(live).toContain("DEMO-QA");

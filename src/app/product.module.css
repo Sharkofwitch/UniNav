@@ -1,0 +1,235 @@
+.product {
+  background: #f5f7f2;
+  color: #132d26;
+  font-family: var(--inter), system-ui, sans-serif;
+  overflow: clip;
+  --green: #006746;
+}
+.product nav,
+.product footer,
+.scene,
+.end {
+  width: min(1160px, 92%);
+  margin: auto;
+}
+.product nav,
+.product footer,
+.product nav strong,
+.product a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.product nav {
+  min-height: 72px;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.product nav strong {
+  margin-right: auto;
+  font-size: 1.25rem;
+  letter-spacing: -0.05em;
+}
+.product a {
+  color: inherit;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+  width: fit-content;
+}
+.product a:hover {
+  text-decoration: underline;
+}
+.product a:focus-visible {
+  outline: 3px solid #132d26;
+  outline-offset: 4px;
+}
+.product nav a:last-child,
+.product section a {
+  padding: 12px 21px;
+  border-radius: 32px;
+  background: var(--green);
+  color: white;
+}
+.scene,
+.end {
+  padding: clamp(28px, 5vw, 76px);
+  border-radius: clamp(28px, 5vw, 62px);
+  margin-bottom: 28px;
+}
+.scene {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 32px;
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 86% 30%, #bbefac, transparent 58%), #e4f2dc;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.scene:nth-of-type(2) {
+  background:
+    radial-gradient(ellipse at 30% 55%, #264682, transparent 70%), #101c33;
+  color: white;
+  --green: #c3deff;
+}
+.product .scene:nth-of-type(2) a {
+  color: #101c33;
+  outline-color: white;
+}
+.product section a:hover,
+.product nav a:last-child:hover {
+  filter: brightness(1.08);
+}
+.scene:nth-of-type(2) figure {
+  order: -1;
+}
+.scene:nth-of-type(3) {
+  background: linear-gradient(140deg, #f3eadc, #ffcf9f);
+}
+.scene strong {
+  font-size: 0.875rem;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.scene h1,
+.product h2 {
+  font-size: clamp(3rem, 6.6vw, 6rem);
+  line-height: 1.01;
+  letter-spacing: -0.058em;
+  text-wrap: balance;
+  margin: 24px 0;
+  font-weight: 730;
+  overflow-wrap: anywhere;
+}
+.product h2 {
+  font-size: clamp(2.4rem, 5.28vw, 4.8rem);
+}
+.product p {
+  font-size: clamp(1rem, 1.55vw, 1.28rem);
+  line-height: 1.52;
+  color: inherit;
+  max-width: 39ch;
+}
+.product section a {
+  margin-top: 30px;
+  font-size: 1.04rem;
+  min-height: 54px;
+}
+.product small {
+  display: block;
+  color: inherit;
+  margin-top: 20px;
+  line-height: 1.5;
+}
+.scene figure {
+  position: relative;
+  justify-self: center;
+  width: min(100%, 310px);
+  --frame: 8px;
+  --curve: 44px;
+  border-radius: var(--curve);
+  border: var(--frame) solid #12231f;
+  box-shadow:
+    0 0 0 1px #ffffff80,
+    0 36px 64px #0f251f40,
+    0 6px 12px #0f251f20;
+}
+.scene figure:before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -12% -70%;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.13;
+  transform: rotate(35deg);
+  box-shadow:
+    0 0 0 50px #ffffff40,
+    0 0 0 110px #ffffff50;
+  z-index: -1;
+}
+.scene img {
+  width: 100%;
+  height: auto;
+  border-radius: calc(var(--curve) - var(--frame));
+  display: block;
+}
+.end {
+  text-align: center;
+  padding-block: 90px;
+}
+.end p,
+.end a {
+  margin-inline: auto;
+}
+.product footer {
+  flex-wrap: wrap;
+  border-top: 1px solid #bbc9c1;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  padding: 24px 0 44px;
+}
+@media (max-width: 720px) {
+  .product nav {
+    min-height: 64px;
+    gap: 12px;
+    font-size: 0.84rem;
+  }
+  .product nav strong {
+    font-size: 1.1rem;
+    gap: 5px;
+  }
+  .product nav a:last-child {
+    padding: 8px 11px;
+  }
+  .scene {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 36px 20px;
+    gap: 30px;
+  }
+  .scene:nth-of-type(2) figure {
+    order: 0;
+  }
+  .scene h1,
+  .product h2 {
+    font-size: clamp(2.2rem, 11vw, 4rem);
+    margin: 18px auto;
+  }
+  .scene figure {
+    width: min(86%, 285px);
+  }
+  .scene a {
+    margin-inline: auto;
+  }
+  .product section a {
+    margin-top: 20px;
+  }
+  .product small {
+    margin-top: 14px;
+  }
+  .scene strong {
+    font-size: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 721px) {
+  @supports (animation-timeline: view()) {
+    .scene figure {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    @keyframes drift {
+      from {
+        transform: translateY(32px) rotate(3deg);
+      }
+      to {
+        transform: translateY(-32px) rotate(-3deg);
+      }
+    }
+  }
+}

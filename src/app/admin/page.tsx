@@ -18,6 +18,13 @@ type State = {
 const tabs = ["Orte", "Karte", "Rundumblick", "Daten", "Verlauf"];
 function diff(a: Campus, b: Campus) {
   const changes: string[] = [];
+  const labels = {
+    places: "Ort",
+    levels: "Etage",
+    nodes: "Wegpunkt",
+    edges: "Verbindung",
+    panoramas: "Panorama",
+  };
   for (const key of [
     "places",
     "levels",
@@ -25,13 +32,23 @@ function diff(a: Campus, b: Campus) {
     "edges",
     "panoramas",
   ] as const) {
-    const prev = new Map((a[key] ?? []).map((r) => [r.id, JSON.stringify(r)]));
+    const prev = new Map((a[key] ?? []).map((r) => [r.id, r] as const));
+    function describe(row: NonNullable<Campus[typeof key]>[number]) {
+      if ("code" in row) return `${row.code} · ${row.name}`;
+      if ("ordinal" in row) return `${row.building} · ${row.name}`;
+      if ("from" in row) return `${row.from} → ${row.to}`;
+      if ("place" in row) return row.place;
+      return `${row.level ?? "Außenbereich"} · ${row.id}`;
+    }
     for (const row of b[key] ?? []) {
-      if (prev.get(row.id) !== JSON.stringify(row))
-        changes.push(`${prev.has(row.id) ? "~" : "+"} ${key}: ${row.id}`);
+      if (JSON.stringify(prev.get(row.id)) !== JSON.stringify(row))
+        changes.push(
+          `${labels[key]} ${prev.has(row.id) ? "geändert" : "ergänzt"}: ${describe(row)}`,
+        );
       prev.delete(row.id);
     }
-    for (const id of prev.keys()) changes.push(`− ${key}: ${id}`);
+    for (const row of prev.values())
+      changes.push(`${labels[key]} entfernt: ${describe(row)}`);
   }
   if (
     a.name !== b.name ||
@@ -118,7 +135,7 @@ export default function Admin() {
           <button
             type="button"
             onClick={() => {
-              location.href = new URL("/", location.origin).href;
+              location.href = new URL("/app", location.origin).href;
             }}
           >
             Zur Karte
@@ -242,53 +259,62 @@ function Workspace({ state, action, report, busy }: Props) {
             <option value="simulation">Demo</option>
             <option value="upb">Paderborn · OSM</option>
           </select>
-          {tabs
-            .filter((x) => admin || ["Orte", "Verlauf"].includes(x))
-            .map((x) => (
+          <nav className="admin-strip" aria-label="Bereiche">
+            {tabs
+              .filter(
+                (x) =>
+                  admin ||
+                  (!viewer && x === "Karte") ||
+                  ["Orte", "Verlauf"].includes(x),
+              )
+              .map((x) => (
+                <button
+                  key={x}
+                  aria-pressed={tab === x}
+                  onClick={() => {
+                    open(x);
+                    inspect(undefined);
+                    if (x === "Daten") edit(serialize(data, "json"));
+                  }}
+                >
+                  {x}
+                </button>
+              ))}
+          </nav>
+          <div className="admin-strip">
+            <small>
+              Entwurf v{version} ·{" "}
+              {data === state.data ? "Gespeichert" : "Lokal geändert"}
+            </small>
+            {!viewer && (
+              <>
+                <button disabled={!past.length} onClick={() => undo()}>
+                  Zurück · ⌘Z
+                </button>
+                <button disabled={!future.length} onClick={() => undo(true)}>
+                  Wiederholen · ⇧⌘Z
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => action({ action: "draft", version, data })}
+                >
+                  Entwurf speichern
+                </button>
+              </>
+            )}
+            {admin && (
               <button
-                key={x}
-                aria-pressed={tab === x}
+                className="primary"
+                disabled={busy || !!errors.length || !changes.length}
                 onClick={() => {
-                  open(x);
-                  inspect(undefined);
-                  if (x === "Daten") edit(serialize(data, "json"));
+                  if (confirm("Diesen Stand veröffentlichen?"))
+                    void action({ action: "publish", version, data });
                 }}
               >
-                {x}
+                Veröffentlichen
               </button>
-            ))}
-          <small>
-            Entwurf v{version} ·{" "}
-            {data === state.data ? "Gespeichert" : "Lokal geändert"}
-          </small>
-          {!viewer && (
-            <>
-              <button disabled={!past.length} onClick={() => undo()}>
-                Zurück · ⌘Z
-              </button>
-              <button disabled={!future.length} onClick={() => undo(true)}>
-                Wiederholen · ⇧⌘Z
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => action({ action: "draft", version, data })}
-              >
-                Entwurf speichern
-              </button>
-            </>
-          )}
-          {admin && (
-            <button
-              className="primary"
-              disabled={busy || !!errors.length || !changes.length}
-              onClick={() => {
-                if (confirm("Diesen Stand veröffentlichen?"))
-                  void action({ action: "publish", version, data });
-              }}
-            >
-              Veröffentlichen
-            </button>
-          )}
+            )}
+          </div>
         </aside>
         <div className="work">
           {data.id === "simulation" && (
@@ -358,7 +384,71 @@ function Workspace({ state, action, report, busy }: Props) {
               ) && <p>Keine passenden Orte.</p>}
             </section>
           )}
-          {tab === "Karte" && <PlanEditor {...{ data, update, report }} />}
+          {tab === "Karte" && !viewer && (
+            <PlanEditor
+              scope={admin ? undefined : user.scope}
+              {...{ data, update, report }}
+            />
+          )}
+          {admin && tab === "Karte" && (
+            <details>
+              <summary>Zeitweilige Wegsperrung</summary>
+              <p>
+                Wirksam nach Veröffentlichung und Aktualisierung der Karte.
+                Ortszeit dieses Geräts.
+              </p>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const values = new FormData(event.currentTarget);
+                  const until = new Date(String(values.get("until"))).getTime();
+                  if (!Number.isFinite(until) || until <= Date.now()) {
+                    report("Bitte einen zukünftigen Zeitpunkt wählen.");
+                    return;
+                  }
+                  update({
+                    ...data,
+                    edges: data.edges.map((e) =>
+                      e.id === values.get("edge")
+                        ? { ...e, closedUntil: until }
+                        : e,
+                    ),
+                  });
+                }}
+              >
+                <label>
+                  Abschnitt
+                  <select name="edge" required>
+                    {data.edges.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.id} · {e.from} → {e.to}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Gesperrt bis
+                  <input name="until" type="datetime-local" required />
+                </label>
+                <button type="submit">Sperrung vormerken</button>
+              </form>
+              {data.edges
+                .filter((e) => e.closedUntil)
+                .map((e) => (
+                  <button
+                    key={e.id}
+                    onClick={() => {
+                      const next = structuredClone(data);
+                      delete next.edges.find((x) => x.id === e.id)!.closedUntil;
+                      update(next);
+                    }}
+                  >
+                    {e.id} · {new Date(e.closedUntil!).toLocaleString()} ·
+                    Sperrung entfernen
+                  </button>
+                ))}
+            </details>
+          )}
           {tab === "Rundumblick" && (
             <section className="block">
               <h2>Rundumblick</h2>
@@ -603,8 +693,8 @@ function Workspace({ state, action, report, busy }: Props) {
             ohne Rundumblick
           </p>
           <h3>{changes.length} Änderungen zu Live</h3>
-          {changes.slice(0, 25).map((x) => (
-            <small key={x}>{x}</small>
+          {changes.slice(0, 25).map((x, i) => (
+            <small key={`${i}:${x}`}>{x}</small>
           ))}
         </aside>
       </div>

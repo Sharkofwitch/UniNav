@@ -16,7 +16,7 @@ for (const width of [390, 1440])
       });
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ colorScheme });
-      await page.goto("/");
+      await page.goto("/app");
       await expect(page.getByText("Offline verfügbar")).toBeAttached({
         timeout: 15000,
       });

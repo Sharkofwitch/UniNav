@@ -1,15 +1,49 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { instructions, nearest, route, type Profile } from "@/lib/routing";
+import { useEffect, useMemo, useState, useEffectEvent } from "react";
+import { locate, deviation } from "@/lib/progress";
+import {
+  instructions,
+  nearest,
+  profiles,
+  type Profile,
+  type Route,
+  type RouteOverlay,
+  type Comparison,
+} from "@/lib/routing";
 import type { Campus, Place, Point } from "@/lib/model";
 import { ArrowDownUp, X } from "lucide-react";
 import { Share } from "./Share";
+import { Avoid, useAvoid } from "./Avoid";
+
+function duration(seconds: number) {
+  const total = Math.round(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} min`;
+}
+function Arrival({ seconds, en }: { seconds: number; en: boolean }) {
+  const [now, tick] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => tick(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <span>
+      {en ? "Arrival" : "Ankunft"}{" "}
+      {new Date(now + seconds * 1000).toLocaleTimeString(
+        en ? "en-GB" : "de-DE",
+        { hour: "2-digit", minute: "2-digit" },
+      )}
+    </span>
+  );
+}
 
 export function Directions({
-  data,
+  data: campus,
+  personal,
+  saveRules,
   en,
   destination,
   close,
+  center,
   draw,
   pick,
   picking,
@@ -18,10 +52,13 @@ export function Directions({
   level,
 }: {
   data: Campus;
+  personal: import("@/lib/personal").Personal;
+  saveRules: (rules: import("@/lib/avoid").Rule[]) => boolean;
   en: boolean;
   destination: Place;
   close: () => void;
-  draw: (lines?: Point[][]) => void;
+  center: () => void;
+  draw: (lines?: RouteOverlay) => void;
   pick: (active: boolean) => void;
   picking: boolean;
   point?: Point;
@@ -29,24 +66,111 @@ export function Directions({
   level: (f?: string) => void;
 }) {
   const t = (de: string, eng: string) => (en ? eng : de);
+  const data = useMemo(
+    () => ({ ...campus, walkingSpeed: personal.speed }),
+    [campus, personal.speed],
+  );
   const demo = data.provenance === "demo";
+  const lengthText = (meters: number) =>
+    personal.units === "ft"
+      ? `${Math.round(meters / 0.3048)} ft`
+      : `${Math.round(meters)} m`;
   const params = new URLSearchParams(location.search);
   const [start, from] = useState(params.get("from") ?? (demo ? "bus" : ""));
   const [end, to] = useState(destination.id);
+  const [via, setVia] = useState(() => params.getAll("via").slice(0, 3));
+  const [weights, setWeights] = useState({ stairs: 0, uncovered: 0 });
   const [profile, change] = useState<Profile>(
-    params.get("profile") === "stepfree"
-      ? "stepfree"
-      : params.get("profile") === "covered"
-        ? "covered"
-        : "standard",
+    () => profiles.find((p) => p === params.get("profile")) ?? personal.profile,
   );
+  const wishes =
+    profile === "standard" && (weights.stairs || weights.uncovered)
+      ? weights
+      : undefined;
+  const criteria: Record<Profile, [string, string]> = {
+    standard: [
+      t("Schnellste", "Fastest"),
+      t(
+        "Kürzeste Gehzeit inklusive Wartezeiten.",
+        "Least travel time, including waits.",
+      ),
+    ],
+    shortest: [
+      t("Kürzeste", "Shortest"),
+      t(
+        "Der kürzeste Weg in Metern, auch wenn er länger dauert.",
+        "Shortest distance, even if it takes longer.",
+      ),
+    ],
+    easy: [
+      t("Einfachste", "Simplest"),
+      t(
+        "Bevorzugt weniger Abbiegungen und Etagenwechsel.",
+        "Prefers fewer turns and floor changes.",
+      ),
+    ],
+    relaxed: [
+      t("Gemütlich", "Relaxed"),
+      t(
+        "Bevorzugt Wege ohne Treppen. Höchstens 60 % mehr Zeit als der schnellste erlaubte Weg.",
+        "Prefers paths without stairs. At most 60% longer than the fastest allowed route.",
+      ),
+    ],
+    covered: [
+      t("Überdacht", "Covered"),
+      t(
+        "Bevorzugt als überdacht markierte Abschnitte.",
+        "Prefers segments marked as covered.",
+      ),
+    ],
+    stepfree: [
+      t("Barrierefrei", "Step-free"),
+      t(
+        "Nur stufenlose Wege ab 90 cm Breite.",
+        "Only step-free paths at least 90 cm wide.",
+      ),
+    ],
+  };
   const [note, notify] = useState("");
   const [local, setPoint] = useState<Point>();
   const [step, advance] = useState(-1);
+  const planning = step < 0;
+  const [checkedAt, checkClosures] = useState(Date.now);
+  const expiry = data.edges.reduce(
+    (next, edge) =>
+      edge.closedUntil && edge.closedUntil > checkedAt
+        ? Math.min(next, edge.closedUntil)
+        : next,
+    Infinity,
+  );
+  useEffect(() => {
+    if (!planning || !Number.isFinite(expiry)) return;
+    const timer = setTimeout(
+      () => checkClosures(Date.now()),
+      Math.max(0, Math.min(2147483647, expiry - Date.now())),
+    );
+    return () => clearTimeout(timer);
+  }, [planning, expiry, checkedAt]);
+  const routingData = useMemo(
+    () => ({
+      ...data,
+      edges: data.edges.filter(
+        (edge) => !edge.closedUntil || edge.closedUntil <= checkedAt,
+      ),
+    }),
+    [data, checkedAt],
+  );
+  const avoid = useAvoid(personal.avoid ?? [], saveRules, step >= 0);
+  const { rules, paused } = avoid;
   const [follow, watch] = useState(false);
   const options = data.places.filter((p) => p.node);
+  const placeName = (id: string) => {
+    const p = options.find((p) => p.id === id);
+    if (!p) return id;
+    return p.kind === "room" ? p.code : en ? p.en : p.name;
+  };
   const source = local ?? point;
-  const { origin, goal, result } = useMemo(() => {
+  const { origin, goal } = useMemo(() => {
     const a = source
       ? nearest(data, source)?.id
       : data.places.find((p) => p.id === start)?.node;
@@ -54,26 +178,181 @@ export function Directions({
     return {
       origin: a,
       goal: b,
-      result: a && b ? route(data, a, b, profile) : null,
     };
-  }, [data, source, start, end, profile]);
-  const steps = result ? instructions(data, result, en) : [];
+  }, [data, source, start, end]);
+  const request = useMemo(
+    () =>
+      origin && goal
+        ? {
+            data: routingData,
+            start: origin,
+            end: goal,
+            via: via
+              .filter(Boolean)
+              .map((id) => data.places.find((p) => p.id === id)?.node ?? ""),
+            wishes,
+            profile,
+            exclude: paused ? [] : rules.map((r) => r.target),
+          }
+        : undefined,
+    [data, routingData, origin, goal, profile, rules, paused, via, wishes],
+  );
+  const [answer, receive] = useState<{
+    request: Comparison;
+    routes?: Route[];
+    conflict?: boolean;
+  }>();
+  const [variant, choose] = useState(() => Number(params.get("variant") ?? 0));
+  useEffect(() => {
+    if (!request) return;
+    let worker: Worker | undefined;
+    let cancelled = false;
+    const finish = (result?: { routes: Route[]; conflict: boolean }) => {
+      if (!cancelled) receive({ request, ...result });
+      worker?.terminate();
+    };
+    try {
+      worker = new Worker(new URL("./routes.worker.ts", import.meta.url));
+      worker.onmessage = ({
+        data,
+      }: MessageEvent<{ routes: Route[]; conflict: boolean }>) => finish(data);
+      worker.onerror = () => finish();
+      worker.onmessageerror = () => finish();
+      worker.postMessage(request);
+    } catch {
+      queueMicrotask(() => finish());
+    }
+    return () => {
+      cancelled = true;
+      worker?.terminate();
+    };
+  }, [request]);
+  const current = request && answer?.request === request ? answer : undefined;
+  const routes = current?.routes;
+  const selected = routes?.[variant] ? variant : 0;
+  const result = routes?.[selected];
+  const [tracked, track] = useState<{
+    route: Route;
+    leg: number;
+    fraction: number;
+    passed: number;
+    arrived: boolean;
+  }>();
+  const steps = result ? instructions(data, result, en, profile) : [];
+  const focus = result?.legs[steps[step]?.first]?.from.position;
   const levels = [
     ...new Set(result?.legs.flatMap((l) => [l.from.level, l.to.level])),
   ];
   useEffect(() => {
-    draw(
-      result?.legs
-        .filter(
-          (l) => l.from.level === floor || (l.to.level === floor && !!floor),
+    if (!routes) return;
+    draw({
+      focus,
+      transitions: routes[selected]?.legs.flatMap(({ from, to }) => {
+        if (
+          !from.level ||
+          !to.level ||
+          from.level === to.level ||
+          (from.level !== floor && to.level !== floor)
         )
-        .map((l) => [l.from.position, l.to.position]),
-    );
+          return [];
+        const a = data.levels.find((l) => l.id === from.level),
+          b = data.levels.find((l) => l.id === to.level);
+        return a && b
+          ? [
+              {
+                node: floor === from.level ? from.id : to.id,
+                from: a.ordinal,
+                to: b.ordinal,
+              },
+            ]
+          : [];
+      }),
+      choose: step < 0 ? choose : undefined,
+      segments: routes.flatMap((r, index) =>
+        step >= 0 && index !== selected
+          ? []
+          : r.legs
+              .filter(
+                (l) =>
+                  l.from.level === floor || (l.to.level === floor && !!floor),
+              )
+              .map((l) => ({
+                points: [l.from.position, l.to.position],
+                index,
+                active: index === selected,
+              })),
+      ),
+    });
     return () => draw(undefined);
-  }, [draw, result, floor]);
+  }, [draw, routes, selected, floor, step, focus, data.levels]);
+  const fix = useEffectEvent(
+    (position: Point, accuracy: number, count: number) => {
+      if (
+        !Number.isFinite(accuracy) ||
+        accuracy < 0 ||
+        accuracy > 25 ||
+        !position.every(Number.isFinite)
+      ) {
+        notify(t("Standort zu ungenau.", "Location too imprecise."));
+        if (step < 0) setPoint(undefined);
+        return 0;
+      }
+      if (step < 0) {
+        notify("");
+        setPoint(position);
+        return 0;
+      }
+      if (!result || !steps[step]) return 0;
+      const passed = tracked?.route === result ? tracked.passed : 0;
+      const match = locate(
+        result,
+        position,
+        accuracy,
+        steps[step].first,
+        request?.via ?? [],
+        passed,
+      );
+      const misses = deviation(count, match.gap, accuracy);
+      if (misses >= 3) {
+        if (!nearest(data, position)) {
+          notify(
+            t(
+              "Abseits des Wegenetzes. Route bleibt erhalten.",
+              "Outside the path network. Keeping route.",
+            ),
+          );
+          return 0;
+        }
+        notify(
+          t("Route bei Abweichung neu berechnet.", "Rerouted after deviation."),
+        );
+        choose(0);
+        if (passed) setVia(via.filter(Boolean).slice(passed));
+        advance(0);
+        setPoint(position);
+        return 0;
+      }
+      notify(
+        misses ? t("Abweichung wird geprüft …", "Checking deviation…") : "",
+      );
+      if (match.gap < 15) {
+        track({ route: result, ...match });
+        if (match.arrived) watch(false);
+        else if (match.passed > passed)
+          notify(t("Zwischenziel erreicht.", "Stop reached."));
+        const index = steps.findLastIndex((s) => s.first <= match.leg);
+        if (index > step && !steps[index].level) advance(index);
+      }
+      return misses;
+    },
+  );
   useEffect(() => {
     if (!follow || demo) return;
+    let listening = true;
+    let misses = 0,
+      last = -1;
     const stop = () => {
+      if (!listening) return;
       watch(false);
       setPoint(undefined);
       advance(-1);
@@ -88,19 +367,29 @@ export function Directions({
       return;
     }
     const id = navigator.geolocation.watchPosition(
-      ({ coords }) => {
-        if (coords.accuracy > 25) {
-          notify(en ? "Location too imprecise." : "Standort zu ungenau.");
-          setPoint(undefined);
+      ({ coords, timestamp }) => {
+        if (
+          !listening ||
+          !Number.isFinite(timestamp) ||
+          timestamp <= last ||
+          timestamp > Date.now() ||
+          Date.now() - timestamp > 30000
+        )
           return;
-        }
-        notify("");
-        setPoint([coords.longitude, coords.latitude]);
+        last = timestamp;
+        misses = fix(
+          [coords.longitude, coords.latitude],
+          coords.accuracy,
+          misses,
+        );
       },
       stop,
       { enableHighAccuracy: true, timeout: 10000 },
     );
-    return () => navigator.geolocation.clearWatch(id);
+    return () => {
+      listening = false;
+      navigator.geolocation.clearWatch(id);
+    };
   }, [demo, follow, en]);
   function field(value: string, set: (id: string) => void, name: string) {
     return (
@@ -111,6 +400,8 @@ export function Directions({
           value={value}
           onChange={(e) => {
             set(e.target.value);
+            avoid.resetTrip();
+            choose(0);
             advance(-1);
           }}
         >
@@ -124,14 +415,199 @@ export function Directions({
       </label>
     );
   }
+  function goToStep(index: number) {
+    if (index > 0 || steps[index].level) watch(false);
+    advance(index);
+    level(steps[index].level);
+    document.querySelector(".sheet .scroll")?.scrollTo(0, 0);
+  }
+  const active = steps[step];
+  if (active) {
+    const remaining = steps.slice(step);
+    let walked = 0;
+    if (
+      follow &&
+      result &&
+      tracked?.route === result &&
+      tracked.leg >= active.first
+    ) {
+      for (let i = active.first; i <= tracked.leg; i++)
+        walked +=
+          result.legs[i].edge.length *
+          (i === tracked.leg ? tracked.fraction : 1);
+    }
+    const left = Math.max(0, active.length - walked);
+    const seconds =
+      remaining.reduce((total, s) => total + s.seconds, 0) -
+      active.seconds * (1 - left / (active.length || 1));
+    const distance =
+      remaining.reduce((total, s) => total + s.length, 0) - walked;
+    const next = steps[step + 1];
+    const finish = () => {
+      watch(false);
+      setPoint(undefined);
+      close();
+    };
+    const floorName = active.level
+      ? `${t("Etage", "Floor")} ${data.levels.find((l) => l.id === active.level)?.ordinal}`
+      : t("Draußen", "Outside");
+    if (result && tracked?.route === result && tracked.arrived)
+      return (
+        <section className="guidance" aria-label={t("Wegführung", "Guidance")}>
+          <h2 role="status">
+            {t("Ziel erreicht", "Arrived")} · {placeName(end)}
+          </h2>
+          <p>
+            {t(
+              "Außenortung beendet. Der Eingang ist ungeprüft.",
+              "Outdoor tracking stopped. The entrance is unverified.",
+            )}
+          </p>
+          <button onClick={finish}>{t("Beenden", "Finish")}</button>
+        </section>
+      );
+    return (
+      <section aria-label={t("Wegführung", "Guidance")} className="guidance">
+        <div aria-live="polite" aria-atomic="true">
+          <small>
+            {floorName} · {step + 1} / {steps.length} · {placeName(end)}
+          </small>
+          <h2>
+            {active.label} · {lengthText(left)}
+          </h2>
+          <p>
+            {next
+              ? `${t("Danach", "Next")}: ${next.label}`
+              : t("Letzter Abschnitt", "Final segment")}
+          </p>
+        </div>
+        <strong>
+          <Arrival seconds={seconds} en={en} /> ·{" "}
+          {Math.max(1, Math.ceil(seconds / 60))} min · {lengthText(distance)}
+        </strong>
+        {follow && note && <small role="status">{note}</small>}
+        <div className="group">
+          <button className="end-guidance" onClick={finish}>
+            {t("Beenden", "Finish")}
+          </button>
+          {next && (
+            <button className="primary" onClick={() => goToStep(step + 1)}>
+              {follow
+                ? t("Manuell weiter", "Continue manually")
+                : t("Weiter", "Next")}
+            </button>
+          )}
+        </div>
+        <button onClick={center}>
+          {t("Schritt zentrieren", "Center step")}
+        </button>
+        {follow && (
+          <button
+            onClick={() => {
+              watch(false);
+              advance(-1);
+              setPoint(undefined);
+            }}
+          >
+            {t("Ortung stoppen", "Stop location")}
+          </button>
+        )}
+      </section>
+    );
+  }
   return (
-    <section className="block">
+    <section className="block route-panel">
       <div className="row">
-        <h2>Route</h2>
+        <h2>{end ? `${t("Nach", "To")} ${placeName(end)}` : "Route"}</h2>
         <button aria-label={t("Schließen", "Close")} onClick={close}>
           <X />
         </button>
       </div>
+      {result && steps.length > 0 && (
+        <>
+          <div className="route-summary" aria-live="polite">
+            <div>
+              <span className="route-criterion">
+                {selected
+                  ? `Route ${selected + 1} · ${t("Alternative", "Alternate")}`
+                  : wishes
+                    ? t("Wunschprofil", "Custom preferences")
+                    : criteria[profile][0]}
+              </span>
+              <strong>
+                {duration(result.seconds)} · {lengthText(result.meters)}
+              </strong>
+              <small>
+                {demo
+                  ? t(
+                      "Nur Simulation · kein echter Weg",
+                      "Simulation only · not a real route",
+                    )
+                  : t(
+                      "OSM · Wege und Zugänge ungeprüft",
+                      "OSM · paths and access unverified",
+                    )}
+              </small>
+            </div>
+            <button className="primary" onClick={() => goToStep(0)}>
+              {t("Starten", "Start")}
+            </button>
+          </div>
+          {routes && routes.length > 1 && (
+            <div
+              role="group"
+              aria-label={t("Routenvergleich", "Compare routes")}
+              className="route-choices"
+            >
+              {routes.map((r, i) => {
+                const stairs = r.legs.some((l) => l.edge.kind === "stairs");
+                const lift = r.legs.some((l) => l.edge.kind === "lift");
+                const changes = r.legs.filter(
+                  (l) =>
+                    l.from.level && l.to.level && l.from.level !== l.to.level,
+                ).length;
+                const indoor = r.legs.reduce(
+                  (s, l) =>
+                    s + (l.from.level && l.to.level ? l.edge.length : 0),
+                  0,
+                );
+                const modes = [
+                  stairs ? t("Treppe", "Stairs") : "",
+                  lift ? t("Aufzug", "Lift") : "",
+                ].filter(Boolean);
+                return (
+                  <button
+                    key={i}
+                    aria-pressed={i === selected}
+                    onClick={() => choose(i)}
+                  >
+                    <span>
+                      {i + 1} · {modes.join(" + ") || t("Weg", "Path")}
+                    </span>
+                    <strong>
+                      {duration(r.seconds)} ·{" "}
+                      {lengthText(r.meters).replace(" ", "\u00a0")}
+                    </strong>
+                    <small>
+                      {changes}{" "}
+                      {t(
+                        "Wechsel",
+                        changes === 1 ? "floor change" : "floor changes",
+                      )}
+                      <br />
+                      {r.legs.some(
+                        (l) => !l.edge.verified && l.edge.provenance !== "demo",
+                      )
+                        ? t("Ungeprüft", "Unverified")
+                        : `${Math.round((indoor / r.meters) * 100)} % ${t("innen", "indoors")}`}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
       {picking ? null : source ? (
         <p>
           {t(
@@ -155,10 +631,12 @@ export function Directions({
           onClick={() => {
             watch(false);
             setPoint(undefined);
+            choose(0);
             advance(-1);
             notify("");
             from("");
             pick(!picking && !point);
+            avoid.resetTrip();
           }}
         >
           {picking || point
@@ -170,6 +648,9 @@ export function Directions({
             aria-label={t("Tauschen", "Swap")}
             onClick={() => {
               from(end);
+              setVia([...via].reverse());
+              avoid.resetTrip();
+              choose(0);
               to(start);
               advance(-1);
             }}
@@ -183,10 +664,12 @@ export function Directions({
           aria-pressed={follow}
           onClick={() => {
             from("");
+            choose(0);
             advance(-1);
             notify("");
             setPoint(undefined);
             watch(!follow);
+            avoid.resetTrip();
           }}
         >
           {follow
@@ -194,27 +677,128 @@ export function Directions({
             : t("Standort folgen", "Follow location")}
         </button>
       )}
+      {via.map((id, i) => (
+        <div key={i}>
+          {field(
+            id,
+            (value) => setVia(via.map((v, j) => (j === i ? value : v))),
+            `${t("Zwischenziel", "Via")} ${i + 1}`,
+          )}
+          <button
+            onClick={() => {
+              setVia(via.filter((_, j) => i !== j));
+              choose(0);
+              avoid.resetTrip();
+            }}
+          >
+            {t("Zwischenziel entfernen", "Remove stop")} {i + 1}
+          </button>
+        </div>
+      ))}
+      {via.length < 3 && (
+        <button
+          disabled={via.includes("")}
+          onClick={() => setVia([...via, ""])}
+        >
+          {t("Zwischenziel hinzufügen", "Add stop")}
+        </button>
+      )}
       {field(end, to, t("Ziel", "Destination"))}
-      <div className="group">
-        {(["standard", "stepfree", "covered"] as const).map((p, i) => (
+      {Number.isFinite(expiry) && (
+        <small>
+          {t(
+            "Zeitweilige Sperrungen laut Kartenstand werden berücksichtigt.",
+            "Temporary closures from this map version are respected.",
+          )}
+        </small>
+      )}
+      <div
+        className="group profiles"
+        role="group"
+        aria-label={t("Routenprofil", "Route preference")}
+        onKeyDown={(e) => {
+          if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+          const buttons = Array.from(
+            e.currentTarget.querySelectorAll("button"),
+          );
+          const at = buttons.findIndex((b) => b === e.target);
+          if (at < 0) return;
+          e.preventDefault();
+          buttons[
+            (at + (e.key === "ArrowLeft" ? -1 : 1) + buttons.length) %
+              buttons.length
+          ].focus();
+        }}
+      >
+        {profiles.map((p) => (
           <button
             key={p}
             aria-pressed={profile === p}
             onClick={() => {
               change(p);
+              avoid.pause(false);
+              choose(0);
               advance(-1);
             }}
           >
-            {
-              [
-                "Standard",
-                t("Barrierefrei", "Step-free"),
-                t("Überdacht", "Covered"),
-              ][i]
-            }
+            {criteria[p][0]}
           </button>
         ))}
       </div>
+      <small aria-live="polite" className="profile-hint">
+        {wishes
+          ? t(
+              "Gewichte ändern die Auswahl, nicht die angezeigte Gehzeit. Teilen ist deaktiviert.",
+              "Weights affect selection, not walking time. Sharing disabled.",
+            )
+          : criteria[profile][1]}
+      </small>
+      {profile === "standard" && (
+        <details>
+          <summary>{t("Wunschprofil", "Custom preferences")}</summary>
+          <label>
+            {t("Je Treppenabschnitt", "Per stair segment")} · +{weights.stairs}{" "}
+            s
+            <input
+              type="range"
+              min="0"
+              max="120"
+              step="10"
+              value={weights.stairs}
+              onChange={(e) => {
+                setWeights({ ...weights, stairs: Number(e.target.value) });
+                choose(0);
+              }}
+            />
+          </label>
+          <label>
+            {t(
+              "Je Meter ohne Überdachungsnachweis",
+              "Per metre without confirmed cover",
+            )}{" "}
+            · +{weights.uncovered} s
+            <input
+              type="range"
+              min="0"
+              max="2"
+              step="0.1"
+              value={weights.uncovered}
+              onChange={(e) => {
+                setWeights({ ...weights, uncovered: Number(e.target.value) });
+                choose(0);
+              }}
+            />
+          </label>
+        </details>
+      )}
+      <Avoid
+        data={data}
+        en={en}
+        state={avoid}
+        route={result}
+        conflict={!!current?.conflict}
+        reset={() => choose(0)}
+      />
       <div aria-live="polite">
         {note && <p>{note}</p>}
         {source && !origin ? (
@@ -224,7 +808,13 @@ export function Directions({
               "No nearby path. Choose an entrance.",
             )}
           </p>
-        ) : origin && goal && !result ? (
+        ) : request && !current ? (
+          <p>{t("Berechne Wege …", "Finding routes…")}</p>
+        ) : current && !routes ? (
+          <p>
+            {t("Routenberechnung fehlgeschlagen.", "Route calculation failed.")}
+          </p>
+        ) : origin && goal && !result && !current?.conflict ? (
           <p>
             {profile === "stepfree"
               ? t(
@@ -237,28 +827,16 @@ export function Directions({
                 )}
           </p>
         ) : (
-          result && (
+          result &&
+          !result.legs.length && (
             <strong>
-              {result.legs.length
-                ? `${Math.ceil(result.seconds / 60)} min · ${Math.round(result.meters)} m`
-                : t("Start und Ziel sind gleich.", "Already there.")}
+              {t("Start und Ziel sind gleich.", "Already there.")}
             </strong>
           )
         )}
       </div>
       {result && !!steps.length && (
         <>
-          <small>
-            {demo
-              ? t(
-                  "Nur Simulation · kein echter Weg",
-                  "Simulation only · not a real route",
-                )
-              : t(
-                  "OSM · Wege und Zugänge ungeprüft",
-                  "OSM · paths and access unverified",
-                )}
-          </small>
           <div className="chipbar">
             {levels.map((l) => (
               <button
@@ -273,43 +851,35 @@ export function Directions({
               </button>
             ))}
           </div>
-          <button
-            className="primary"
-            onClick={() => {
-              const s = step + 1 >= steps.length ? -1 : step + 1;
-              advance(s);
-              level(steps[s]?.level);
-            }}
-          >
-            {step < 0
-              ? t("Starten", "Start")
-              : step + 1 === steps.length
-                ? t("Beenden", "Finish")
-                : t("Weiter", "Next")}
-          </button>
           <ol className="list">
             {steps.map((s, i) => (
               <li key={i}>
-                <button
-                  className="result"
-                  aria-current={step === i ? "step" : undefined}
-                  onClick={() => {
-                    advance(i);
-                    level(s.level);
-                  }}
-                >
-                  {i + 1}. {s.label} · {Math.round(s.length)} m
+                <button className="result" onClick={() => goToStep(i)}>
+                  {i + 1}. {s.label} · {lengthText(s.length)}
                 </button>
               </li>
             ))}
           </ol>
-          {!source && (
+          {!source && rules.length > 0 && !paused && (
+            <small>
+              {t(
+                "Teilen ist mit persönlichen Ausschlüssen deaktiviert.",
+                "Sharing is disabled with personal exclusions.",
+              )}
+            </small>
+          )}
+          {!source && !wishes && (!rules.length || paused) && (
             <Share
-              key={start + end + profile}
+              key={JSON.stringify([start, via, end, profile, selected])}
               en={en}
               demo={demo}
-              label={`${start} → ${end}`}
-              url={`${location.origin}/route?${new URLSearchParams({ from: start, to: end, profile, ...(demo ? { demo: "" } : {}) })}`}
+              label={[start, ...via.filter(Boolean), end]
+                .map(placeName)
+                .join(" → ")}
+              url={`${location.origin}/route?${new URLSearchParams({ from: start, to: end, profile, ...(selected ? { variant: String(selected) } : {}), ...(demo ? { demo: "" } : {}) })}${via
+                .filter(Boolean)
+                .map((id) => `&via=${encodeURIComponent(id)}`)
+                .join("")}`}
             />
           )}
         </>

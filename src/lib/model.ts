@@ -19,6 +19,18 @@ export function distance(a: Point, b: Point) {
 function cross(a: Point, b: Point, c: Point) {
   return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 }
+// Closed convex demo footprints. The intersection of the interior half-planes
+// also keeps segments between accepted points inside the footprint.
+export function withinFootprint(ring: Point[], point: Point) {
+  let side = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const sign = Math.sign(cross(ring[i - 1], ring[i], point));
+    if (!sign) continue;
+    if (side && side !== sign) return false;
+    side = sign;
+  }
+  return side !== 0;
+}
 export function simple(r: Point[]) {
   if (r.length < 4 || distance(r[0], r.at(-1)!) !== 0) return false;
   let area = 0;
@@ -100,6 +112,7 @@ const edge = z.strictObject({
   covered: z.boolean(),
   oneWay: z.boolean().optional(),
   extra: z.number().nonnegative().optional(),
+  closedUntil: z.number().int().positive().max(8640000000000000).optional(),
 });
 export const schema = z.strictObject({
   ...meta,

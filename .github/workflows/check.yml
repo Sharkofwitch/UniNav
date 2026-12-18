@@ -40,14 +40,37 @@ jobs:
       - run: npx playwright install --with-deps chromium --only-shell
       - run: npm run test:e2e
       - run: npm test -- --coverage --coverage.include='src/lib/{routing,model,search}.ts' --coverage.thresholds.statements=85 --coverage.thresholds.branches=85
-      - run: |
-          npm start -- --hostname 127.0.0.1 --port 3223 &
-          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:3223/api/health
-          npx lighthouse http://127.0.0.1:3223 --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path=./test-results/lighthouse.json
-          node scripts/metrics.mjs test-results/lighthouse.json
       - run: npm audit --omit=dev
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
+          path: test-results
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:setup
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          mkdir -p test-results
+          export CHROME_PATH="$(node -p "require('@playwright/test').chromium.executablePath()")"
+          npm start -- --hostname 127.0.0.1 --port 3223 &
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:3223/api/health
+          for run in 1 2 3; do
+            npx lighthouse http://127.0.0.1:3223/app --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path="./test-results/app-$run.json"
+            npx lighthouse http://127.0.0.1:3223/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output-path="./test-results/product-$run.json"
+          done
+          node scripts/metrics.mjs test-results/app-*.json
+          node scripts/metrics.mjs test-results/product-*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse
           path: test-results

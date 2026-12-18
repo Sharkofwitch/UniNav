@@ -15,8 +15,14 @@ export async function upload(
   campus: string,
   kind: "plan" | "panorama",
   file: File,
+  scope?: string,
 ): Promise<string> {
   if (file.size > 12000000) throw Error("Maximal 12 MB");
-  return (await request(`?campus=${campus}&kind=${kind}`, file.type, file))
-    .media;
+  return (
+    await request(
+      `?campus=${campus}&kind=${kind}${scope ? `&scope=${encodeURIComponent(scope)}` : ""}`,
+      file.type,
+      file,
+    )
+  ).media;
 }

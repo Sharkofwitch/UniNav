@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return ["/b/:id", "/r/:code", "/route", "/p/:id"].map((source) => ({
       source,
-      destination: "/",
+      destination: "/app",
     }));
   },
   serverExternalPackages: ["better-sqlite3", "argon2", "sharp"],

@@ -40,55 +40,86 @@
   --g-bright: 1.03;
 }
 .surface {
-  position:relative;
-  color:var(--g-text);
-  border-radius:var(--g-radius);
-  background:var(--g-solid);
-  box-shadow:0 12px 32px rgb(6 20 44 / var(--g-elevation)),
-    0 2px 6px #05122714,inset 0 1px 1px rgb(255 255 255 / calc(var(--g-outline) * .32));
+  position: relative;
+  color: var(--g-text);
+  border-radius: var(--g-radius);
+  background: var(--g-solid);
+  box-shadow:
+    0 12px 32px rgb(6 20 44 / var(--g-elevation)),
+    0 2px 6px #05122714,
+    inset 0 1px 1px rgb(255 255 255 / calc(var(--g-outline) * 0.32));
 }
 .surface::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  border-radius:inherit;
-  padding:1px;
-  background:linear-gradient(var(--g-angle,132deg),#fff 3%,#ffffff26 36%,#ffffff09 58%,#ffffff95);
-  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  mask-composite:exclude;
-  pointer-events:none;
-  opacity:var(--g-outline);
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    var(--g-angle, 132deg),
+    #fff 3%,
+    #ffffff26 36%,
+    #ffffff09 58%,
+    #ffffff95
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: var(--g-outline);
 }
-@supports (backdrop-filter:blur(1px)) {
+@supports (backdrop-filter: blur(1px)) {
   .system:not([data-tier="simple"]) .surface:not([data-glass="solid"]) {
-    --coat:var(--g-alpha);
-    --pigment:var(--g-tint);
+    --coat: var(--g-alpha);
+    --pigment: var(--g-tint);
     background:
-      linear-gradient(rgb(var(--pigment) / var(--coat)),rgb(var(--pigment) / var(--coat))),
+      linear-gradient(
+        rgb(var(--pigment) / var(--coat)),
+        rgb(var(--pigment) / var(--coat))
+      ),
       rgb(var(--g-tint) / var(--g-dim));
-    backdrop-filter:var(--g-distortion, ) blur(var(--g-blur)) saturate(var(--g-sat)) brightness(var(--g-bright));
+    backdrop-filter: blur(var(--frost, var(--g-blur))) saturate(var(--g-sat))
+      brightness(var(--g-bright)) var(--g-distortion,);
   }
   .system:not([data-tier="simple"]) .surface[data-glass="clear"] {
-    --coat:max(.04, calc(var(--g-alpha) * .25));
+    --frost: calc(var(--g-blur) * 0.22);
+    --coat: max(0.04, calc(var(--g-alpha) * 0.16));
+    --g-sat: 1.65;
+    box-shadow:
+      0 8px 24px rgb(6 20 44 / var(--g-elevation)),
+      0 1px 3px #05122719,
+      inset 0 1px 2px rgb(255 255 255 / calc(var(--g-outline) * 0.6)),
+      inset 0 -2px 6px rgb(255 255 255 / calc(var(--g-outline) * 0.2));
   }
   .system:not([data-tier="simple"]) .surface[data-glass="tinted"] {
-    --pigment:var(--g-chroma);
+    --pigment: var(--g-chroma);
   }
+}
+.system[data-motion="off"] button {
+  transition: none;
+  transform: none;
 }
 .system[data-motion="on"] .surface button {
-  transition:scale 240ms cubic-bezier(.15,1.5,.4,1),filter 90ms ease-out;
+  transition:
+    scale 240ms cubic-bezier(0.15, 1.5, 0.4, 1),
+    filter 90ms ease-out;
 }
 .system[data-motion="on"] .surface button:active {
-  scale:.9991 .9409;
-  filter:brightness(1.05);
-  transition-duration:75ms;
+  scale: 1.03 0.97;
+  filter: brightness(1.05);
+  transition-duration: 75ms;
 }
-@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active){
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
   .system .surface {
-    background:var(--g-solid)!important;
-    backdrop-filter:none!important;
+    background: var(--g-solid) !important;
+    backdrop-filter: none !important;
   }
 }
-@media (prefers-reduced-motion:reduce){
-  .surface button:active{scale:none!important}
+@media (prefers-reduced-motion: reduce) {
+  .surface button:active {
+    scale: none !important;
+  }
 }
