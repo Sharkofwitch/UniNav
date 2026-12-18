@@ -13,6 +13,8 @@ export type OverviewFrame = {
   zoom: number;
   center: Point;
   mapZoom: number;
+  backgroundPosition: string;
+  backgroundSize: string;
 };
 export function Overview({
   previous,
@@ -45,17 +47,33 @@ export function Overview({
     y = h * (mobile ? 0.29 : 0.5) + pan[1];
   // Match SVG metres to the 512-pixel Mercator world at zoom zero.
   const mapZoom = Math.log2((scale * 69000 * 360) / 512);
+  const backgroundPosition = `${x - 1000 * scale}px ${y - 700 * scale}px`;
+  const backgroundSize = `${2000 * scale}px ${1400 * scale}px`;
   useLayoutEffect(() => {
     snapshotRef.current = {
       pan,
       zoom,
       mapZoom,
+      backgroundPosition,
+      backgroundSize,
       center: [
         8.771 + (w / 2 - x) / scale / 69000,
         51.708 + (y - h / 2) / scale / 111200,
       ],
     };
-  }, [snapshotRef, pan, zoom, mapZoom, w, h, x, y, scale]);
+  }, [
+    snapshotRef,
+    pan,
+    zoom,
+    mapZoom,
+    w,
+    h,
+    x,
+    y,
+    scale,
+    backgroundPosition,
+    backgroundSize,
+  ]);
   const drag = useRef<Point | undefined>(undefined);
   const moved = useRef(false);
   useEffect(() => {
@@ -114,8 +132,8 @@ export function Overview({
         ref={root}
         style={{
           backgroundImage: `url(/overview-${dark ? "dark" : "light"}.svg)`,
-          backgroundPosition: `${x - 1000 * scale}px ${y - 700 * scale}px`,
-          backgroundSize: `${2000 * scale}px ${1400 * scale}px`,
+          backgroundPosition,
+          backgroundSize,
         }}
         onPointerDown={(e) => {
           moved.current = false;

@@ -369,7 +369,7 @@
   justify-content: start;
   text-align: left;
   gap: 4px;
-  padding: 10px 6px;
+  padding: 10px;
   font-size: 0.875rem;
   background: var(--soft);
   color: var(--ink);

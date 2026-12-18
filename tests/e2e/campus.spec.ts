@@ -16,10 +16,32 @@ test("LK-012 · restore overview after opening an outdoor place", async ({
       .locator(".overview")
       .evaluate((el) => [el.style.backgroundPosition, el.style.backgroundSize]);
   const before = await frame();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/context.json", async (route) => {
+    await pending;
+    await route.continue();
+  });
   await page.getByRole("searchbox").fill("Audimax");
   await page.keyboard.press("Enter");
   await expect(page.locator("#place-title")).toHaveText("Audimax");
+  try {
+    await expect(page.locator(".map-loading")).toBeVisible();
+    expect(
+      await page
+        .locator(".map-loading")
+        .evaluate((el) => [
+          el.style.backgroundPosition,
+          el.style.backgroundSize,
+        ]),
+    ).toEqual(before);
+  } finally {
+    release();
+  }
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  await expect(page.locator(".map-loading")).toHaveCount(0);
   await page
     .getByRole("region", { name: "Audimax" })
     .getByRole("button", { name: "Schließen", exact: true })

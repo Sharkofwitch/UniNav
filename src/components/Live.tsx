@@ -64,6 +64,7 @@ export default function Live({
   const [network, status] = useState("");
   const [now, tick] = useState(() => Date.now());
   const generation = useRef(0);
+  const watchEpoch = useRef(0);
   const places = useMemo(() => data.places.filter((p) => p.node), [data]);
   const label = (id?: string) => {
     const p = places.find((x) => x.id === id);
@@ -211,6 +212,7 @@ export default function Live({
     at = Date.now(),
   ) {
     if (!session) return;
+    const epoch = watchEpoch.current;
     const packet = await seal(session, owner.sender, {
       name,
       avatar,
@@ -219,7 +221,10 @@ export default function Live({
         sensitive && approvedHome !== home ? undefined : meeting || undefined,
       at,
     });
-    if (version !== generation.current || (update.point && document.hidden))
+    if (
+      version !== generation.current ||
+      (update.point && (document.hidden || epoch !== watchEpoch.current))
+    )
       return;
     await relay({ action: "send", group: session.group, ...owner, packet });
   }
@@ -258,12 +263,12 @@ export default function Live({
   });
   useEffect(() => {
     if (!gps) return;
+    const epoch = watchEpoch;
     let last = 0,
       active = true;
     let id: number | undefined;
-    let epoch = 0;
     function sync() {
-      const current = ++epoch;
+      const current = ++epoch.current;
       if (id !== undefined) navigator.geolocation.clearWatch(id);
       id = undefined;
       if (document.hidden || !active) return;
@@ -271,7 +276,7 @@ export default function Live({
         ({ coords, timestamp }) => {
           if (
             !active ||
-            current !== epoch ||
+            current !== epoch.current ||
             document.hidden ||
             Date.now() - last < 2000
           )
@@ -284,7 +289,7 @@ export default function Live({
           );
         },
         () => {
-          if (active && current === epoch && !document.hidden) denied();
+          if (active && current === epoch.current && !document.hidden) denied();
         },
         { enableHighAccuracy: true, timeout: 15000 },
       );
@@ -293,6 +298,7 @@ export default function Live({
     sync();
     return () => {
       active = false;
+      epoch.current++;
       document.removeEventListener("visibilitychange", sync);
       if (id !== undefined) navigator.geolocation.clearWatch(id);
     };

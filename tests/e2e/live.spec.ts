@@ -82,6 +82,60 @@ test("live GPS requires consent and stops locally while offline", async ({
   await page.getByText("Löschung wiederholen").click();
   await expect(page.getByText("Beitrag gelöscht.")).toBeVisible();
 });
+test("a rapid tab switch discards a fix pending encryption", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let runs = 0;
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        watchPosition(fn: PositionCallback) {
+          const id = ++runs;
+          if (id === 1)
+            queueMicrotask(() => {
+              fn({
+                timestamp: Date.now(),
+                coords: {
+                  longitude: 8.7721158,
+                  latitude: 51.7070786,
+                  accuracy: 4,
+                },
+              } as GeolocationPosition);
+              for (const value of [true, false]) {
+                Object.defineProperty(document, "hidden", {
+                  configurable: true,
+                  value,
+                });
+                document.dispatchEvent(new Event("visibilitychange"));
+              }
+            });
+          document.body.dataset.watches = String(id);
+          return id;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+  let sent = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/api/live") && r.postDataJSON().action === "send")
+      sent++;
+  });
+  await page.goto("/app");
+  await page.getByText("Live-Standort", { exact: true }).click();
+  await page.getByText("Gruppe erstellen").click();
+  await page.getByLabel("Anzeigename").fill("Test");
+  await page.getByText("Außenposition teilen").click();
+  await expect(page.locator("body")).toHaveAttribute("data-watches", "2");
+  await page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/live") &&
+      r.request().postDataJSON().action === "read",
+  );
+  expect(sent).toBe(0);
+  await page.getByText("Teilen beenden").click();
+  await expect(page.getByText("Beitrag gelöscht.")).toBeVisible();
+});
 test("relay expires a live group and refuses late updates", async ({
   request,
   baseURL,

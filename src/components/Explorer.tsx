@@ -109,6 +109,8 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   const view = personal.map ?? defaults;
   const overview = useRef<OverviewFrame | undefined>(undefined);
   const [previous, saveFrame] = useState<OverviewFrame>();
+  const [backdrop, hold] = useState<OverviewFrame>();
+  const release = useCallback(() => hold(undefined), []);
   function changeView(next: Options) {
     const updated = { ...personal, map: next };
     if (!commit(updated)) setPersonal(updated);
@@ -244,6 +246,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       }
       stop();
       saveFrame(overview.current);
+      if (document.querySelector(".map.overview")) hold(overview.current);
       const ids = [
         p.id,
         ...read(data.id + "-recent").filter((id) => id !== p.id),
@@ -372,6 +375,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   const clear = () => {
     setSize(demo ? 1 : 0);
     choose(undefined);
+    release();
     level(undefined);
     search("");
     report("");
@@ -423,6 +427,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         view.outside !== 1 ||
         view.outer !== "#687994" ? (
           <CampusMap
+            onReady={release}
             previous={previous}
             members={members}
             view={view}
@@ -461,6 +466,19 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
           />
         )}
       </Boundary>
+      {place && backdrop && (
+        <div
+          aria-hidden="true"
+          className="map map-loading"
+          style={{
+            pointerEvents: "none",
+            backgroundImage: `url(/overview-${dark ? "dark" : "light"}.svg)`,
+            backgroundRepeat: "no-repeat",
+            backgroundPosition: backdrop.backgroundPosition,
+            backgroundSize: backdrop.backgroundSize,
+          }}
+        />
+      )}
       {live !== "off" && !preview && (
         <Live
           home={personal.home}

@@ -14,6 +14,7 @@ import { height } from "./MapOptions";
 import type { Options } from "@/lib/map-options";
 
 type Props = {
+  onReady: () => void;
   previous?: import("./Overview").OverviewFrame;
   members: import("@/lib/live").Member[];
   view: Options;
@@ -212,7 +213,7 @@ function style(context: Context[], dark: boolean): StyleSpecification {
   };
 }
 export default function CampusMap(props: Props) {
-  const { data, place, floor, dark, en, lines, pick, select } = props;
+  const { data, place, floor, dark, en, lines, pick, select, onReady } = props;
   const focus = lines?.focus;
   const container = useRef<HTMLDivElement>(null);
   const [map, ready] = useState<GLMap>();
@@ -297,7 +298,11 @@ export default function CampusMap(props: Props) {
         attributionControl: false,
       }));
       m.on("error", () => unavailable());
-      m.on("load", () => ready(m));
+      m.on("load", () => {
+        if (ac.signal.aborted) return;
+        ready(m);
+        onReady();
+      });
       m.on("rotate", () => setBearing(Math.round(m.getBearing())));
       m.on("click", (e) =>
         clicked(
@@ -317,7 +322,7 @@ export default function CampusMap(props: Props) {
       ac.abort();
       instance?.remove();
     };
-  }, [data, initialDark, demo, entry]);
+  }, [data, initialDark, demo, entry, onReady]);
   // Keep the camera, sources and canvas alive when the system theme changes.
   useEffect(() => {
     if (!map?.getStyle()) return;
