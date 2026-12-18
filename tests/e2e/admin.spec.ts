@@ -139,6 +139,137 @@ test("parallel drafts conflict and rollback preserves OSM provenance", async ({
   expect(restored.status()).toBe(200);
   expect((await restored.json()).published).toEqual(published);
 });
+test("field review, quality filters and an invalid file replace the previous preview", async ({
+  page,
+}) => {
+  await page.goto("/admin");
+  await page.getByLabel("Benutzername").fill("admin");
+  await page.getByLabel("Passwort").fill(password("admin"));
+  await page.getByText("Anmelden").click();
+  const quality = page.getByLabel("Datenqualität filtern");
+  await quality.selectOption("panorama");
+  await expect(page.getByLabel("Name O2.267", { exact: true })).toHaveCount(0);
+  await quality.selectOption("all");
+  await page.getByText("Angaben zu O2.267", { exact: true }).click();
+  await page
+    .getByLabel("Englischer Name")
+    .filter({ visible: true })
+    .fill("Seminar test");
+  await page.getByText("Alle Änderungen vergleichen").click();
+  await expect(page.locator("aside pre")).toContainText(
+    /Englischer Name: .* → "Seminar test"/,
+  );
+  await page.getByText("Medienreferenzen").click();
+  await expect(
+    page.getByText("Panorama · O2.267:", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Daten", exact: true }).click();
+  const file = page.getByLabel("Campusdatei importieren");
+  await file.setInputFiles({
+    name: "rooms.CSV",
+    mimeType: "text/csv",
+    buffer: Buffer.from("id,code,name,en\nO2.267,O2.267,Test,Example"),
+  });
+  await expect(page.getByText("Arbeitskopie übernehmen")).toBeEnabled();
+  await file.setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{"),
+  });
+  await expect(page.getByText("Arbeitskopie übernehmen")).toHaveCount(0);
+  await page.getByRole("button", { name: "Karte", exact: true }).click();
+  await page.getByText("Abschnitt bearbeiten oder sperren").click();
+  await page.getByLabel(/Breite in cm/).fill("122");
+  await expect(page.locator("aside pre")).toContainText(
+    /Breite \(cm\): .* → 122/,
+  );
+  await page.getByLabel("Gesperrt bis").fill("2099-12-30T12:00");
+  await page.getByText("Sperrung vormerken").click();
+  await expect(page.locator("aside pre")).toContainText("Gesperrt bis:");
+  await page.getByText(/Sperrung entfernen/).click();
+  await expect(page.locator("aside pre")).not.toContainText("Gesperrt bis:");
+});
+test("panorama upload, hot spot, public preview and rollback", async ({
+  page,
+  request,
+}) => {
+  const post = (data: unknown) => page.request.post(api, { headers, data });
+  await post({ action: "login", name: "admin", password: password("admin") });
+  const before = await (await post({ action: "read", campus })).json();
+  const buffer = await sharp({
+    create: { width: 1024, height: 512, channels: 3, background: "#445566" },
+  })
+    .png()
+    .toBuffer();
+  const upload = await page.request.post(
+    api + "?kind=panorama&campus=simulation",
+    { headers: { ...headers, "content-type": "image/png" }, data: buffer },
+  );
+  expect(upload.status()).toBe(200);
+  const { media } = await upload.json();
+  const url = `/api/media/${media}`;
+  expect((await request.get(url)).status()).toBe(404);
+  const data = structuredClone(before.data);
+  data.panoramas.push({
+    ...data.panoramas[0],
+    id: "qa-view",
+    media,
+    place: "W",
+    heading: 90,
+    links: [],
+  });
+  data.panoramas[0].links.push({ to: "qa-view", yaw: 80, pitch: -5 });
+  const invalid = structuredClone(data);
+  invalid.panoramas.at(-1).links.push({ to: "qa-view", yaw: 0, pitch: 0 });
+  expect(
+    (
+      await post({
+        action: "publish",
+        campus,
+        version: before.version,
+        data: invalid,
+      })
+    ).status(),
+  ).toBe(422);
+  const result = await post({
+    action: "publish",
+    campus,
+    version: before.version,
+    data,
+  });
+  expect(result.status()).toBe(200);
+  try {
+    for (const [suffix, width] of [
+      ["", 1024],
+      ["?preview", 768],
+    ] as const) {
+      const response = await request.get(url + suffix);
+      expect(response.status()).toBe(200);
+      expect(response.headers()["cache-control"]).toContain("no-store");
+      expect(await sharp(await response.body()).metadata()).toMatchObject({
+        format: "webp",
+        width,
+        height: width / 2,
+      });
+    }
+    const snapshot = await (await request.get("/api/campus?demo")).json();
+    expect(snapshot.data.panoramas.at(-1)).toMatchObject({
+      place: "W",
+      heading: 90,
+      media,
+    });
+  } finally {
+    const restored = await post({
+      action: "rollback",
+      campus,
+      version: (await result.json()).version,
+      revision: before.history[0].id,
+    });
+    expect(restored.status()).toBe(200);
+  }
+  expect((await request.get(url + "?preview")).status()).toBe(404);
+  expect((await page.request.get(url)).status()).toBe(200);
+});
 for (const width of [390, 820, 1440])
   for (const colorScheme of ["light", "dark"] as const)
     test(`S7 ${width} ${colorScheme} plan → room → graph → draft → publish → rollback`, async ({

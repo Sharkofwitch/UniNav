@@ -246,7 +246,10 @@ export function graphCheck(c: Campus) {
     if (
       seen.has(p.id) ||
       !c.places.some((x) => x.id === p.place) ||
-      p.links.some((l) => !c.panoramas?.some((x) => x.id === l.to))
+      new Set(p.links.map((l) => l.to)).size !== p.links.length ||
+      p.links.some(
+        (l) => l.to === p.id || !c.panoramas?.some((x) => x.id === l.to),
+      )
     )
       errors.push(`Panorama: ${p.id}`);
     seen.add(p.id);

@@ -1,9 +1,10 @@
 "use client";
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { type Campus, graphCheck } from "@/lib/model";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { type Campus, type Place, graphCheck } from "@/lib/model";
 import { send, upload } from "@/lib/admin-client";
 import { serialize, preview } from "@/lib/exchange";
 import { PlanEditor } from "@/components/PlanEditor";
+import { EdgeEditor } from "@/components/EdgeEditor";
 import type { Account } from "@/db/admin";
 import "./admin.css";
 
@@ -16,6 +17,66 @@ type State = {
   audit: { id: number; actor: string; action: string; created: string }[];
 };
 const tabs = ["Orte", "Karte", "Rundumblick", "Daten", "Verlauf"];
+const fieldNames: Record<string, string> = {
+  code: "Code",
+  en: "Englischer Name",
+  name: "Name",
+  capacity: "Kapazität",
+  category: "Kategorie",
+  hours: "Öffnungszeiten",
+  equipment: "Ausstattung",
+  aliases: "Suchbegriffe",
+  verified: "Geprüft",
+  provenance: "Quelle",
+  originalProvenance: "Ursprüngliche Quelle",
+  updatedAt: "Aktualisiert",
+  level: "Etage",
+  building: "Gebäude",
+  node: "Anschluss",
+  kind: "Art",
+  height: "Höhe",
+  width: "Breite (cm)",
+  stepFree: "Stufenlos",
+  covered: "Überdacht",
+  length: "Länge",
+  oneWay: "Einbahnweg",
+  closedUntil: "Gesperrt bis",
+  position: "Position",
+  ring: "Umriss",
+  plan: "Grundriss",
+  ordinal: "Etagennummer",
+  heading: "Nordoffset",
+  place: "Ort",
+  links: "Hotspots",
+  media: "Medium",
+  from: "Von",
+  to: "Nach",
+  extra: "Zusatzzeit",
+  center: "Mittelpunkt",
+  zoom: "Zoom",
+  wait: "Wartezeit",
+};
+function fields(before: object, after: object) {
+  const prev = new Map(Object.entries(before)),
+    next = new Map(Object.entries(after));
+  const result: string[] = [];
+  for (const key of new Set([...prev.keys(), ...next.keys()])) {
+    const show = (v: unknown) =>
+      v === undefined
+        ? "–"
+        : typeof v === "boolean"
+          ? v
+            ? "ja"
+            : "nein"
+          : key === "closedUntil" && typeof v === "number"
+            ? new Date(v).toISOString()
+            : JSON.stringify(v);
+    const a = show(prev.get(key)),
+      b = show(next.get(key));
+    if (a !== b) result.push(`${fieldNames[key] ?? key}: ${a} → ${b}`);
+  }
+  return result;
+}
 function diff(a: Campus, b: Campus) {
   const changes: string[] = [];
   const labels = {
@@ -41,22 +102,29 @@ function diff(a: Campus, b: Campus) {
       return `${row.level ?? "Außenbereich"} · ${row.id}`;
     }
     for (const row of b[key] ?? []) {
-      if (JSON.stringify(prev.get(row.id)) !== JSON.stringify(row))
-        changes.push(
-          `${labels[key]} ${prev.has(row.id) ? "geändert" : "ergänzt"}: ${describe(row)}`,
-        );
+      const old = prev.get(row.id);
+      if (!old) changes.push(`${labels[key]} ergänzt: ${describe(row)}`);
+      else if (old !== row) {
+        const detail = fields(old, row);
+        if (detail.length)
+          changes.push(
+            `${labels[key]} geändert: ${describe(row)}\n${detail.join("\n")}`,
+          );
+      }
       prev.delete(row.id);
     }
     for (const row of prev.values())
       changes.push(`${labels[key]} entfernt: ${describe(row)}`);
   }
-  if (
-    a.name !== b.name ||
-    a.wait !== b.wait ||
-    a.zoom !== b.zoom ||
-    String(a.center) !== String(b.center)
-  )
-    changes.push("Campus-Einstellungen");
+  const settings = (c: Campus) => ({
+    name: c.name,
+    center: c.center,
+    wait: c.wait,
+    zoom: c.zoom,
+    verified: c.verified,
+  });
+  const detail = fields(settings(a), settings(b));
+  if (detail.length) changes.push(`Campus-Einstellungen\n${detail.join("\n")}`);
   return changes;
 }
 export default function Admin() {
@@ -161,8 +229,18 @@ function Workspace({ state, action, report, busy }: Props) {
     [future, forward] = useState<Campus[]>([]);
   const [tab, open] = useState("Orte"),
     [filter, search] = useState("");
+  const [uploading, setUploading] = useState(false);
   const [raw, edit] = useState(""),
     [candidate, inspect] = useState<ReturnType<typeof preview>>();
+  const importId = useRef(0);
+  const proposed = useMemo(
+    () => (candidate ? diff(data, candidate.data) : []),
+    [data, candidate],
+  );
+  function invalidate() {
+    importId.current++;
+    inspect(undefined);
+  }
   const [place, select] = useState(data.places[0]?.id ?? "");
   const errors = useMemo(() => graphCheck(data), [data]);
   const changes = useMemo(
@@ -173,13 +251,13 @@ function Workspace({ state, action, report, busy }: Props) {
     back([...past.slice(-29), data]);
     forward([]);
     set(d);
-    inspect(undefined);
+    invalidate();
     report("");
   }
   const undo = useCallback(
     (redo = false) => {
       const list = redo ? future : past;
-      if (!list.length) return;
+      if (uploading || busy || !list.length) return;
       if (redo) {
         back([...past, data]);
         forward(list.slice(0, -1));
@@ -188,9 +266,10 @@ function Workspace({ state, action, report, busy }: Props) {
         back(list.slice(0, -1));
       }
       set(list.at(-1)!);
+      importId.current++;
       inspect(undefined);
     },
-    [future, past, data],
+    [future, past, data, uploading, busy],
   );
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -213,6 +292,34 @@ function Workspace({ state, action, report, busy }: Props) {
   const [heading, north] = useState(0);
   const [target, link] = useState("");
   const views = data.panoramas ?? [];
+  const [quality, setQuality] = useState("all");
+  const panoramas = new Set(views.map((v) => v.place));
+  const missing = {
+    review: data.places.filter((p) => !p.verified),
+    area: data.places.filter((p) => p.kind !== "poi" && !p.ring),
+    access: data.places.filter((p) => !p.node),
+    panorama: data.places.filter((p) => !panoramas.has(p.id)),
+  };
+  const groups = [
+    ["review", "ungeprüft"],
+    ["area", "ohne Umriss"],
+    ["access", "ohne Weganschluss"],
+    ["panorama", "ohne Rundumblick"],
+  ] as const;
+  const entries = (
+    quality in missing ? missing[quality as keyof typeof missing] : data.places
+  ).filter((p) =>
+    `${p.code} ${p.name} ${p.en}`.toLowerCase().includes(filter.toLowerCase()),
+  );
+  function changeView(
+    view: (typeof views)[number],
+    patch: Partial<typeof view>,
+  ) {
+    update({
+      ...data,
+      panoramas: views.map((v) => (v === view ? { ...view, ...patch } : v)),
+    });
+  }
   function exportData(format: string) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
@@ -223,11 +330,11 @@ function Workspace({ state, action, report, busy }: Props) {
     URL.revokeObjectURL(a.href);
   }
   function check(source: string, format: string) {
+    invalidate();
     try {
       inspect(preview(data, format, source));
       report("");
     } catch (e) {
-      inspect(undefined);
       report(String(e).slice(0, 800));
     }
   }
@@ -242,10 +349,14 @@ function Workspace({ state, action, report, busy }: Props) {
           Abmelden
         </button>
       </header>
-      <div className="workspace">
+      {uploading && (
+        <p role="status">Panorama wird geprüft und hochgeladen …</p>
+      )}
+      <div className="workspace" inert={uploading || busy}>
         <aside className="block">
           <strong>{data.name}</strong>
           <select
+            disabled={uploading}
             aria-label="Campus"
             value={data.id}
             onChange={(e) => {
@@ -273,7 +384,7 @@ function Workspace({ state, action, report, busy }: Props) {
                   aria-pressed={tab === x}
                   onClick={() => {
                     open(x);
-                    inspect(undefined);
+                    invalidate();
                     if (x === "Daten") edit(serialize(data, "json"));
                   }}
                 >
@@ -329,59 +440,133 @@ function Workspace({ state, action, report, busy }: Props) {
                 value={filter}
                 onChange={(e) => search(e.target.value)}
               />
-              {data.places
-                .filter((p) =>
-                  (p.code + " " + p.name)
-                    .toLowerCase()
-                    .includes(filter.toLowerCase()),
-                )
-                .map((p) => {
-                  const can =
-                    admin ||
-                    (!viewer && p.kind === "room" && p.building === user.scope);
-                  return (
-                    <div key={p.id} className="record">
-                      <span>
-                        <strong>{p.code}</strong>
-                        <small>
-                          {p.provenance === "demo" ? "Demo" : p.provenance} ·{" "}
-                          {p.verified ? "geprüft" : "ungeprüft"}
-                        </small>
-                      </span>
-                      <input
-                        aria-label={`Name ${p.id}`}
-                        disabled={!can}
-                        value={p.name}
-                        onChange={(e) =>
-                          update({
-                            ...data,
-                            places: data.places.map((r) =>
-                              r === p ? { ...p, name: e.target.value } : r,
-                            ),
-                          })
-                        }
-                      />
-                      {admin && (
-                        <button
-                          onClick={() => {
-                            if (confirm(`${p.code} löschen?`))
-                              update({
-                                ...data,
-                                places: data.places.filter((r) => r !== p),
-                              });
-                          }}
-                        >
-                          Löschen
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              {!data.places.some((p) =>
-                (p.code + " " + p.name)
-                  .toLowerCase()
-                  .includes(filter.toLowerCase()),
-              ) && <p>Keine passenden Orte.</p>}
+              <label>
+                Datenqualität filtern
+                <select
+                  value={quality}
+                  onChange={(e) => setQuality(e.target.value)}
+                >
+                  <option value="all">Alle Orte ({data.places.length})</option>
+                  {groups.map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {missing[key].length} {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {entries.map((p) => {
+                function change(patch: Partial<Place>) {
+                  update({
+                    ...data,
+                    places: data.places.map((row) =>
+                      row === p ? { ...row, ...patch } : row,
+                    ),
+                  });
+                }
+                const can =
+                  admin ||
+                  (!viewer && p.kind === "room" && p.building === user.scope);
+                return (
+                  <div key={p.id} className="record">
+                    <span>
+                      <strong>{p.code}</strong>
+                      <small>
+                        {p.provenance === "demo" ? "Demo" : p.provenance} ·{" "}
+                        {p.verified ? "geprüft" : "ungeprüft"}
+                      </small>
+                    </span>
+                    <input
+                      aria-label={`Name ${p.id}`}
+                      disabled={!can}
+                      value={p.name}
+                      onChange={(e) => change({ name: e.target.value })}
+                    />
+                    {admin && (
+                      <button
+                        onClick={() => {
+                          if (confirm(`${p.code} löschen?`))
+                            update({
+                              ...data,
+                              places: data.places.filter((r) => r !== p),
+                            });
+                        }}
+                      >
+                        Löschen
+                      </button>
+                    )}
+                    {can && (
+                      <details className="place-fields">
+                        <summary>Angaben zu {p.code}</summary>
+                        <label>
+                          Englischer Name
+                          <input
+                            value={p.en}
+                            onChange={(e) => change({ en: e.target.value })}
+                          />
+                        </label>
+                        {p.kind === "room" && (
+                          <label>
+                            Kapazität
+                            <input
+                              type="number"
+                              min={0}
+                              step={1}
+                              value={p.capacity ?? ""}
+                              onChange={(e) =>
+                                change({
+                                  capacity:
+                                    e.target.value === ""
+                                      ? undefined
+                                      : Number(e.target.value),
+                                })
+                              }
+                            />
+                          </label>
+                        )}
+                        {admin && (
+                          <>
+                            <label>
+                              Öffnungszeiten
+                              <input
+                                value={p.hours ?? ""}
+                                onChange={(e) =>
+                                  change({ hours: e.target.value || undefined })
+                                }
+                              />
+                            </label>
+                            <label>
+                              Ausstattung (ein Eintrag je Zeile)
+                              <textarea
+                                value={p.equipment?.join("\n") ?? ""}
+                                onChange={(e) =>
+                                  change({
+                                    equipment: e.target.value
+                                      ? e.target.value.split("\n")
+                                      : undefined,
+                                  })
+                                }
+                                onBlur={(e) => {
+                                  const lines = e.target.value
+                                    .split("\n")
+                                    .map((line) => line.trim())
+                                    .filter(Boolean);
+                                  if (lines.join("\n") !== e.target.value)
+                                    change({
+                                      equipment: lines.length
+                                        ? lines
+                                        : undefined,
+                                    });
+                                }}
+                              />
+                            </label>
+                          </>
+                        )}
+                      </details>
+                    )}
+                  </div>
+                );
+              })}
+              {!entries.length && <p>Keine passenden Orte.</p>}
             </section>
           )}
           {tab === "Karte" && !viewer && (
@@ -391,63 +576,7 @@ function Workspace({ state, action, report, busy }: Props) {
             />
           )}
           {admin && tab === "Karte" && (
-            <details>
-              <summary>Zeitweilige Wegsperrung</summary>
-              <p>
-                Wirksam nach Veröffentlichung und Aktualisierung der Karte.
-                Ortszeit dieses Geräts.
-              </p>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const values = new FormData(event.currentTarget);
-                  const until = new Date(String(values.get("until"))).getTime();
-                  if (!Number.isFinite(until) || until <= Date.now()) {
-                    report("Bitte einen zukünftigen Zeitpunkt wählen.");
-                    return;
-                  }
-                  update({
-                    ...data,
-                    edges: data.edges.map((e) =>
-                      e.id === values.get("edge")
-                        ? { ...e, closedUntil: until }
-                        : e,
-                    ),
-                  });
-                }}
-              >
-                <label>
-                  Abschnitt
-                  <select name="edge" required>
-                    {data.edges.map((e) => (
-                      <option key={e.id} value={e.id}>
-                        {e.id} · {e.from} → {e.to}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Gesperrt bis
-                  <input name="until" type="datetime-local" required />
-                </label>
-                <button type="submit">Sperrung vormerken</button>
-              </form>
-              {data.edges
-                .filter((e) => e.closedUntil)
-                .map((e) => (
-                  <button
-                    key={e.id}
-                    onClick={() => {
-                      const next = structuredClone(data);
-                      delete next.edges.find((x) => x.id === e.id)!.closedUntil;
-                      update(next);
-                    }}
-                  >
-                    {e.id} · {new Date(e.closedUntil!).toLocaleString()} ·
-                    Sperrung entfernen
-                  </button>
-                ))}
-            </details>
+            <EdgeEditor {...{ data, update, report }} />
           )}
           {tab === "Rundumblick" && (
             <section className="block">
@@ -478,9 +607,11 @@ function Workspace({ state, action, report, busy }: Props) {
                 <input
                   type="file"
                   accept="image/png,image/jpeg"
+                  disabled={uploading}
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
                     if (!f || !current) return;
+                    setUploading(true);
                     try {
                       const media = await upload(data.id, "panorama", f);
                       update({
@@ -503,6 +634,8 @@ function Workspace({ state, action, report, busy }: Props) {
                       });
                     } catch (e) {
                       report(String(e));
+                    } finally {
+                      setUploading(false);
                     }
                   }}
                 />
@@ -533,6 +666,84 @@ function Workspace({ state, action, report, busy }: Props) {
                   >
                     Vorschau
                   </a>
+                  <details>
+                    <summary>Panorama bearbeiten · {v.place}</summary>
+                    <label>
+                      Nordoffset (°)
+                      <input
+                        type="number"
+                        min={0}
+                        max={360}
+                        value={v.heading}
+                        onChange={(e) =>
+                          changeView(v, { heading: Number(e.target.value) })
+                        }
+                      />
+                    </label>
+                    {v.links.map((hotspot, i) => (
+                      <fieldset key={hotspot.to}>
+                        <legend>
+                          Ziel:{" "}
+                          {views.find((x) => x.id === hotspot.to)?.place ??
+                            hotspot.to}
+                        </legend>
+                        {(["yaw", "pitch"] as const).map((axis) => (
+                          <label key={axis}>
+                            {axis === "yaw" ? "Richtung (°)" : "Neigung (°)"}
+                            <input
+                              type="number"
+                              min={axis === "yaw" ? -360 : -90}
+                              max={axis === "yaw" ? 360 : 90}
+                              value={hotspot[axis]}
+                              onChange={(e) =>
+                                changeView(v, {
+                                  links: v.links.map((item, k) =>
+                                    k === i
+                                      ? {
+                                          ...item,
+                                          [axis]: Number(e.target.value),
+                                        }
+                                      : item,
+                                  ),
+                                })
+                              }
+                            />
+                          </label>
+                        ))}
+                        <button
+                          onClick={() =>
+                            changeView(v, {
+                              links: v.links.filter((x) => x !== hotspot),
+                            })
+                          }
+                        >
+                          Hotspot entfernen
+                        </button>
+                      </fieldset>
+                    ))}
+                    <button
+                      onClick={() => {
+                        if (
+                          !confirm(
+                            "Panorama mit allen eingehenden Hotspots aus dem Entwurf entfernen? Frühere Revisionen bleiben erhalten.",
+                          )
+                        )
+                          return;
+                        if (target === v.id) link("");
+                        update({
+                          ...data,
+                          panoramas: views
+                            .filter((x) => x !== v)
+                            .map((x) => ({
+                              ...x,
+                              links: x.links.filter((l) => l.to !== v.id),
+                            })),
+                        });
+                      }}
+                    >
+                      Panorama entfernen
+                    </button>
+                  </details>
                   <button
                     disabled={
                       !target ||
@@ -578,12 +789,22 @@ function Workspace({ state, action, report, busy }: Props) {
               </p>
               <input
                 type="file"
+                aria-label="Campusdatei importieren"
                 accept=".json,.csv,.geojson"
                 onChange={async (e) => {
+                  invalidate();
+                  const id = importId.current;
                   const f = e.target.files?.[0];
                   if (f) {
                     if (f.size > 12000000) return report("Maximal 12 MB");
-                    check(await f.text(), f.name.split(".").at(-1)!);
+                    try {
+                      const text = await f.text();
+                      if (id === importId.current)
+                        check(text, f.name.split(".").at(-1)!.toLowerCase());
+                    } catch {
+                      if (id === importId.current)
+                        report("Datei konnte nicht gelesen werden.");
+                    }
                   }
                 }}
               />
@@ -594,7 +815,7 @@ function Workspace({ state, action, report, busy }: Props) {
                   value={raw}
                   onChange={(e) => {
                     edit(e.target.value);
-                    inspect(undefined);
+                    invalidate();
                   }}
                 />
               </label>
@@ -602,15 +823,14 @@ function Workspace({ state, action, report, busy }: Props) {
               {candidate && (
                 <>
                   <p>
-                    {diff(data, candidate.data).length} Änderungen ·{" "}
-                    {candidate.errors.length} Graphfehler
+                    {proposed.length} Änderungen · {candidate.errors.length}{" "}
+                    Graphfehler
                   </p>
                   <pre className="max-h-80 overflow-auto" tabIndex={0}>
-                    {candidate.errors
-                      .concat(diff(data, candidate.data))
-                      .join("\n")}
+                    {candidate.errors.concat(proposed).join("\n")}
                   </pre>
                   <button
+                    disabled={!!candidate.errors.length || !proposed.length}
                     onClick={() => {
                       if (confirm("Arbeitskopie ersetzen?")) {
                         update(candidate.data);
@@ -685,17 +905,43 @@ function Workspace({ state, action, report, busy }: Props) {
             {data.edges.length} Kanten
           </p>
           <p>
-            {data.places.filter((p) => !p.verified).length} ungeprüft ·{" "}
-            {
-              data.places.filter((p) => !views.some((v) => v.place === p.id))
-                .length
-            }{" "}
-            ohne Rundumblick
+            {groups
+              .map(([key, label]) => `${missing[key].length} ${label}`)
+              .join(" · ")}
           </p>
+          {admin && (
+            <details>
+              <summary>Medienreferenzen</summary>
+              <p>
+                {data.levels.filter((l) => !l.plan).length} Etagen ohne
+                Grundriss
+              </p>
+              <ul>
+                {data.levels.map(
+                  (l) =>
+                    l.plan && (
+                      <li key={l.id}>
+                        Grundriss · {l.id}: <code>{l.plan.media}</code>
+                      </li>
+                    ),
+                )}
+                {views.map((v) => (
+                  <li key={v.id}>
+                    Panorama · {v.place}: <code>{v.media}</code>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <h3>{changes.length} Änderungen zu Live</h3>
-          {changes.slice(0, 25).map((x, i) => (
-            <small key={`${i}:${x}`}>{x}</small>
-          ))}
+          {changes.length > 0 && (
+            <details>
+              <summary>Alle Änderungen vergleichen</summary>
+              <pre className="max-h-80 overflow-auto" tabIndex={0}>
+                {changes.join("\n\n")}
+              </pre>
+            </details>
+          )}
         </aside>
       </div>
     </>

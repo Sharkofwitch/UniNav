@@ -46,6 +46,14 @@ test("reject isolated entrance groups", () => {
   c.edges = c.edges.filter((e) => e.to !== "W-path");
   expect(() => validate(c)).toThrow(/Teilgraph/);
 });
+test("panorama links must be unique and point to another view", () => {
+  const c = demo();
+  const view = c.panoramas![0];
+  view.links.push({ ...view.links[0] });
+  expect(() => validate(c)).toThrow(/Panorama/);
+  view.links[1].to = view.id;
+  expect(() => validate(c)).toThrow(/Panorama/);
+});
 test("reject unreachable door, duplicates and mixed provenance", () => {
   const c = demo();
   const room = c.places.find((p) => p.kind === "room")!;

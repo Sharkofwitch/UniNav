@@ -59,6 +59,18 @@
 .record small {
   display: block;
 }
+.place-fields {
+  grid-column: 1 / -1;
+}
+.admin details[open] > :is(label, fieldset) {
+  margin-block: 12px;
+}
+.admin fieldset {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
 .notice {
   position: fixed;
   top: 8px;
