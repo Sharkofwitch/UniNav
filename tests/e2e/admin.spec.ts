@@ -53,6 +53,12 @@ for (const name of ["admin", "editor", "viewer"]) {
       expect((await post(draft)).status()).toBe(403);
       room.building = "O";
       if (name === "editor") {
+        const ownRing = room.ring;
+        room.ring = data.places.find(
+          (p: { id: string }) => p.id === "W2.267",
+        ).ring;
+        expect((await post(draft)).status()).toBe(403);
+        room.ring = ownRing;
         const foreign = {
           ...data.edges[0],
           id: "cross-building",
@@ -179,9 +185,9 @@ for (const width of [390, 820, 1440])
           position: { x: (x * box.width) / 600, y: (y * box.height) / 440 },
         });
       }
-      await click(90, 60);
-      await click(510, 60);
-      await click(90, 360);
+      await click(130, 110);
+      await click(470, 110);
+      await click(130, 330);
       await page.getByText("Ausrichten", { exact: true }).click();
       await expect(page.getByText("Deckkraft")).toBeVisible();
       await page.getByRole("button", { name: "Raum", exact: true }).click();

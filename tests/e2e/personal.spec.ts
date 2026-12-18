@@ -1,5 +1,50 @@
 import { test, expect } from "@playwright/test";
 test.use({ locale: "de-DE" });
+test("S15 · migrate, export, reject invalid import and confirm before persistence", async ({
+  page,
+}) => {
+  await page.goto("/?lang=de");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "simulation-favorites",
+      JSON.stringify(["O2.267", "missing", "O2.267"]),
+    ),
+  );
+  await page.goto("/app?demo");
+  await page.getByText("Einstellungen").click();
+  const dialog = page.locator(".personal-settings");
+  const accent = dialog.getByLabel("Akzent");
+  await accent.selectOption("green");
+  await dialog.getByText("Daten und Teilen").click();
+  const pending = page.waitForEvent("download");
+  await dialog.getByText("JSON exportieren").click();
+  const path = await (await pending).path();
+  await accent.selectOption("purple");
+  const input = dialog.getByLabel("JSON importieren");
+  const stored = () =>
+    page.evaluate(() => localStorage.getItem("uninav:personal:simulation"));
+  const before = await stored();
+  await input.setInputFiles(path);
+  const replace = dialog.getByText(/Entwurf ersetzen: 1 Favoriten/);
+  await expect(replace).toBeVisible();
+  await input.setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(replace).toHaveCount(0);
+  await expect(accent).toHaveValue("purple");
+  await input.setInputFiles(path);
+  await replace.click();
+  await expect(accent).toHaveValue("green");
+  expect(await stored()).toBe(before);
+  await dialog.getByText("Speichern").click();
+  expect(JSON.parse((await stored())!)).toMatchObject({
+    accent: "green",
+    favorites: ["O2.267"],
+  });
+});
 test("S15 · saved home, private notes and appearance-only import", async ({
   page,
 }) => {

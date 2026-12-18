@@ -2,7 +2,13 @@ import { createHash, randomBytes } from "node:crypto";
 import { verify } from "argon2";
 import { isDeepStrictEqual } from "node:util";
 import { draft, latest, sql, write } from "./store";
-import { schema, graphCheck, type Campus } from "../lib/model";
+import {
+  schema,
+  graphCheck,
+  withinFootprint,
+  type Point,
+  type Campus,
+} from "../lib/model";
 import { z } from "zod";
 
 export type Account = {
@@ -67,6 +73,28 @@ export function editorAllowed(before: Campus, after: Campus, scope: string) {
     before.levels.filter((l) => l.building === scope).map((l) => l.id),
   );
   if (!floors.size) return false;
+  const ring = before.places.find(
+    (p) => p.kind === "building" && p.id === scope,
+  )?.ring;
+  if (!ring) return false;
+  const inside = (point: Point) => withinFootprint(ring, point);
+  for (const level of after.levels) {
+    if (!floors.has(level.id) || !level.plan) continue;
+    const [[u, a], [v, b], [w, c]] = level.plan.controls;
+    if (
+      !isDeepStrictEqual(
+        [u, v, w],
+        [
+          [0, 0],
+          [1, 0],
+          [0, 1],
+        ],
+      ) ||
+      ![a, b, c].every(inside) ||
+      !inside([b[0] + c[0] - a[0], b[1] + c[1] - a[1]])
+    )
+      return false;
+  }
   const expected = structuredClone(before);
   expected.levels.forEach((l, i) => {
     if (floors.has(l.id) && after.levels[i].plan) l.plan = after.levels[i].plan;
@@ -102,6 +130,7 @@ export function editorAllowed(before: Campus, after: Campus, scope: string) {
   for (const n of after.nodes.slice(before.nodes.length)) {
     if (
       !fresh(n) ||
+      !inside(n.position) ||
       !n.level ||
       !floors.has(n.level) ||
       ["entrance", "path"].includes(n.kind)
@@ -119,6 +148,8 @@ export function editorAllowed(before: Campus, after: Campus, scope: string) {
       !fresh(e) ||
       !local.has(e.from) ||
       !local.has(e.to) ||
+      !inside(local.get(e.from)!.position) ||
+      !inside(local.get(e.to)!.position) ||
       e.closedUntil ||
       e.kind === "path"
     )
@@ -138,6 +169,12 @@ export function editorAllowed(before: Campus, after: Campus, scope: string) {
     expected.places.push(p);
   }
   for (const p of after.places) {
+    if (
+      p.building === scope &&
+      p.kind === "room" &&
+      (!inside(p.position) || !p.ring?.every(inside))
+    )
+      return false;
     if (p.building === scope && p.kind === "room" && p.node) {
       const door = local.get(p.node);
       if (door?.kind !== "door" || door.level !== p.level) return false;

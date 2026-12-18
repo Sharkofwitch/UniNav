@@ -6,6 +6,7 @@ import {
   type Vertex,
   distance,
   simple,
+  withinFootprint,
 } from "@/lib/model";
 import { upload } from "@/lib/admin-client";
 type Tool =
@@ -73,6 +74,8 @@ export function PlanEditor({ data, update, report, scope }: Props) {
     const p = inverse(pos),
       id = crypto.randomUUID();
     const nearby = nodes.find((n) => distance(p, n.position) < 9 / scale);
+    if (scope && (!b?.ring || !withinFootprint(b.ring, p)))
+      return report("Punkt innerhalb des zugewiesenen Gebäudes wählen.");
     if (tool === "POI") {
       if (!code.trim()) return report("Name des Orts eingeben.");
       update({
@@ -187,6 +190,13 @@ export function PlanEditor({ data, update, report, scope }: Props) {
       if (!l || !b) return report("Etage auswählen.");
       if (!image || points.length !== 3 || !simple([...points, points[0]]))
         return report("Bild und drei nicht kollineare Punkte erforderlich.");
+      const [a, u, v] = points;
+      if (
+        scope &&
+        (!b.ring ||
+          !withinFootprint(b.ring, [u[0] + v[0] - a[0], u[1] + v[1] - a[1]]))
+      )
+        return report("Die vierte Planecke liegt außerhalb des Gebäudes.");
       const controls: [Point, Point][] = points.map((p, i) => [
         [i === 1 ? 1 : 0, i === 2 ? 1 : 0],
         p,

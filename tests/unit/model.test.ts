@@ -1,6 +1,27 @@
 import { expect, test } from "vitest";
 import { demo } from "../../scripts/demo";
-import { simple, validate } from "../../src/lib/model";
+import {
+  simple,
+  validate,
+  withinFootprint,
+  type Point,
+} from "../../src/lib/model";
+test("demo footprint permits boundary points in either winding", () => {
+  const ring: Point[] = [
+    [0, 0],
+    [4, 0],
+    [4, 2],
+    [0, 2],
+    [0, 0],
+  ];
+  for (const polygon of [ring, [...ring].reverse()]) {
+    expect(withinFootprint(polygon, [2, 1])).toBe(true);
+    expect(withinFootprint(polygon, [0, 0])).toBe(true);
+    expect(withinFootprint(polygon, [4, 1])).toBe(true);
+    expect(withinFootprint(polygon, [5, 1])).toBe(false);
+    expect(withinFootprint(polygon, [-1, 0])).toBe(false);
+  }
+});
 test("closed and non-crossing", () => {
   expect(
     simple([
