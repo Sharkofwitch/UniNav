@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   Binoculars,
   Bookmark,
@@ -22,6 +22,7 @@ import styles from "./place.module.css";
 const Tour = dynamic(() => import("./Tour"), { ssr: false });
 
 type Props = {
+  origin?: { id: string; left: number; top: number; time: number };
   data: Campus;
   place: Place;
   floor?: string;
@@ -38,6 +39,7 @@ type Props = {
 };
 
 export default function PlaceCard({
+  origin,
   data,
   place,
   floor,
@@ -60,6 +62,38 @@ export default function PlaceCard({
   const [tour, show] = useState(false);
   const [failed, fail] = useState(false);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = heading.current;
+    if (
+      !el ||
+      !el.animate ||
+      origin?.id !== place.id ||
+      performance.now() - origin.time > 600
+    )
+      return;
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    if (media.matches) return;
+    const target = el.getBoundingClientRect();
+    const x = origin.left - target.left,
+      y = origin.top - target.top;
+    const animation = el.animate(
+      [
+        {
+          transform: `translate(${x}px,${y}px) scale(.8)`,
+          transformOrigin: "top left",
+        },
+        { transform: "translate(0,0) scale(1)", transformOrigin: "top left" },
+      ],
+      { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+    const cancel = () => animation.cancel();
+    media.addEventListener("change", cancel);
+    return () => {
+      media.removeEventListener("change", cancel);
+      cancel();
+    };
+  }, [origin, place.id]);
   const link =
     place.kind === "room"
       ? `r/${encodeURIComponent(place.code)}`
@@ -73,7 +107,9 @@ export default function PlaceCard({
     <section className={styles.card} aria-labelledby="place-title">
       <header>
         <div>
-          <h2 id="place-title">{title}</h2>
+          <h2 ref={heading} id="place-title">
+            {title}
+          </h2>
           <p>
             {subtitle}
             {place.building &&

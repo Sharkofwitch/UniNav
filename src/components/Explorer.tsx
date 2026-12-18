@@ -37,6 +37,7 @@ const Directions = dynamic(
 const PlaceCard = dynamic(() => import("./PlaceCard"), { ssr: false });
 const Preferences = dynamic(() => import("./Personal"), { ssr: false });
 const Live = dynamic(() => import("./Live"), { ssr: false });
+const MapTrace = dynamic(() => import("./MapTrace"), { ssr: false });
 const CampusMap = dynamic(() => import("@/components/CampusMap"), {
   ssr: false,
 });
@@ -176,6 +177,12 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   const [point, setPoint] = useState<Point>();
   const [lines, draw] = useState<import("@/lib/routing").RouteOverlay>();
   const [centerRequest, recenter] = useState(0);
+  const [origin, rememberOrigin] = useState<{
+    id: string;
+    left: number;
+    top: number;
+    time: number;
+  }>();
   const [place, choose] = useState(() => {
     const [, kind, key] = location.pathname.split("/");
     if (kind === "route")
@@ -306,6 +313,12 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
     remember([]);
     store(data.id + "-recent", []);
   };
+  function openResult(time: number, p: Place, element?: Element | null) {
+    const box = element?.querySelector("span")?.getBoundingClientRect();
+    if (box && box.top >= 0 && box.bottom <= innerHeight)
+      rememberOrigin({ id: p.id, left: box.left, top: box.top, time });
+    select(p);
+  }
   const list = (items: Place[]) => (
     <div className="list">
       {items.map((p) => {
@@ -335,7 +348,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
               )
                 move(positions.get(p.id)!);
             }}
-            onClick={() => select(p)}
+            onClick={(e) => openResult(e.timeStamp, p, e.currentTarget)}
           >
             <Icon className={`place-glyph ${p.kind}`} size={36} />
             <span>
@@ -366,6 +379,9 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       data-compact={personal.compact}
       data-night={dark}
     >
+      {new URLSearchParams(location.search).get("measure") === "1" && (
+        <MapTrace en={en} />
+      )}
       {settings && (
         <Preferences
           data={data}
@@ -439,6 +455,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       </Boundary>
       {live !== "off" && !preview && (
         <Live
+          home={personal.home}
           defaultDuration={personal.liveDuration}
           data={data}
           en={en}
@@ -522,7 +539,12 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
                 e.currentTarget.blur();
                 setSize(place || demo ? 1 : 0);
               }
-              if (e.key === "Enter" && results[cursor]) select(results[cursor]);
+              if (e.key === "Enter" && results[cursor])
+                openResult(
+                  e.timeStamp,
+                  results[cursor],
+                  document.getElementById("choice-" + results[cursor].id),
+                );
               if (results.length && ["ArrowUp", "ArrowDown"].includes(e.key)) {
                 e.preventDefault();
                 const next =
@@ -645,6 +667,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         ) : place ? (
           <PlaceCard
             key={place.id}
+            origin={origin}
             {...{ data, place, floor, en, changeFloor }}
             title={title(place)}
             subtitle={type(place)}

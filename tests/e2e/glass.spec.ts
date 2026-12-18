@@ -28,17 +28,17 @@ async function open(page: Page) {
   );
   await page.evaluate(() => document.fonts.ready);
 }
-test("Glas: geringe Kernzahl wählt Einfach, manuelle Wahl bleibt möglich", async ({
+test("Glas: geringe Kernzahl schützt auch bei manueller Wahl", async ({
   page,
 }) => {
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "hardwareConcurrency", { value: 2 }),
   );
   await page.goto("/dev/glass");
-  await page.selectOption("#quality", "balanced");
+  await page.selectOption("#quality", "high");
   await expect(page.locator("[data-tier]")).toHaveAttribute(
     "data-tier",
-    "balanced",
+    "simple",
   );
   await page.selectOption("#quality", "auto");
   await expect(page.locator("[data-tier]")).toHaveAttribute(
@@ -146,7 +146,9 @@ test("Glas: Systemeinstellungen und manuelle Wahl", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(root).toHaveAttribute("data-motion", "off");
   await page.getByRole("button", { name: "Schwenktest" }).click();
-  await expect(page.getByText("Kein Schwenktest bei reduzierter Bewegung.")).toBeVisible();
+  await expect(
+    page.getByText("Kein Schwenktest bei reduzierter Bewegung."),
+  ).toBeVisible();
   await expect(page.locator("[data-backdrop]")).toHaveCSS("transform", "none");
   await expect(page.getByRole("button", { name: "Hell" })).toHaveCSS(
     "transition-duration",

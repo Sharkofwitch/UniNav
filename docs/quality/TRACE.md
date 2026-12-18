@@ -1,4 +1,18 @@
-# Prüfnachweise · Stand 14.12.2026
+# Prüfnachweise · Stand 17.12.2026
+
+## Erweiterung
+
+|Szenario|Prüfung|Grenze|
+|---|---|---|
+|S9|`sheet.spec.ts`, `glass.spec.ts`, [Geräteprotokoll](perf/glass-balanced-750x402.json)|Mittelklassegerät und Integration offen|
+|S10/S11|`avoid.spec.ts`, `profiles.spec.ts`, `route.spec.ts`, `unit/avoid.test.ts`|Kosten und Reihenfolge je Teilstrecke; Sperren nach Aktualisierung|
+|S12/S13|`live.spec.ts`, `unit/live.test.ts`, [DSFA](../14_DSFA_ENTWURF.md)|Einzelprozess, keine Rechtsfreigabe|
+|S14|`layers.spec.ts`, [Herkunft](../adr/008-orthophoto.md)|Keine Geländevermessung|
+|S15|`personal.spec.ts`, `unit/personal.test.ts`|Getrennte lokale Kartenoptionen und Ausschlüsse|
+|S16|`progress.spec.ts`, `route.spec.ts`|Synthetische GPS-Messungen|
+|S17|`product.spec.ts`, `offline.spec.ts`, [Produktseite](../15_PRODUKTSEITE.md)|INP und physische Geräte offen|
+
+## Ausgangsstand
 
 „Teil“ bedeutet: der Test deckt einen Durchstich ab, nicht den gesamten Sollumfang. Testdateien sind unter `tests/` relativ adressiert. Für alle Szenarien gilt: Chromium ist keine Bestätigung für Safari oder ein Android-Gerät.
 

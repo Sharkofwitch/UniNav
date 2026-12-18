@@ -1,6 +1,25 @@
 import { test, expect } from "@playwright/test";
 import { random } from "../../src/lib/live";
+import { writeFile } from "node:fs/promises";
 test.use({ locale: "de-DE" });
+test("saved home needs additional consent each session", async ({ page }) => {
+  await page.goto("/b/w461392076");
+  await page.getByText("Notiz & Sammlung").click();
+  await page.getByLabel("Als Zuhause festlegen").check();
+  await page.locator(".personal-settings").getByText("Speichern").click();
+  await page.goto("/app");
+  await page.getByText("Live-Standort", { exact: true }).click();
+  for (let i = 0; i < 2; i++) {
+    await page.getByText("Gruppe erstellen").click();
+    await page.getByLabel("Anzeigename").fill("Test");
+    await page.getByLabel("Manueller Check-in").selectOption("w461392076");
+    const send = page.getByText("Check-in senden");
+    await expect(send).toBeDisabled();
+    await page.getByLabel(/Zuhause-Ort/).check();
+    await expect(send).toBeEnabled();
+    await page.getByText("Gruppe verlassen").click();
+  }
+});
 test("live GPS requires consent and stops locally while offline", async ({
   page,
   context,
@@ -91,12 +110,30 @@ test("S12 S13 · check-in, consent, key isolation, offline stop", async ({
     await expect(page.getByLabel("Treffpunkt vorschlagen")).toHaveValue(
       "w461392076",
     );
-    const t = Date.now();
-    await page.getByText("Check-in senden").click();
-    await expect(reader.locator(".live")).toContainText("Alice-Private-71");
-    console.log("Live delivery ms", Date.now() - t);
+    const samples: number[] = [];
+    for (const name of [
+      "Alice-Private-71",
+      "Alice-Private-72",
+      "Alice-Private-73",
+    ]) {
+      await page.getByLabel("Anzeigename").fill(name);
+      const t = Date.now();
+      await page.getByText("Check-in senden").click();
+      await expect(
+        reader.locator(".live strong").filter({ hasText: name }),
+      ).toBeVisible();
+      samples.push(Date.now() - t);
+    }
+    const median = [...samples].sort((a, b) => a - b)[1];
+    console.log("Live delivery ms", samples, median);
+    await writeFile(
+      "test-results/live-timing.json",
+      JSON.stringify({ network: "localhost", samples, median }),
+    );
+    expect(median).toBeLessThanOrEqual(3000);
+    await expect(reader.locator(".live .sr-only")).toHaveCSS("width", "1px");
     await expect(reader.locator(".live")).toContainText("Treffpunkt: A");
-    expect(traffic.join(" ")).not.toContain("Alice-Private-71");
+    expect(traffic.join(" ")).not.toContain("Alice-Private-");
     expect(traffic.join(" ")).not.toContain(url.split(".").at(-1)!);
     await context.setOffline(true);
     await page.getByText("Teilen beenden").click();

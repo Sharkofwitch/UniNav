@@ -375,6 +375,8 @@ export default function CampusMap(props: Props) {
         );
         return { p, el };
       });
+    const sheet = document.querySelector(".stage .sheet");
+    let panel = sheet?.getBoundingClientRect();
     const layout = () => {
       const used: { x: number; y: number; w: number }[] = [];
       for (const { p, el } of labels) {
@@ -387,7 +389,12 @@ export default function CampusMap(props: Props) {
           x > innerWidth - w ||
           y > innerHeight - 22 ||
           (p.id !== place?.id &&
-            ((p.code.length > 16 && map.getZoom() < 17) ||
+            ((panel &&
+              x - w < panel.right &&
+              x + w > panel.left &&
+              y + 22 > panel.top &&
+              y - 22 < panel.bottom) ||
+              (p.code.length > 16 && map.getZoom() < 17) ||
               (x + w > innerWidth - 76 && y < 270) ||
               used.some(
                 (a) => Math.abs(a.y - y) < 44 && Math.abs(a.x - x) < w + a.w,
@@ -397,6 +404,11 @@ export default function CampusMap(props: Props) {
       }
     };
     layout();
+    const resize = new ResizeObserver(() => {
+      panel = sheet?.getBoundingClientRect();
+      layout();
+    });
+    if (sheet) resize.observe(sheet);
     map.on("move", layout);
     if (demo)
       for (const n of data.nodes.filter(
@@ -434,6 +446,7 @@ export default function CampusMap(props: Props) {
       markers.push(new Marker({ color: "#007aff" }).setLngLat(gps).addTo(map));
     return () => {
       map.off("move", layout);
+      resize.disconnect();
       markers.forEach((m) => m.remove());
     };
   }, [map, data, place, floor, demo, en, gps, pick, select]);

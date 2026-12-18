@@ -60,7 +60,7 @@ export function useGlassTier(
     () => Blocked | Still,
   );
   const [fps, setFps] = useState<number | null>(null);
-  const blocked = opaque || !!(system & Blocked);
+  const blocked = opaque || !!(system & (Blocked | Weak));
   const measure =
     request === "auto" && !blocked && !(system & Weak) && fps === null;
   useEffect(() => {

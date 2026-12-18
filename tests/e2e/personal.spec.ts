@@ -14,6 +14,8 @@ test("S15 · saved home, private notes and appearance-only import", async ({
   await expect(page.getByText("Zuhause · O2.267")).toBeVisible();
   await page.getByText("Einstellungen").click();
   await dialog.getByLabel("Akzent").selectOption("green");
+  await dialog.getByLabel("Kompakte Listen").check();
+  await dialog.getByLabel("Routenentfernungen").selectOption("ft");
   await dialog.getByText("Sammlungen & Notizen", { exact: false }).click();
   await expect(dialog.getByText(/Privat-872/)).toBeVisible();
   await dialog.getByText("Daten und Teilen").click();
@@ -25,4 +27,7 @@ test("S15 · saved home, private notes and appearance-only import", async ({
   await dialog.getByText("Speichern").click();
   await page.reload();
   await expect(page.locator("main")).toHaveAttribute("data-accent", "green");
+  await expect(page.locator("main")).toHaveAttribute("data-compact", "true");
+  await page.goto("/route?demo&from=bus&to=O2.267");
+  await expect(page.locator(".route-summary")).toContainText("ft");
 });

@@ -28,6 +28,7 @@ export default function Live({
   reopen,
   pickMeeting,
   defaultDuration,
+  home,
   pins,
 }: {
   data: Campus;
@@ -39,6 +40,7 @@ export default function Live({
   reopen: () => void;
   pickMeeting: () => void;
   defaultDuration?: number;
+  home: string;
   pins: (members: Member[]) => void;
 }) {
   const t = (de: string, eng: string) => (en ? eng : de);
@@ -50,6 +52,8 @@ export default function Live({
   const [members, show] = useState<Member[]>([]);
   const [viewers, count] = useState(0);
   const [gps, locate] = useState(false);
+  const [approvedHome, approveHome] = useState("");
+  const sensitive = !!home && meeting === home;
   const [name, rename] = useState("");
   const [place, select] = useState("");
   const [senders, setSenders] = useState(0);
@@ -92,6 +96,7 @@ export default function Live({
     status("");
     count(0);
     setSenders(0);
+    approveHome("");
     meet("");
     select("");
     rename("");
@@ -210,7 +215,8 @@ export default function Live({
       name,
       avatar,
       ...update,
-      meeting: meeting || undefined,
+      meeting:
+        sensitive && approvedHome !== home ? undefined : meeting || undefined,
       at,
     });
     if (version !== generation.current) return;
@@ -276,6 +282,11 @@ export default function Live({
   }, [gps]);
   async function start(auto: boolean) {
     if (!session || !name.trim() || (!auto && !place)) return;
+    if (
+      (sensitive || (!auto && home && place === home)) &&
+      approvedHome !== home
+    )
+      return;
     wait(true);
     warn("");
     const version = ++generation.current;
@@ -489,7 +500,12 @@ export default function Live({
                     ))}
                   </select>
                 </label>
-                <button onClick={pickMeeting}>
+                <button
+                  onClick={() => {
+                    approveHome("");
+                    pickMeeting();
+                  }}
+                >
                   {t(
                     "Treffpunkt auf Karte wählen",
                     "Pick meeting point on map",
@@ -499,7 +515,10 @@ export default function Live({
                   {t("Treffpunkt vorschlagen", "Suggest meeting point")}
                   <select
                     value={meeting}
-                    onChange={(e) => meet(e.target.value)}
+                    onChange={(e) => {
+                      approveHome("");
+                      meet(e.target.value);
+                    }}
                   >
                     <option value="">—</option>
                     {options}
@@ -509,21 +528,48 @@ export default function Live({
                   {t("Manueller Check-in", "Manual check-in")}
                   <select
                     value={place}
-                    onChange={(e) => select(e.target.value)}
+                    onChange={(e) => {
+                      approveHome("");
+                      select(e.target.value);
+                    }}
                   >
                     <option value="">—</option>
                     {options}
                   </select>
                 </label>
+                {(sensitive || (!!home && place === home)) && (
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      checked={approvedHome === home}
+                      onChange={(e) =>
+                        approveHome(e.target.checked ? home : "")
+                      }
+                    />
+                    {t(
+                      "Ich möchte meinen gespeicherten Zuhause-Ort für dieses Treffen teilen.",
+                      "Share my saved home location for this meeting.",
+                    )}
+                  </label>
+                )}
                 <button
-                  disabled={busy || !place || !name.trim()}
+                  disabled={
+                    busy ||
+                    !place ||
+                    !name.trim() ||
+                    ((sensitive || place === home) && approvedHome !== home)
+                  }
                   onClick={() => start(false)}
                 >
                   {t("Check-in senden", "Send check-in")}
                 </button>
                 <button
                   disabled={
-                    busy || gps || !name.trim() || !navigator.geolocation
+                    busy ||
+                    gps ||
+                    !name.trim() ||
+                    !navigator.geolocation ||
+                    (sensitive && approvedHome !== home)
                   }
                   className="primary"
                   onClick={() => start(true)}

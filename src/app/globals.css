@@ -677,6 +677,21 @@
   padding-block: 4px;
   gap: 4px;
 }
+.map-trace {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 4px;
+  max-width: 42vw;
+}
+.map-trace a {
+  display: block;
+  padding: 12px;
+}
 .search-group .result[aria-current] > .place-glyph {
   display: none;
 }
