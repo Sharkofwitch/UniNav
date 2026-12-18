@@ -9,6 +9,79 @@ import { profiles } from "@/lib/routing";
 import { activeRules } from "@/lib/avoid";
 import type { Campus, Place } from "@/lib/model";
 import { Share } from "./Share";
+import { categories, feedbackLabels } from "@/lib/feedback";
+
+function Feedback({ campus, en }: { campus: string; en: boolean }) {
+  const t = (de: string, eng: string) => (en ? eng : de);
+  const [category, choose] = useState("");
+  const [state, set] = useState<"idle" | "pending" | "sent" | "error">("idle");
+  async function submit() {
+    if (!category || state === "pending" || state === "sent") return;
+    set("pending");
+    try {
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", "X-UniNav": "1" },
+        body: JSON.stringify({ campus, category }),
+        signal: AbortSignal.timeout(6000),
+      });
+      set(response.status === 204 ? "sent" : "error");
+    } catch {
+      set("error");
+    }
+  }
+  return (
+    <details>
+      <summary>{t("Freiwillige Rückmeldung", "Optional feedback")}</summary>
+      <p>
+        {t(
+          "Erst beim Senden werden Kartendatensatz und Kategorie übertragen. Die App zählt nur Summen, ohne Ort, Suchtext oder Kennung.",
+          "Only the map dataset and category are submitted when you send. The app counts totals without locations, search terms or identifiers.",
+        )}
+      </p>
+      <label>
+        {t("Kategorie", "Category")}
+        <select
+          value={category}
+          disabled={state === "pending" || state === "sent"}
+          onChange={(e) => {
+            choose(e.target.value);
+            set("idle");
+          }}
+        >
+          <option value="">{t("Bitte auswählen", "Choose one")}</option>
+          {categories.map((key) => (
+            <option key={key} value={key}>
+              {feedbackLabels[key][en ? 1 : 0]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button
+        type="button"
+        disabled={!category || state === "pending" || state === "sent"}
+        onClick={submit}
+      >
+        {t("Rückmeldung senden", "Send feedback")}
+      </button>
+      <p role="status">
+        {state === "sent"
+          ? t("Rückmeldung gezählt.", "Feedback counted.")
+          : state === "error"
+            ? t(
+                "Versand nicht bestätigt. Keine automatische Wiederholung.",
+                "Delivery unconfirmed. No automatic retry.",
+              )
+            : state === "pending"
+              ? t("Wird gesendet …", "Sending…")
+              : ""}
+      </p>
+    </details>
+  );
+}
 
 export default function Preferences({
   data,
@@ -18,8 +91,10 @@ export default function Preferences({
   close,
   select,
   place,
+  feedback,
 }: {
   data: Campus;
+  feedback?: boolean;
   en: boolean;
   current: Personal;
   save: (v: Personal) => boolean;
@@ -298,6 +373,7 @@ export default function Preferences({
               </section>
             ))}
           </details>
+          {feedback && <Feedback campus={data.id} en={en} />}
           <details>
             <summary>{t("Daten und Teilen", "Data and sharing")}</summary>
             <p>

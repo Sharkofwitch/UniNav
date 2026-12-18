@@ -5,6 +5,7 @@ import { send, upload } from "@/lib/admin-client";
 import { serialize, preview } from "@/lib/exchange";
 import { PlanEditor } from "@/components/PlanEditor";
 import { EdgeEditor } from "@/components/EdgeEditor";
+import { feedbackLabels, type Category } from "@/lib/feedback";
 import type { Account } from "@/db/admin";
 import "./admin.css";
 
@@ -13,6 +14,7 @@ type State = {
   version: number;
   data: Campus;
   published: Campus;
+  feedback?: { category: Category; count: number }[];
   history: { id: number; created: string; author: string }[];
   audit: { id: number; actor: string; action: string; created: string }[];
 };
@@ -846,6 +848,25 @@ function Workspace({ state, action, report, busy }: Props) {
           )}
           {tab === "Verlauf" && (
             <section className="block">
+              {admin && state.feedback && (
+                <>
+                  <h2>Freiwillige Rückmeldungen</h2>
+                  <p>
+                    Summen für diesen Campus. Mehrfachmeldungen sind möglich.
+                  </p>
+                  {state.feedback.length === 0 ? (
+                    <p>Noch keine Rückmeldungen.</p>
+                  ) : (
+                    <ul>
+                      {state.feedback.map((row) => (
+                        <li key={row.category}>
+                          {feedbackLabels[row.category][0]}: {row.count}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
               <h2>Revisionen</h2>
               {history.map((r) => (
                 <div key={r.id} className="row">

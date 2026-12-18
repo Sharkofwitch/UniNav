@@ -14,6 +14,7 @@ export default defineConfig({
     env: {
       UNINAV_DIR: `storage/test-${key}`,
       UNINAV_ORIGIN: "http://127.0.0.1:3219",
+      UNINAV_FEEDBACK: "1",
       UNINAV_ADMIN_PASSWORD: key + "admin",
       UNINAV_EDITOR_PASSWORD: key + "editor",
       UNINAV_VIEWER_PASSWORD: key + "viewer",

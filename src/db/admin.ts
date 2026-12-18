@@ -309,6 +309,14 @@ export function execute(user: Account, input: unknown) {
     user,
     ...draft(campus),
     published: latest(campus)?.payload,
+    feedback:
+      user.role === "admin" && process.env.UNINAV_FEEDBACK === "1"
+        ? sql
+            .prepare(
+              "SELECT category,count FROM feedback WHERE campus=? ORDER BY count DESC,category",
+            )
+            .all(campus)
+        : undefined,
     history: sql
       .prepare(
         "SELECT id,author,created FROM revisions WHERE campus=? ORDER BY id DESC LIMIT 50",

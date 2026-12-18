@@ -10,7 +10,12 @@ export async function GET(request: Request) {
   if (!row) return Response.json({ error: "Kein Datenstand" }, { status: 503 });
   for (const l of row.payload.levels) delete l.plan;
   return Response.json(
-    { revision: row.id, data: row.payload, index: searchIndex(row.id) },
+    {
+      revision: row.id,
+      data: row.payload,
+      index: searchIndex(row.id),
+      feedback: process.env.UNINAV_FEEDBACK === "1",
+    },
     { headers },
   );
 }

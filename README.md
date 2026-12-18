@@ -2,6 +2,8 @@
 
 Experimentelle Campusnavigation mit **ungeprüftem OSM-Außenbereich** und einer **separaten Indoor-Simulation**. Keine offizielle Wegauskunft. 89 importierte Orte, 21 mit direktem Eingang am zusammenhängenden Wegenetz. Die realen Außenwege sind nicht für stufenlose Navigation verifiziert. Die beiden Demo-Häuser und ihre Routen sind erfunden.
 
+**Freiwillige Rückmeldungen:** Standardmäßig aus. Selbst gehostet mit `UNINAV_FEEDBACK=1` und passendem `UNINAV_ORIGIN` aktivierbar. Nach `npm run db:setup` und Neustart unter Einstellungen → Freiwillige Rückmeldung erreichbar. Die Administration sieht im Verlauf nur Summen pro Kategorie und Campus. Keine automatische Nutzungszählung. Der Proxy sollte keine Anfragetexte oder IP-Adressen protokollieren.
+
 ## Lokal starten
 
 Node.js 24 LTS mit npm und einem beschreibbaren Projektverzeichnis. Im Wurzelverzeichnis:

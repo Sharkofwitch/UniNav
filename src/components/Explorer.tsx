@@ -47,6 +47,7 @@ type Snapshot = {
   revision: number;
   index: Index;
   preview?: boolean;
+  feedback?: boolean;
 };
 function scrollToSearch() {
   document.querySelector(".sheet .scroll")?.scrollTo(0, 0);
@@ -98,7 +99,7 @@ export default function Home({ children }: { children: React.ReactNode }) {
   if (!snapshot) return children;
   return <Explorer {...snapshot} />;
 }
-function Explorer({ data, revision, index, preview }: Snapshot) {
+function Explorer({ data, revision, index, preview, feedback }: Snapshot) {
   const demo = data.provenance === "demo";
   const [meeting, meet] = useState("");
   const [live, setLive] = useState<"off" | "open" | "hidden" | "picking">(() =>
@@ -395,6 +396,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
       {settings && (
         <Preferences
           data={data}
+          feedback={feedback}
           en={en}
           current={personal}
           save={commit}

@@ -33,6 +33,17 @@ export default function Info() {
         session cookie. No tracking cookies. The web server receives the IP
         address and requested URL including shared place IDs.
       </p>
+      <p>
+        Falls freigeschaltet, sendet eine freiwillige Rückmeldung nur den
+        Kartendatensatz und die gewählte Kategorie. Die Anwendung speichert
+        ausschließlich Gesamtzahlen. Einzelne Meldungen können anschließend
+        keiner Person zugeordnet oder einzeln zurückgenommen werden.
+      </p>
+      <p lang="en">
+        If enabled, voluntary feedback sends only the map dataset and the
+        selected category. The app keeps totals only. Individual submissions
+        cannot be linked to a person or withdrawn separately afterwards.
+      </p>
       <h2>Quellen · Sources</h2>
       <p>
         Luftbild · Aerial imagery: Geobasis NRW · WMS NW DOP · dl-zero-de/2.0.
