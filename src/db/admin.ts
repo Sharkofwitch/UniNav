@@ -56,13 +56,100 @@ const command = z.strictObject({
   revision: z.int().optional(),
 });
 export function editorAllowed(before: Campus, after: Campus, scope: string) {
-  if (before.places.length !== after.places.length) return false;
+  if (
+    !scope ||
+    before.id !== "simulation" ||
+    after.places.length < before.places.length ||
+    after.levels.length !== before.levels.length
+  )
+    return false;
+  const floors = new Set(
+    before.levels.filter((l) => l.building === scope).map((l) => l.id),
+  );
+  if (!floors.size) return false;
   const expected = structuredClone(before);
+  expected.levels.forEach((l, i) => {
+    if (floors.has(l.id) && after.levels[i].plan) l.plan = after.levels[i].plan;
+  });
+  // Only append indoor graph records. Existing connections (including shared
+  // entrances), floor ownership and administrative closures are immutable.
+  const ids = new Set([
+    before.id,
+    ...[
+      before.places,
+      before.nodes,
+      before.edges,
+      before.levels,
+      before.panoramas ?? [],
+    ].flatMap((rows) => rows.map((r) => r.id)),
+  ]);
+  function fresh(row: {
+    id: string;
+    provenance: string;
+    verified: boolean;
+    originalProvenance?: string;
+  }) {
+    if (
+      ids.has(row.id) ||
+      row.provenance !== "demo" ||
+      row.verified ||
+      row.originalProvenance
+    )
+      return false;
+    ids.add(row.id);
+    return true;
+  }
+  for (const n of after.nodes.slice(before.nodes.length)) {
+    if (
+      !fresh(n) ||
+      !n.level ||
+      !floors.has(n.level) ||
+      ["entrance", "path"].includes(n.kind)
+    )
+      return false;
+    expected.nodes.push(n);
+  }
+  const local = new Map(
+    expected.nodes
+      .filter((n) => n.level && floors.has(n.level))
+      .map((n) => [n.id, n]),
+  );
+  for (const e of after.edges.slice(before.edges.length)) {
+    if (
+      !fresh(e) ||
+      !local.has(e.from) ||
+      !local.has(e.to) ||
+      e.closedUntil ||
+      e.kind === "path"
+    )
+      return false;
+    expected.edges.push(e);
+  }
+  for (const p of after.places.slice(before.places.length)) {
+    if (
+      !fresh(p) ||
+      p.kind !== "room" ||
+      p.building !== scope ||
+      !p.level ||
+      !floors.has(p.level) ||
+      !p.ring
+    )
+      return false;
+    expected.places.push(p);
+  }
+  for (const p of after.places) {
+    if (p.building === scope && p.kind === "room" && p.node) {
+      const door = local.get(p.node);
+      if (door?.kind !== "door" || door.level !== p.level) return false;
+    }
+  }
   expected.places.forEach((p, i) => {
     if (p.kind !== "room" || p.building !== scope) return;
     const next = after.places[i];
     p.name = next.name;
     p.en = next.en;
+    if (next.node) p.node = next.node;
+    if (next.ring) p.ring = next.ring;
     if (next.capacity !== undefined) p.capacity = next.capacity;
     else delete p.capacity;
   });
@@ -109,6 +196,19 @@ export function execute(user: Account, input: unknown) {
     )
       return { error: "Änderung außerhalb der Freigabe", status: 403 };
     const errors = graphCheck(data);
+    if (user.role === "editor") {
+      const own = sql.prepare(
+        "SELECT 1 FROM media WHERE id=? AND author=? AND kind='plan' AND campus='simulation'",
+      );
+      for (const [i, l] of data.levels.entries()) {
+        if (
+          l.plan &&
+          l.plan.media !== before.data.levels[i]?.plan?.media &&
+          !own.get(l.plan.media, user.login)
+        )
+          return { error: "Grundriss außerhalb der Freigabe", status: 403 };
+      }
+    }
     if (action !== "draft" && errors.length)
       return {
         error: errors.slice(0, 5).join("; "),

@@ -243,7 +243,12 @@ function Workspace({ state, action, report, busy }: Props) {
             <option value="upb">Paderborn · OSM</option>
           </select>
           {tabs
-            .filter((x) => admin || ["Orte", "Verlauf"].includes(x))
+            .filter(
+              (x) =>
+                admin ||
+                (!viewer && x === "Karte") ||
+                ["Orte", "Verlauf"].includes(x),
+            )
             .map((x) => (
               <button
                 key={x}
@@ -358,7 +363,71 @@ function Workspace({ state, action, report, busy }: Props) {
               ) && <p>Keine passenden Orte.</p>}
             </section>
           )}
-          {tab === "Karte" && <PlanEditor {...{ data, update, report }} />}
+          {tab === "Karte" && !viewer && (
+            <PlanEditor
+              scope={admin ? undefined : user.scope}
+              {...{ data, update, report }}
+            />
+          )}
+          {admin && tab === "Karte" && (
+            <details>
+              <summary>Zeitweilige Wegsperrung</summary>
+              <p>
+                Wirksam nach Veröffentlichung und Aktualisierung der Karte.
+                Ortszeit dieses Geräts.
+              </p>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const values = new FormData(event.currentTarget);
+                  const until = new Date(String(values.get("until"))).getTime();
+                  if (!Number.isFinite(until) || until <= Date.now()) {
+                    report("Bitte einen zukünftigen Zeitpunkt wählen.");
+                    return;
+                  }
+                  update({
+                    ...data,
+                    edges: data.edges.map((e) =>
+                      e.id === values.get("edge")
+                        ? { ...e, closedUntil: until }
+                        : e,
+                    ),
+                  });
+                }}
+              >
+                <label>
+                  Abschnitt
+                  <select name="edge" required>
+                    {data.edges.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.id} · {e.from} → {e.to}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Gesperrt bis
+                  <input name="until" type="datetime-local" required />
+                </label>
+                <button type="submit">Sperrung vormerken</button>
+              </form>
+              {data.edges
+                .filter((e) => e.closedUntil)
+                .map((e) => (
+                  <button
+                    key={e.id}
+                    onClick={() => {
+                      const next = structuredClone(data);
+                      delete next.edges.find((x) => x.id === e.id)!.closedUntil;
+                      update(next);
+                    }}
+                  >
+                    {e.id} · {new Date(e.closedUntil!).toLocaleString()} ·
+                    Sperrung entfernen
+                  </button>
+                ))}
+            </details>
+          )}
           {tab === "Rundumblick" && (
             <section className="block">
               <h2>Rundumblick</h2>

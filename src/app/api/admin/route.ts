@@ -24,7 +24,14 @@ export async function POST(request: Request) {
   if (!size || size > max) return respond({ error: "Größenlimit" }, 413);
   const user = session(token);
   if (image) {
-    if (user?.role !== "admin")
+    const q = new URL(request.url).searchParams;
+    const scoped =
+      user?.role === "editor" &&
+      user.scope &&
+      q.get("scope") === user.scope &&
+      q.get("campus") === "simulation" &&
+      q.get("kind") === "plan";
+    if (!user || (user.role !== "admin" && !scoped))
       return respond({ error: "Keine Berechtigung" }, user ? 403 : 401);
     return upload(request, user);
   }

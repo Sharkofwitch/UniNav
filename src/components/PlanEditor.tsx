@@ -18,12 +18,16 @@ type Tool =
   | "Gebäude"
   | "POI";
 type Props = {
+  scope?: string;
   data: Campus;
   update: (d: Campus) => void;
   report: (s: string) => void;
 };
-export function PlanEditor({ data, update, report }: Props) {
-  const [floor, level] = useState(data.levels[0]?.id ?? "");
+export function PlanEditor({ data, update, report, scope }: Props) {
+  const floors = data.levels.filter(
+    (l) => scope === undefined || l.building === scope,
+  );
+  const [floor, level] = useState(floors[0]?.id ?? "");
   const [tool, choose] = useState<Tool>("Raum");
   const [points, draw] = useState<Point[]>([]);
   const [code, name] = useState("");
@@ -62,7 +66,7 @@ export function PlanEditor({ data, update, report }: Props) {
   const nodes = data.nodes.filter(
     (n) =>
       n.level === (floor || undefined) ||
-      (n.kind === "entrance" && l?.ordinal === 0),
+      (scope === undefined && n.kind === "entrance" && l?.ordinal === 0),
   );
   const lookup = new Map(nodes.map((n) => [n.id, project(n.position)]));
   function click(pos: Point) {
@@ -267,89 +271,91 @@ export function PlanEditor({ data, update, report }: Props) {
           if (tool === "Gebäude") choose("Raum");
         }}
       >
-        <option value="">Außenbereich</option>
-        {data.levels.map((l) => (
+        {scope === undefined && <option value="">Außenbereich</option>}
+        {floors.map((l) => (
           <option key={l.id} value={l.id}>
             {data.places.find((p) => p.id === l.building)?.code} · {l.name}
           </option>
         ))}
       </select>
-      <details>
-        <summary>Etagen verwalten</summary>
-        <div className="block">
-          <select
-            aria-label="Gebäude"
-            value={building}
-            onChange={(e) => focus(e.target.value)}
-          >
-            {data.places
-              .filter((p) => p.kind === "building")
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.code}
-                </option>
-              ))}
-          </select>
-          <label>
-            Ebenennummer
-            <input
-              type="number"
-              step={1}
-              value={ordinal}
-              onChange={(e) => number(+e.target.value)}
-            />
-          </label>
-          <button
-            disabled={!building || !Number.isInteger(ordinal)}
-            onClick={() => {
-              if (
-                data.levels.some(
-                  (x) => x.building === building && x.ordinal === ordinal,
-                )
-              )
-                return report("Etage existiert bereits.");
-              const id = crypto.randomUUID();
-              update({
-                ...data,
-                levels: [
-                  ...data.levels,
-                  {
-                    ...meta,
-                    id,
-                    building,
-                    ordinal,
-                    name: ordinal ? String(ordinal) : "EG",
-                  },
-                ],
-              });
-              level(id);
-              choose("Raum");
-              draw([]);
-            }}
-          >
-            Etage anlegen
-          </button>
-          {l && (
+      {scope === undefined && (
+        <details>
+          <summary>Etagen verwalten</summary>
+          <div className="block">
+            <select
+              aria-label="Gebäude"
+              value={building}
+              onChange={(e) => focus(e.target.value)}
+            >
+              {data.places
+                .filter((p) => p.kind === "building")
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code}
+                  </option>
+                ))}
+            </select>
+            <label>
+              Ebenennummer
+              <input
+                type="number"
+                step={1}
+                value={ordinal}
+                onChange={(e) => number(+e.target.value)}
+              />
+            </label>
             <button
+              disabled={!building || !Number.isInteger(ordinal)}
               onClick={() => {
                 if (
-                  confirm(
-                    "Ausgewählte Etage entfernen? Verbleibende Verweise blockieren die Freigabe.",
+                  data.levels.some(
+                    (x) => x.building === building && x.ordinal === ordinal,
                   )
-                ) {
-                  update({
-                    ...data,
-                    levels: data.levels.filter((x) => x !== l),
-                  });
-                  level("");
-                }
+                )
+                  return report("Etage existiert bereits.");
+                const id = crypto.randomUUID();
+                update({
+                  ...data,
+                  levels: [
+                    ...data.levels,
+                    {
+                      ...meta,
+                      id,
+                      building,
+                      ordinal,
+                      name: ordinal ? String(ordinal) : "EG",
+                    },
+                  ],
+                });
+                level(id);
+                choose("Raum");
+                draw([]);
               }}
             >
-              Etage entfernen
+              Etage anlegen
             </button>
-          )}
-        </div>
-      </details>
+            {l && (
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Ausgewählte Etage entfernen? Verbleibende Verweise blockieren die Freigabe.",
+                    )
+                  ) {
+                    update({
+                      ...data,
+                      levels: data.levels.filter((x) => x !== l),
+                    });
+                    level("");
+                  }
+                }}
+              >
+                Etage entfernen
+              </button>
+            )}
+          </div>
+        </details>
+      )}
       <div className="chipbar">
         {(
           [
@@ -362,20 +368,22 @@ export function PlanEditor({ data, update, report }: Props) {
             "Gebäude",
             "POI",
           ] as const
-        ).map((x) => (
-          <button
-            key={x}
-            aria-pressed={x === tool}
-            onClick={() => {
-              choose(x);
-              draw([]);
-              connect("");
-              if (x === "Gebäude") level("");
-            }}
-          >
-            {x}
-          </button>
-        ))}
+        )
+          .filter((x) => scope === undefined || !["Gebäude", "POI"].includes(x))
+          .map((x) => (
+            <button
+              key={x}
+              aria-pressed={x === tool}
+              onClick={() => {
+                choose(x);
+                draw([]);
+                connect("");
+                if (x === "Gebäude") level("");
+              }}
+            >
+              {x}
+            </button>
+          ))}
       </div>
       {["Raum", "Gebäude", "POI"].includes(tool) && (
         <input
@@ -416,7 +424,13 @@ export function PlanEditor({ data, update, report }: Props) {
           value={kind}
           onChange={(e) => nodeType(e.target.value as Vertex["kind"])}
         >
-          {["hall", "stairs", "lift", "ramp", "entrance", "path"].map((k) => (
+          {[
+            "hall",
+            "stairs",
+            "lift",
+            "ramp",
+            ...(scope === undefined ? ["entrance", "path"] : []),
+          ].map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
@@ -432,7 +446,7 @@ export function PlanEditor({ data, update, report }: Props) {
                 const f = e.target.files?.[0];
                 if (f)
                   try {
-                    show(await upload(data.id, "plan", f));
+                    show(await upload(data.id, "plan", f, scope));
                     draw([]);
                   } catch (e) {
                     report(String(e));
