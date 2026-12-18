@@ -203,6 +203,7 @@ export type Comparison = {
 };
 export type RouteOverlay = {
   focus?: Point;
+  transitions?: { node: string; from: number; to: number }[];
   segments: { points: Point[]; index: number; active: boolean }[];
   choose?: (index: number) => void;
 };

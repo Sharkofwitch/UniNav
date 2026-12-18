@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, useEffectEvent } from "react";
-import { progress, deviation } from "@/lib/progress";
+import { locate, deviation } from "@/lib/progress";
 import {
   instructions,
   nearest,
@@ -134,6 +134,32 @@ export function Directions({
   const [note, notify] = useState("");
   const [local, setPoint] = useState<Point>();
   const [step, advance] = useState(-1);
+  const planning = step < 0;
+  const [checkedAt, checkClosures] = useState(Date.now);
+  const expiry = data.edges.reduce(
+    (next, edge) =>
+      edge.closedUntil && edge.closedUntil > checkedAt
+        ? Math.min(next, edge.closedUntil)
+        : next,
+    Infinity,
+  );
+  useEffect(() => {
+    if (!planning || !Number.isFinite(expiry)) return;
+    const timer = setTimeout(
+      () => checkClosures(Date.now()),
+      Math.max(0, Math.min(2147483647, expiry - Date.now())),
+    );
+    return () => clearTimeout(timer);
+  }, [planning, expiry, checkedAt]);
+  const routingData = useMemo(
+    () => ({
+      ...data,
+      edges: data.edges.filter(
+        (edge) => !edge.closedUntil || edge.closedUntil <= checkedAt,
+      ),
+    }),
+    [data, checkedAt],
+  );
   const avoid = useAvoid(personal.avoid ?? [], saveRules, step >= 0);
   const { rules, paused } = avoid;
   const [follow, watch] = useState(false);
@@ -158,7 +184,7 @@ export function Directions({
     () =>
       origin && goal
         ? {
-            data,
+            data: routingData,
             start: origin,
             end: goal,
             via: via
@@ -169,7 +195,7 @@ export function Directions({
             exclude: paused ? [] : rules.map((r) => r.target),
           }
         : undefined,
-    [data, origin, goal, profile, rules, paused, via, wishes],
+    [data, routingData, origin, goal, profile, rules, paused, via, wishes],
   );
   const [answer, receive] = useState<{
     request: Comparison;
@@ -209,6 +235,8 @@ export function Directions({
     route: Route;
     leg: number;
     fraction: number;
+    passed: number;
+    arrived: boolean;
   }>();
   const steps = result ? instructions(data, result, en, profile) : [];
   const focus = result?.legs[steps[step]?.first]?.from.position;
@@ -219,6 +247,26 @@ export function Directions({
     if (!routes) return;
     draw({
       focus,
+      transitions: routes[selected]?.legs.flatMap(({ from, to }) => {
+        if (
+          !from.level ||
+          !to.level ||
+          from.level === to.level ||
+          (from.level !== floor && to.level !== floor)
+        )
+          return [];
+        const a = data.levels.find((l) => l.id === from.level),
+          b = data.levels.find((l) => l.id === to.level);
+        return a && b
+          ? [
+              {
+                node: floor === from.level ? from.id : to.id,
+                from: a.ordinal,
+                to: b.ordinal,
+              },
+            ]
+          : [];
+      }),
       choose: step < 0 ? choose : undefined,
       segments: routes.flatMap((r, index) =>
         step >= 0 && index !== selected
@@ -236,10 +284,15 @@ export function Directions({
       ),
     });
     return () => draw(undefined);
-  }, [draw, routes, selected, floor, step, focus]);
+  }, [draw, routes, selected, floor, step, focus, data.levels]);
   const fix = useEffectEvent(
     (position: Point, accuracy: number, count: number) => {
-      if (accuracy > 25) {
+      if (
+        !Number.isFinite(accuracy) ||
+        accuracy < 0 ||
+        accuracy > 25 ||
+        !position.every(Number.isFinite)
+      ) {
         notify(t("Standort zu ungenau.", "Location too imprecise."));
         if (step < 0) setPoint(undefined);
         return 0;
@@ -250,7 +303,15 @@ export function Directions({
         return 0;
       }
       if (!result || !steps[step]) return 0;
-      const match = progress(result, position, steps[step].first);
+      const passed = tracked?.route === result ? tracked.passed : 0;
+      const match = locate(
+        result,
+        position,
+        accuracy,
+        steps[step].first,
+        request?.via ?? [],
+        passed,
+      );
       const misses = deviation(count, match.gap, accuracy);
       if (misses >= 3) {
         if (!nearest(data, position)) {
@@ -266,15 +327,7 @@ export function Directions({
           t("Route bei Abweichung neu berechnet.", "Rerouted after deviation."),
         );
         choose(0);
-        if (tracked?.route === result && via.length) {
-          let passed = 0;
-          for (const [i, l] of result.legs.entries()) {
-            if (i > tracked.leg || (i === tracked.leg && tracked.fraction < 1))
-              break;
-            if (l.to.id === request?.via?.[passed]) passed++;
-          }
-          if (passed) setVia(via.filter(Boolean).slice(passed));
-        }
+        if (passed) setVia(via.filter(Boolean).slice(passed));
         advance(0);
         setPoint(position);
         return 0;
@@ -284,6 +337,9 @@ export function Directions({
       );
       if (match.gap < 15) {
         track({ route: result, ...match });
+        if (match.arrived) watch(false);
+        else if (match.passed > passed)
+          notify(t("Zwischenziel erreicht.", "Stop reached."));
         const index = steps.findLastIndex((s) => s.first <= match.leg);
         if (index > step && !steps[index].level) advance(index);
       }
@@ -312,7 +368,13 @@ export function Directions({
     }
     const id = navigator.geolocation.watchPosition(
       ({ coords, timestamp }) => {
-        if (!listening || timestamp <= last || Date.now() - timestamp > 30000)
+        if (
+          !listening ||
+          !Number.isFinite(timestamp) ||
+          timestamp <= last ||
+          timestamp > Date.now() ||
+          Date.now() - timestamp > 30000
+        )
           return;
         last = timestamp;
         misses = fix(
@@ -389,6 +451,21 @@ export function Directions({
     const floorName = active.level
       ? `${t("Etage", "Floor")} ${data.levels.find((l) => l.id === active.level)?.ordinal}`
       : t("Draußen", "Outside");
+    if (result && tracked?.route === result && tracked.arrived)
+      return (
+        <section className="guidance" aria-label={t("Wegführung", "Guidance")}>
+          <h2 role="status">
+            {t("Ziel erreicht", "Arrived")} · {placeName(end)}
+          </h2>
+          <p>
+            {t(
+              "Außenortung beendet. Der Eingang ist ungeprüft.",
+              "Outdoor tracking stopped. The entrance is unverified.",
+            )}
+          </p>
+          <button onClick={finish}>{t("Beenden", "Finish")}</button>
+        </section>
+      );
     return (
       <section aria-label={t("Wegführung", "Guidance")} className="guidance">
         <div aria-live="polite" aria-atomic="true">
@@ -627,7 +704,7 @@ export function Directions({
         </button>
       )}
       {field(end, to, t("Ziel", "Destination"))}
-      {data.edges.some((e) => e.closedUntil) && (
+      {Number.isFinite(expiry) && (
         <small>
           {t(
             "Zeitweilige Sperrungen laut Kartenstand werden berücksichtigt.",

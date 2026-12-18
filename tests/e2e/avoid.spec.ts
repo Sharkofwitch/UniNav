@@ -1,6 +1,25 @@
 import { test, expect } from "@playwright/test";
 import { evidence } from "./evidence";
+import { demo } from "../../scripts/demo";
+import { indexPlaces } from "../../src/lib/search";
 test.use({ locale: "de-DE", reducedMotion: "reduce" });
+test("the open planner recalculates when a published closure expires", async ({
+  page,
+}) => {
+  const data = demo();
+  await page.route("**/api/campus?demo", (route) => {
+    for (const edge of data.edges)
+      if (edge.from === "stop" || edge.to === "stop")
+        edge.closedUntil = Date.now() + 3500;
+    return route.fulfill({
+      json: { data, index: indexPlaces(data.places), revision: 1 },
+    });
+  });
+  await page.goto("/route?demo&from=bus&to=O2.267");
+  await expect(page.getByText(/Kein verbundener Weg/)).toBeVisible();
+  await expect(page.locator(".route-summary")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText(/Zeitweilige Sperrungen/)).toHaveCount(0);
+});
 test("S10/S11 · ordered waypoint and area conflict", async ({ page }) => {
   await page.goto("/route?demo&from=bus&to=O2.267");
   await page.getByText("Zwischenziel hinzufügen").click();

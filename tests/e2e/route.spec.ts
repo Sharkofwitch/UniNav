@@ -49,6 +49,10 @@ for (const width of [390, 820, 1440])
       });
       await expect(page.getByText(/Aufzug bis Etage 2/)).toBeVisible();
       await expect(compare).toHaveCount(0);
+      await expect(page.locator(".transition-node")).toHaveAttribute(
+        "aria-label",
+        /Aufzug.*→ 2/,
+      );
       await expect(page.getByText(/Treppe/)).toHaveCount(0);
       await expect(page.getByText(/Zum Eingang/)).toBeVisible();
       await expect(page.getByText(/min ·/)).toBeVisible();

@@ -560,6 +560,12 @@
   font-size: 16px;
   pointer-events: none;
 }
+.node.transition-node {
+  border: 2px solid var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
 .credit {
   position: absolute;
   right: 8px;

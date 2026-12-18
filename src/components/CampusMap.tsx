@@ -246,12 +246,19 @@ export default function CampusMap(props: Props) {
   const [bearing, setBearing] = useState(0);
   const initial = props.initial;
   const [entry] = useState(props.previous);
+  const [initialDark] = useState(dark);
   const { view } = props;
   const [gps, position] = useState<Point | undefined>(
     initial?.gps ? initial.center : undefined,
   );
   const demo = data.provenance === "demo";
-  const report = useEffectEvent((s: string) => props.report(s));
+  const unavailable = useEffectEvent(() =>
+    props.report(
+      props.en
+        ? "Map unavailable. Use search."
+        : "Karte nicht verfügbar. Nutze die Suche.",
+    ),
+  );
   const clicked = useEffectEvent(
     (id: string | undefined, p: Point, index?: number) => {
       if (props.pick) return props.pick(p);
@@ -282,20 +289,14 @@ export default function CampusMap(props: Props) {
       setWorkerUrl("/maplibre-gl-worker.mjs");
       const m = (instance = new GLMap({
         container: container.current!,
-        style: style(context, dark),
+        style: style(context, initialDark),
         center: entry?.center ?? data.center,
         zoom: entry?.mapZoom ?? data.zoom,
         minZoom: 14,
         maxZoom: 21,
         attributionControl: false,
       }));
-      m.on("error", () =>
-        report(
-          en
-            ? "Map unavailable. Use search."
-            : "Karte nicht verfügbar. Nutze die Suche.",
-        ),
-      );
+      m.on("error", () => unavailable());
       m.on("load", () => ready(m));
       m.on("rotate", () => setBearing(Math.round(m.getBearing())));
       m.on("click", (e) =>
@@ -310,18 +311,62 @@ export default function CampusMap(props: Props) {
       );
     }
     init().catch(() => {
-      if (!ac.signal.aborted)
-        report(
-          en
-            ? "Map unavailable. Use search."
-            : "Karte nicht verfügbar. Nutze die Suche.",
-        );
+      if (!ac.signal.aborted) unavailable();
     });
     return () => {
       ac.abort();
       instance?.remove();
     };
-  }, [data, dark, demo, en, entry]);
+  }, [data, initialDark, demo, entry]);
+  // Keep the camera, sources and canvas alive when the system theme changes.
+  useEffect(() => {
+    if (!map?.getStyle()) return;
+    for (const layer of style([], dark).layers) {
+      if (layer.type === "background")
+        map.setPaintProperty(
+          layer.id,
+          "background-color",
+          layer.paint?.["background-color"],
+        );
+      if (layer.type === "fill") {
+        map.setPaintProperty(
+          layer.id,
+          "fill-color",
+          layer.paint?.["fill-color"],
+        );
+        if (layer.paint?.["fill-outline-color"])
+          map.setPaintProperty(
+            layer.id,
+            "fill-outline-color",
+            layer.paint["fill-outline-color"],
+          );
+      }
+      if (layer.type === "fill-extrusion")
+        map.setPaintProperty(
+          layer.id,
+          "fill-extrusion-color",
+          layer.paint?.["fill-extrusion-color"],
+        );
+      if (
+        layer.type === "line" &&
+        ["foot", "road", "floor-paths", "alternative"].includes(layer.id)
+      ) {
+        map.setPaintProperty(
+          layer.id,
+          "line-color",
+          layer.paint?.["line-color"],
+        );
+        if (layer.id === "foot")
+          map.setPaintProperty(
+            layer.id,
+            "line-width",
+            layer.paint?.["line-width"],
+          );
+      }
+    }
+    if (map.getLayer("aerial"))
+      map.setPaintProperty("aerial", "raster-brightness-max", dark ? 0.64 : 1);
+  }, [map, dark]);
   useEffect(() => {
     if (!map || !map.getContainer().isConnected || !map.getStyle()) return;
     const building = floor && data.levels.find((l) => l.id === floor)?.building;
@@ -444,6 +489,14 @@ export default function CampusMap(props: Props) {
               hall: "Flur",
               ramp: "Rampe",
             }[n.kind];
+        const transition = lines?.transitions?.find((t) => t.node === n.id);
+        if (transition) {
+          el.classList.add("transition-node");
+          el.textContent = `${transition.from} ${transition.to > transition.from ? "↑" : "↓"} ${transition.to}`;
+          el.title += ` · ${en ? "Floor" : "Etage"} ${transition.from} → ${transition.to}`;
+          el.setAttribute("role", "img");
+          el.setAttribute("aria-label", el.title);
+        }
         markers.push(
           new Marker({ element: el }).setLngLat(n.position).addTo(map),
         );
@@ -455,7 +508,19 @@ export default function CampusMap(props: Props) {
       resize.disconnect();
       markers.forEach((m) => m.remove());
     };
-  }, [map, data, place, floor, demo, dark, en, gps, pick, select]);
+  }, [
+    map,
+    data,
+    place,
+    floor,
+    demo,
+    dark,
+    en,
+    gps,
+    pick,
+    select,
+    lines?.transitions,
+  ]);
   useEffect(() => {
     if (!map?.getStyle()) return;
     map

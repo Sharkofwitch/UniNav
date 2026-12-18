@@ -427,7 +427,6 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
             members={members}
             view={view}
             changeView={changeView}
-            key={`${dark}-${en}`}
             {...{
               data,
               place,

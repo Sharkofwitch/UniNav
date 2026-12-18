@@ -219,13 +219,22 @@ export default function Live({
         sensitive && approvedHome !== home ? undefined : meeting || undefined,
       at,
     });
-    if (version !== generation.current) return;
+    if (version !== generation.current || (update.point && document.hidden))
+      return;
     await relay({ action: "send", group: session.group, ...owner, packet });
   }
   const sendPosition = useEffectEvent(
     async (point: Point, accuracy: number, at: number) => {
       if (!gps || !identity) return;
-      if (accuracy > 25 || !onCampus(point) || Date.now() - at > 30000) {
+      if (
+        !Number.isFinite(accuracy) ||
+        accuracy < 0 ||
+        accuracy > 25 ||
+        !onCampus(point) ||
+        !Number.isFinite(at) ||
+        at > Date.now() ||
+        Date.now() - at > 30000
+      ) {
         warn(
           t(
             "Keine aktuelle, genaue Außenposition auf dem Campus.",
@@ -252,13 +261,21 @@ export default function Live({
     let last = 0,
       active = true;
     let id: number | undefined;
+    let epoch = 0;
     function sync() {
+      const current = ++epoch;
       if (id !== undefined) navigator.geolocation.clearWatch(id);
       id = undefined;
       if (document.hidden || !active) return;
       id = navigator.geolocation.watchPosition(
         ({ coords, timestamp }) => {
-          if (!active || document.hidden || Date.now() - last < 2000) return;
+          if (
+            !active ||
+            current !== epoch ||
+            document.hidden ||
+            Date.now() - last < 2000
+          )
+            return;
           last = Date.now();
           void sendPosition(
             [coords.longitude, coords.latitude],
@@ -267,7 +284,7 @@ export default function Live({
           );
         },
         () => {
-          if (active) denied();
+          if (active && current === epoch && !document.hidden) denied();
         },
         { enableHighAccuracy: true, timeout: 15000 },
       );

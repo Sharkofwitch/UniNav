@@ -34,6 +34,16 @@ for (const width of [390, 820, 1440])
       await page.screenshot({
         path: evidence(`layers/${width}-${colorScheme}`),
       });
+      const canvas = page.locator(".maplibregl-canvas");
+      await canvas.evaluate((el) => el.setAttribute("data-camera", "original"));
+      await page.emulateMedia({
+        colorScheme: colorScheme === "dark" ? "light" : "dark",
+      });
+      await expect(page.locator("[data-night]")).toHaveAttribute(
+        "data-night",
+        String(colorScheme === "light"),
+      );
+      await expect(canvas).toHaveAttribute("data-camera", "original");
       await settings.click();
       await expect(
         dialog.getByRole("slider", { name: /Etagenkontur/ }),

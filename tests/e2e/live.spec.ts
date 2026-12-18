@@ -25,9 +25,17 @@ test("live GPS requires consent and stops locally while offline", async ({
   context,
 }) => {
   await page.addInitScript(() => {
+    let previous: PositionErrorCallback | null | undefined;
+    window.addEventListener("old-denial", () =>
+      previous?.({ code: 1 } as GeolocationPositionError),
+    );
     Object.defineProperty(navigator, "geolocation", {
       value: {
-        watchPosition(fn: PositionCallback) {
+        watchPosition(
+          fn: PositionCallback,
+          error?: PositionErrorCallback | null,
+        ) {
+          previous ??= error;
           document.body.dataset.locating = "yes";
           fn({
             timestamp: Date.now(),
@@ -53,6 +61,18 @@ test("live GPS requires consent and stops locally while offline", async ({
   await page.getByText("Außenposition teilen").click();
   await expect(page.locator(".member-pin")).toContainText("GPS-Private-72");
   expect(bodies.join(" ")).not.toMatch(/GPS-Private-72|8\.7721158|51\.7070786/);
+  for (const hidden of [true, false]) {
+    await page.evaluate((value) => {
+      Object.defineProperty(document, "hidden", { configurable: true, value });
+      document.dispatchEvent(new Event("visibilitychange"));
+      if (!value) window.dispatchEvent(new Event("old-denial"));
+    }, hidden);
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-locating",
+      hidden ? "no" : "yes",
+    );
+  }
+  await expect(page.getByText("Ortung aktiv", { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByText(/Teilen aktiv/).click();
   await context.setOffline(true);

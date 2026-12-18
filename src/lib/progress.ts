@@ -2,7 +2,12 @@ import { distance, type Point } from "./model";
 import type { Route } from "./routing";
 
 // Project onto outdoor segments, not merely the closest graph vertex.
-export function progress(route: Route, position: Point, first: number) {
+export function progress(
+  route: Route,
+  position: Point,
+  first: number,
+  stop?: string,
+) {
   let gap = Infinity,
     leg = first,
     fraction = 0;
@@ -24,8 +29,39 @@ export function progress(route: Route, position: Point, first: number) {
       leg = i;
       fraction = t;
     }
+    if (to.id === stop) break;
   }
   return { gap, leg, fraction };
+}
+
+// Keep the return journey ineligible until the outbound stop was reached.
+export function locate(
+  route: Route,
+  position: Point,
+  accuracy: number,
+  first: number,
+  via: string[],
+  passed: number,
+) {
+  const legs = route.legs;
+  let start = 0;
+  for (let i = 0; i < passed; i++) {
+    while (start < legs.length && legs[start].from.id !== via[i]) start++;
+  }
+  while (passed < via.length && legs[start]?.from.id === via[passed]) passed++;
+  const stop = via[passed];
+  const match = progress(route, position, Math.max(start, first), stop);
+  const target = legs[match.leg]?.to;
+  const reached =
+    !!target &&
+    Number.isFinite(match.gap) &&
+    accuracy <= 10 &&
+    distance(position, target.position) + accuracy <= 15;
+  if (reached)
+    while (passed < via.length && target.id === via[passed]) passed++;
+  const arrived =
+    reached && passed === via.length && match.leg === legs.length - 1;
+  return { ...match, passed, arrived };
 }
 
 export function deviation(previous: number, gap: number, accuracy: number) {
