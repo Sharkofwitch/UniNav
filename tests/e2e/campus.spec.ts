@@ -22,7 +22,7 @@ test("LK-012 · restore overview after opening an outdoor place", async ({
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await page
     .getByRole("region", { name: "Audimax" })
-    .getByLabel("Schließen", { exact: true })
+    .getByRole("button", { name: "Schließen", exact: true })
     .click();
   await expect(page.locator(".overview")).toBeVisible();
   expect(await frame()).toEqual(before);
