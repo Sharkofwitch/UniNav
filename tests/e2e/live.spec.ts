@@ -258,6 +258,18 @@ test("S13 · two independent check-ins and individual withdrawal", async ({
     }
     for (const client of [page, guest])
       await expect(client.getByText("Alle da", { exact: true })).toBeVisible();
+    await expect(guest.locator(".member-pin")).toHaveCount(2);
+    await guest.evaluate(() => {
+      const readTime = Date.now;
+      Date.now = () => readTime() + 31000;
+    });
+    await expect(guest.getByText("Alle da", { exact: true })).toHaveCount(0);
+    await expect(guest.locator(".member-pin")).toHaveCount(0);
+    await expect(
+      guest
+        .locator(".live small")
+        .filter({ hasText: /Veraltet .*Keine Ankunftszeit/ }),
+    ).toHaveCount(2);
     await guest.getByText("Teilen beenden").click();
     await expect(guest.getByText("Beitrag gelöscht.")).toBeVisible();
     await expect(page.getByText("Alle da", { exact: true })).toHaveCount(0);

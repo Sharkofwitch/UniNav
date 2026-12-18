@@ -5,6 +5,7 @@ import {
   unseal,
   invitation,
   allArrived,
+  fresh,
 } from "../../src/lib/live";
 import { demo } from "../../scripts/demo";
 test("arrival needs fresh evidence for every sender and a consistent meeting point", () => {
@@ -27,11 +28,15 @@ test("arrival needs fresh evidence for every sender and a consistent meeting poi
     accuracy: 5,
   };
   expect(allArrived([first, other], 2, goal, now)).toBe(true);
+  expect(fresh(first, now + 30000)).toBe(true);
+  expect(fresh(first, now + 30001)).toBe(false);
   expect(allArrived([first, other], 3, goal, now)).toBe(false);
   for (const delta of [
     { accuracy: 15 },
     { at: now - 31000 },
     { at: now + 1 },
+    { updated: now + 1 },
+    { updated: now - 30001 },
     { meeting: "O" },
   ])
     expect(allArrived([first, { ...other, ...delta }], 2, goal, now)).toBe(

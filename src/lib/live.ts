@@ -41,6 +41,9 @@ const message = z
   .refine((m) => !!m.point !== !!m.place);
 export type Update = z.infer<typeof message>;
 export type Member = Update & { sender: string; updated: number };
+export function fresh(m: Member, now: number) {
+  return [m.at, m.updated].every((time) => time <= now && now - time <= 30000);
+}
 export function allArrived(
   members: Member[],
   senders: number,
@@ -51,13 +54,7 @@ export function allArrived(
     senders >= 2 &&
     members.length === senders &&
     members.every((m) => {
-      if (
-        m.at > now ||
-        now - m.at > 30000 ||
-        now - m.updated > 30000 ||
-        m.updated > now
-      )
-        return false;
+      if (!fresh(m, now)) return false;
       if (m.meeting && m.meeting !== goal.id) return false;
       if (m.place) return m.place === goal.id;
       return (

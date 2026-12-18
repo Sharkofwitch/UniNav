@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useMemo, useEffectEvent } from "react";
 import {
   invitation,
   allArrived,
+  fresh,
   random,
   relay,
   seal,
@@ -83,10 +84,15 @@ export default function Live({
     if (open) dialog.current?.showModal();
     else dialog.current?.close();
   }, [open]);
+  const current = useMemo(
+    () => members.filter((member) => fresh(member, now)),
+    [members, now],
+  );
+  const visible = current.length === members.length ? members : current;
   useEffect(() => {
-    pins(members);
-    return () => pins([]);
-  }, [members, pins]);
+    pins(visible);
+  }, [visible, pins]);
+  useEffect(() => () => pins([]), [pins]);
   function clear() {
     generation.current++;
     locate(false);
@@ -160,6 +166,9 @@ export default function Live({
     if (!session) return;
     let active = true;
     let timer: number;
+    const refresh = () => tick(Date.now());
+    const clock = window.setInterval(refresh, 1000);
+    document.addEventListener("visibilitychange", refresh);
     const deadline = window.setTimeout(
       () => {
         if (active) expire();
@@ -201,6 +210,8 @@ export default function Live({
     void poll();
     return () => {
       active = false;
+      clearInterval(clock);
+      document.removeEventListener("visibilitychange", refresh);
       clearTimeout(timer);
       clearTimeout(deadline);
     };
@@ -363,7 +374,7 @@ export default function Live({
       {label(p.id)}
     </option>
   ));
-  const destination = members.find((m) => m.meeting)?.meeting;
+  const destination = current.find((m) => m.meeting)?.meeting;
   const target = places.find((p) => p.id === destination);
   const goal = target?.node;
   const title = t("Live-Standort", "Live location");
@@ -479,7 +490,7 @@ export default function Live({
               {members
                 .map(
                   (m) =>
-                    `${m.name}: ${m.place ? label(m.place) : t("Außenposition", "Outside")}${now - m.at > 30000 ? t(" veraltet", " stale") : ""}`,
+                    `${m.name}: ${m.place ? label(m.place) : t("Außenposition", "Outside")}${fresh(m, now) ? "" : t(" veraltet", " stale")}`,
                 )
                 .join("; ")}
             </div>
@@ -488,7 +499,9 @@ export default function Live({
               const origin = m.point
                 ? nearest(data, m.point)?.id
                 : places.find((p) => p.id === m.place)?.node;
-              const trip = origin && goal ? route(data, origin, goal) : null;
+              const stale = !fresh(m, now);
+              const trip =
+                !stale && origin && goal ? route(data, origin, goal) : null;
               return (
                 <div key={m.sender}>
                   <strong>
@@ -496,9 +509,12 @@ export default function Live({
                   </strong>{" "}
                   · {m.point ? t("Außenposition", "Outside") : label(m.place)}
                   <small>
-                    {age > 30 ? t("Veraltet · ", "Stale · ") : ""}
-                    {age} s ·{" "}
-                    {trip && age <= 30
+                    {stale ? t("Veraltet · ", "Stale · ") : ""}
+                    {m.at > now
+                      ? t("Uhrzeit prüfen", "Check clock")
+                      : `${age} s`}{" "}
+                    ·{" "}
+                    {trip
                       ? `${Math.ceil(trip.seconds / 60)} min`
                       : t("Keine Ankunftszeit", "No ETA")}
                   </small>
