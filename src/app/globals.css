@@ -98,14 +98,24 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.live label,
+.personal-settings[open] {
+  scroll-padding-bottom: 72px;
+}
+.personal-settings > button.primary {
+  position: sticky;
+  bottom: 0;
+  box-shadow:
+    0 10px 0 10px var(--surface),
+    0 -5px 0 5px var(--surface);
+}
+.live label:not(.row),
 .live small {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 .live select,
-.live input {
+.live input:not([type="checkbox"]) {
   width: 100%;
   min-width: 0;
   background: var(--soft);
@@ -130,6 +140,7 @@
   left: calc(50% - 78px);
 }
 .live .stop-live {
+  z-index: 1;
   color: var(--danger);
   position: sticky;
   top: 0;
@@ -950,7 +961,7 @@ button:disabled {
   color: var(--muted);
   cursor: default;
 }
-button.primary,
+button.primary:not(:disabled),
 button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--on);
