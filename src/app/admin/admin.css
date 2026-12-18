@@ -10,6 +10,11 @@
 .admin header {
   margin-bottom: 20px;
 }
+.admin-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .workspace {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 260px;
@@ -78,10 +83,40 @@
   .admin {
     padding: 12px;
   }
-  .workspace aside {
+  .workspace > aside:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px;
+  }
+  .workspace > aside:first-child > strong {
+    display: none;
+  }
+  .admin-strip,
+  .admin .work .chipbar {
+    display: flex;
     flex-direction: row;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+  }
+  .admin-strip > *,
+  .admin .work .chipbar > button {
+    flex: none;
+  }
+  .admin-strip small {
+    max-width: 130px;
+  }
+  .admin header {
+    margin-bottom: 8px;
+  }
+  .admin header h1 {
+    font-size: 1.125rem;
+  }
+  .admin .work .block {
+    padding: 10px;
+    gap: 8px;
   }
   .record {
     grid-template-columns: 1fr;

@@ -162,6 +162,13 @@ for (const width of [390, 820, 1440])
       const scoped = colorScheme === "dark";
       await login(scoped ? "editor" : "admin");
       await page.getByRole("button", { name: "Karte", exact: true }).click();
+      await expect(page.locator(".drawing")).toBeInViewport();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
+      await page.screenshot({
+        path: evidence(`editor-entry/${width}-${colorScheme}`),
+      });
       if (scoped)
         await expect(
           page.getByLabel("Etage", { exact: true }).locator("option"),
