@@ -1,5 +1,11 @@
 # Prüfprotokoll
 
+## 2026-12-18 · Redaktion, Rückmeldungen und Aktualität
+
+`f6ba6e3`: 134 Chromium-Tests bestanden, 14 historische bzw. Trace-Fälle ausgelassen. 113 Unit-Tests, Lint, strikte Typprüfung, beide Graphen und Paketprüfung erfolgreich. Frischer Node-24-Klon: `npm ci`, Einrichtung einschließlich Migration 005, Produktionsbuild. [Vier Außenrouten](perf/worker-upb.json) in 111,4 ms, [zwei Demorouten](perf/worker-demo.json) in 97,7 ms. [Live](perf/live-timing.json): Median 1555 ms auf localhost. [Kartenmessung](perf/map-pan.json): 300 Bewegungsereignisse, 60,00 fps rAF im emulierten SVG-Modus.
+
+Der Live-Test versetzt die Uhr eines Empfängers um 31 Sekunden. Marker, ETA und „Alle da“ verschwinden; beide Beiträge tragen eine Warnung. Der Routentest führt über O, W und wieder O zum Start zurück. Der Redaktionslauf prüft unter anderem die Sperre bei einem isolierten Teilgraphen und den Entzug des öffentlichen Medienzugriffs nach einem Rollback. Der erste Panorama-Test hatte versehentlich das Link-Array der Vorlage übernommen. Die Prüfung wies den Selbstverweis mit 422 ab; dieser Fall bleibt als Gegenprobe erhalten. Rückmeldungen sind im Testserver aktiviert, in der normalen Demo deaktiviert.
+
 ## 2026-12-18 · Abnahme und unabhängige Rückmeldungen
 
 Gesamtlauf `6ddcdc2`: 131 bestanden, 14 historische bzw. Trace-Fälle ausgelassen. Vorher scheiterte in einer Teilprüfung der Test zur künstlich verzögerten Detailkarte: Der Service Worker konnte die Anfrage aus dem Cache bedienen. Nur dieser Fall blockiert nun die Service-Worker-Registrierung. Drei Wiederholungen und der anschließende Gesamtlauf bestanden. Die Offline-Fälle verwenden weiterhin den Service Worker. Die verknüpfte [Panoramavorschau](tour/390-dark.png) wird dekodiert und der Zielknopf bei allen sechs Größen- und Farbkombinationen im sichtbaren Bereich geprüft.
