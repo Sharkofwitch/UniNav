@@ -16,12 +16,12 @@
 
 |Prüfung|Lokaler Befund und Aussagegrenze|
 |---|---|
-|Kern|109 Unit-Tests; Modell, Suche und Routing: 97 % Anweisungen, 92,33 % Zweige, 98,67 % Zeilen. Lint, strikte Typprüfung und beide Graphen grün. `npm audit --package-lock-only` ohne gemeldeten Fund.|
-|Browser|129 Chromium-Fälle auf `903968c` bestanden, 14 historische bzw. Trace-Fälle ausgelassen. Weitere 28/28 für die angepassten Dialoge, Live, Kartenebenen und Redaktion unter Node 24. Initiale Tastaturinteraktionen auf `/`: 16 ms im Event-Timing-Test, kein Feld-INP.|
-|Neuinstallation|Frischer Klon `b280dd3`, Node 24.24.0: `npm ci` ohne Auditfund, Datenbanksetup, 108 Unit-Tests, Build, Health und Rückkehr zur verschobenen Karte nach Auswahl von Audimax. Firefox 162 und WebKit 27.2 im kurzen Funktionstest auf `e1b1edb`.|
-|Erster Worker|[Vier Außenrouten](quality/perf/worker-upb.json) 159,3 ms; [zwei Demorouten](quality/perf/worker-demo.json) 158,1 ms. Je ein frischer Chromium-Kontext, Start vor Worker-Konstruktion bis Empfang inklusive Kopieren. Grenzwert 400 ms.|
-|Live|[Drei Check-ins](quality/perf/live-timing.json): Median 1496 ms zwischen Klick und lesbarer Anzeige auf localhost. Keine Mobilfunkmessung.|
-|Produktseite|141335 Bytes gzip für initial in Chromium angeforderte Skripte. [Lighthouse](quality/product.json) und [App](quality/lighthouse.json) getrennt; die Ladeansicht misst keine Kartenbereitschaft. Performance lokal 68/99/99 und 95/100/100. Zwei CI-Läufe auf `e1b1edb` unterschritten die 90-Punkte-Grenze.|
+|Kern|110 Unit-Tests; Modell, Suche und Routing: 97 % Anweisungen, 92,33 % Zweige, 98,67 % Zeilen. Lint, strikte Typprüfung und beide Graphen grün. `npm audit --package-lock-only` ohne gemeldeten Fund.|
+|Browser|131 Chromium-Fälle auf `6ddcdc2` bestanden, 14 historische bzw. Trace-Fälle ausgelassen. Initiale Tastaturinteraktion auf `/`: 16 ms im Event-Timing-Test, kein Feld-INP.|
+|Neuinstallation|Frischer Klon `ee152aa`, Node 24: `npm ci` ohne Auditfund, Datenbanksetup, 110 Unit-Tests, Build, Lint, Typprüfung, beide Graphen und Health. Chromium 160, Firefox 162 und WebKit 27.2: Audimax und erste Anweisung der simulierten Route auf Englisch. [Audimax-Übergang](quality/lk012-after.png) auf `1a1fb6b`.|
+|Erster Worker|[Vier Außenrouten](quality/perf/worker-upb.json) 93,9 ms; [zwei Demorouten](quality/perf/worker-demo.json) 84,2 ms. Je ein frischer Chromium-Kontext, Start vor Worker-Konstruktion bis Empfang inklusive Kopieren. Grenzwert 400 ms.|
+|Live|[Drei Check-ins](quality/perf/live-timing.json): Median 1574 ms zwischen Klick und lesbarer Anzeige auf localhost. Keine Mobilfunkmessung.|
+|Produktseite|141335 Bytes gzip für initial in Chromium angeforderte Skripte. [Lighthouse](quality/product.json) und [App](quality/lighthouse.json) getrennt; die Ladeansicht misst keine Kartenbereitschaft. Performance lokal 99/99/99 und 100/92/100. Beide separaten CI-Messreihen auf `6a9c37f` bestanden. Frühere Ausreißer und Auswertungsmethode im [Protokoll](quality/QUALITY_LOG.md).|
 |Material|[Gerätelauf](quality/perf/glass-balanced-750x402.json) iPhone 16 Pro, 59,99 fps im Labor. [Produktkarte](quality/perf/map-pan.json) 59,80 fps bei 298 Bewegungsereignissen im emulierten 390-px-Viewport, Chromium, SVG. Keine Mittelklasse- oder GPU-Bestätigung.|
 
 ## Offene Freigabepunkte

@@ -22,8 +22,8 @@
 |04,10,11|`lib/search`, `Explorer`|[72 Suchfälle](../../tests/unit/search.test.ts), [20k im Browser](../../tests/e2e/search.spec.ts), [Entdecken](../../tests/e2e/discover.spec.ts)|Gruppierte Freitextsuche bis 40 Ergebnisse, exakte Kategorien in 80er-Schritten|
 |05–07|`routing`, `Directions`|[Kern](../../tests/unit/routing.test.ts), [Integrität](../../tests/unit/integrity.test.ts), [S2/S3](../../tests/e2e/route.spec.ts)|Teil: keine Vor-Ort-Führung, keine Live-Aufzüge, GPS-Snapping nur Annäherung|
 |08,09,12|`Explorer`, `Share`|[S1](../../tests/e2e/campus.spec.ts), [QR](../../tests/e2e/offline.spec.ts)|Teil: Druckansicht als Bild dekodiert und Ziel in frischem Browserkontext geprüft; kein Papierausdruck, keine Fotogalerie|
-|13–16|`Tour`|[S4 und 20 Zyklen](../../tests/e2e/tour.spec.ts), [Leerzustand](../../tests/e2e/failures.spec.ts)|Teil: dasselbe Demo-Foto, schematischer Blickkegel, Gyro unbestätigt, keine Wegpunktvorschau|
-|17|`api/admin`, `db/admin`|[Rollen und Konflikt](../../tests/e2e/admin.spec.ts)|Drei lokale Rollen; kein SSO. Editor auf bestehende Räume in O beschränkt|
+|13–16|`Tour`|[S4 und 20 Zyklen](../../tests/e2e/tour.spec.ts), [Wegpunktvorschau](tour/390-dark.png), [Leerzustand](../../tests/e2e/failures.spec.ts)|Teil: dasselbe Demo-Foto, schematischer Blickkegel, Gyro unbestätigt|
+|17|`api/admin`, `db/admin`|[Rollen und Konflikt](../../tests/e2e/admin.spec.ts)|Drei lokale Rollen; kein SSO. Editor kann im Demo-Gebäude O Räume und interne Wege ergänzen und eigene Pläne einlesen.|
 |18–20|`admin/page`, `PlanEditor`, `model`|[S7](../../tests/e2e/admin.spec.ts), [Graph](../../tests/unit/model.test.ts)|Teil: Campusbestände fest, einige Änderungen nur als JSON, keine Mehrfachauswahl|
 |21|`db/media`, `api/media`, `Tour`|[Ungültiger Upload und Plan](../../tests/e2e/admin.spec.ts)|Teil: zwei WebP-Auflösungen, Panorama-Lebenszyklus nicht vollständig durchgetestet|
 |22|`db/store`, `db/admin`|[Entwurf und Rollback](../../tests/e2e/admin.spec.ts)|Teil: Objektdiff, kein Feldvergleich; Undo nur vor Speicherung|
