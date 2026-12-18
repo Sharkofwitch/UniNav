@@ -12,10 +12,12 @@ export default function Info() {
         maximal 24 Stunden. Das Schließen des Tabs löscht den Beitrag nicht. Der
         Server sieht Zeiten, Gruppenzuordnung und Datenmenge. Keine
         Hintergrundortung. Zuhause, Notizen, Sammlungen, Einstellungen,
-        Favoriten, Verlauf, Sprache und öffentliche Offline-Daten bleiben bis
-        zum Löschen der Websitedaten im Browser. Ein Anmelde-Cookie ist nur für
-        die Verwaltung erforderlich (8 Stunden). Keine Tracking-Cookies. Beim
-        Abruf erhält der Webserver technisch IP-Adresse und angeforderte URL
+        Favoriten, gespeicherte Wegsperren, Verlauf, Sprache und öffentliche
+        Offline-Daten lassen sich über die Websitedaten im Browser löschen.
+        Exportierte JSON-Dateien enthalten private Angaben im Klartext und
+        müssen separat gelöscht werden. Ein Anmelde-Cookie ist nur für die
+        Verwaltung erforderlich (8 Stunden). Keine Tracking-Cookies. Beim Abruf
+        erhält der Webserver technisch IP-Adresse und angeforderte URL
         einschließlich geteilter Orts-IDs.
       </p>
       <p lang="en">
@@ -25,10 +27,11 @@ export default function Info() {
         or until confirmed deletion. Closing a tab does not delete it. Timing,
         group membership and message sizes are visible to the relay. Search and
         routing run locally. Clear site data to remove home, notes, collections,
-        preferences, favorites, history, language and offline copies. Only
-        administrators use an eight-hour session cookie. No tracking cookies.
-        The web server receives the IP address and requested URL including
-        shared place IDs.
+        preferences, favorites, saved exclusions, history, language and offline
+        copies. Exported JSON files contain private information in plain text.
+        Delete them separately. Only the administration area uses an eight-hour
+        session cookie. No tracking cookies. The web server receives the IP
+        address and requested URL including shared place IDs.
       </p>
       <h2>Quellen · Sources</h2>
       <p>

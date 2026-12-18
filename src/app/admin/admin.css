@@ -110,6 +110,9 @@
   .admin-strip small {
     max-width: 130px;
   }
+  nav.admin-strip > button {
+    padding-inline: 6px;
+  }
   .admin header {
     margin-bottom: 8px;
   }

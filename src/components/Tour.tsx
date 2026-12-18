@@ -183,12 +183,30 @@ export default function Tour({
         </svg>
         <div>
           <strong>{current.name}</strong>
-          {active.links.map((l) => (
-            <button key={l.to} onClick={() => change(l.to)}>
-              <ArrowUpRight size={18} />
-              {points.get(l.to)!.name}
-            </button>
-          ))}
+          {active.links.map((l) => {
+            const target = views.find((v) => v.id === l.to)!;
+            return (
+              <button key={l.to} onClick={() => change(l.to)}>
+                {/* Use the published preview directly, including in the offline demo. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  alt=""
+                  width="56"
+                  height="36"
+                  src={
+                    target.media === "demo"
+                      ? "/demo.webp"
+                      : `/api/media/${target.media}?preview`
+                  }
+                  onError={(e) => {
+                    e.currentTarget.hidden = true;
+                  }}
+                />
+                <ArrowUpRight size={18} />
+                {points.get(l.to)!.name}
+              </button>
+            );
+          })}
         </div>
       </div>
     </dialog>

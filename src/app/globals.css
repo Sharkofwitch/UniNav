@@ -270,6 +270,17 @@
   background: var(--soft);
   border-radius: 12px;
 }
+.mini button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+.mini button img {
+  height: 36px;
+  object-fit: cover;
+  border-radius: 8px;
+}
 .tour-head small {
   max-width: 100%;
 }

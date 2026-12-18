@@ -43,6 +43,13 @@ for (const width of [390, 820, 1440])
       await trigger.click();
       const jump = page.locator(".jump");
       await expect(jump).toBeVisible({ timeout: 12000 });
+      await page
+        .locator(".mini button img")
+        .first()
+        .evaluate((el) => (el as HTMLImageElement).decode());
+      await expect(page.locator(".mini button").first()).toBeInViewport({
+        ratio: 1,
+      });
       const buttons = page.locator(".tour .psv-button:visible");
       await expect(buttons.first()).toBeInViewport({ ratio: 1 });
       for (const button of await buttons.all()) {
