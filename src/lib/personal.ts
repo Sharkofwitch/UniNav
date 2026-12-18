@@ -1,6 +1,8 @@
 import { read } from "./preferences";
 import type { Campus } from "./model";
 import type { Profile } from "./routing";
+import { decodeMap, defaults, type Options } from "./map-options";
+import { decodeRules, parseRules, type Rule } from "./avoid";
 
 export type Look = {
   theme: "light" | "dark" | "auto";
@@ -11,6 +13,8 @@ export type Look = {
 };
 export type Personal = Look & {
   version: 1;
+  map?: Options;
+  avoid?: Rule[];
   campus: string;
   speed: number;
   units?: "m" | "ft";
@@ -48,7 +52,11 @@ export function lookLink(hash: string) {
     return;
   }
 }
-export function decodePersonal(text: string, data: Campus): Personal {
+export function decodePersonal(
+  text: string,
+  data: Campus,
+  stored = false,
+): Personal {
   const v = JSON.parse(text);
   const ids = new Set(data.places.map((p) => p.id));
   const valid = (id: string) => ids.has(id);
@@ -92,7 +100,14 @@ export function decodePersonal(text: string, data: Campus): Personal {
       return { id, note, collection };
     },
   );
+  const extra: Pick<Personal, "map" | "avoid"> = {};
+  if (v.map !== undefined)
+    extra.map = decodeMap(v.map, data.provenance === "demo");
+  if (v.avoid !== undefined) {
+    extra.avoid = decodeRules(data, v.avoid, Date.now(), !stored);
+  }
   return {
+    ...extra,
     ...appearance(v),
     campus: data.id,
     version: 1,
@@ -107,14 +122,36 @@ export function decodePersonal(text: string, data: Campus): Personal {
 }
 export const personalKey = (data: Campus) => `uninav:personal:${data.id}`;
 export function loadPersonal(data: Campus): Personal {
+  const demo = data.provenance === "demo";
+  let map = defaults,
+    avoid: Rule[] = [];
+  try {
+    map = decodeMap(
+      { ...defaults, ...JSON.parse(read(`map:v1:${demo}`)[0] ?? "{}") },
+      demo,
+    );
+  } catch {
+    /* Ignore obsolete map preferences. */
+  }
+  try {
+    avoid = parseRules(
+      data,
+      localStorage.getItem(`uninav:avoid:v1:${data.id}`) ?? "[]",
+      Date.now(),
+    );
+  } catch {
+    /* Storage may be unavailable. */
+  }
   try {
     const raw = localStorage.getItem(personalKey(data));
-    if (raw) return decodePersonal(raw, data);
+    if (raw) return { map, avoid, ...decodePersonal(raw, data, true) };
   } catch {
     /* Corrupt or unavailable storage: fall back to previous preferences. */
   }
   const theme = read("theme")[0];
   return {
+    map,
+    avoid,
     version: 1,
     campus: data.id,
     theme: theme === "dark" || theme === "light" ? theme : "auto",

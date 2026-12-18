@@ -10,7 +10,7 @@ Treffpunkte werden aus dem Ortsmenü oder auf der Karte gewählt und erst mit ei
 
 ## Einstellungen
 
-Unter „Notiz & Sammlung“ am Ort Zuhause, Sammlung und Notiz setzen. Unter „Einstellungen“ Erscheinung, kompakte Listen, Entfernungen, Gehgeschwindigkeit, Profil und Gruppendauer ändern. Der lokale JSON-Export enthält private Einträge; der Link enthält nur Anzeigeoptionen. Kartenoptionen und persönliche Wegsperren haben separate lokale Speicher und sind nicht im Export.
+Unter „Notiz & Sammlung“ am Ort Zuhause, Sammlung und Notiz setzen. Unter „Einstellungen“ Erscheinung, kompakte Listen, Entfernungen, Gehgeschwindigkeit, Profil und Gruppendauer ändern. Der lokale JSON-Export enthält private Einträge, Kartenoptionen und gespeicherte Wegsperren. Regeln für die laufende Route bleiben im Arbeitsspeicher. Alte Dateien ohne Kartenoptionen und Sperren behalten die aktuellen Werte bei. Erst „Speichern“ übernimmt den geprüften Entwurf. Der Link enthält ausschließlich Anzeigeoptionen.
 
 ## Suchsheet
 

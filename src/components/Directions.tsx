@@ -39,6 +39,7 @@ function Arrival({ seconds, en }: { seconds: number; en: boolean }) {
 export function Directions({
   data: campus,
   personal,
+  saveRules,
   en,
   destination,
   close,
@@ -52,6 +53,7 @@ export function Directions({
 }: {
   data: Campus;
   personal: import("@/lib/personal").Personal;
+  saveRules: (rules: import("@/lib/avoid").Rule[]) => boolean;
   en: boolean;
   destination: Place;
   close: () => void;
@@ -132,7 +134,7 @@ export function Directions({
   const [note, notify] = useState("");
   const [local, setPoint] = useState<Point>();
   const [step, advance] = useState(-1);
-  const avoid = useAvoid(data, step >= 0);
+  const avoid = useAvoid(personal.avoid ?? [], saveRules, step >= 0);
   const { rules, paused } = avoid;
   const [follow, watch] = useState(false);
   const options = data.places.filter((p) => p.node);

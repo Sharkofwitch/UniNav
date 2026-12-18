@@ -1,23 +1,16 @@
 import { useEffect, useState, useRef } from "react";
-import {
-  activeRules,
-  avoidKinds,
-  midnight,
-  parseRules,
-  type Rule,
-} from "@/lib/avoid";
+import { activeRules, avoidKinds, midnight, type Rule } from "@/lib/avoid";
 import type { Campus, Edge } from "@/lib/model";
 import type { Route } from "@/lib/routing";
 
-export function useAvoid(data: Campus, navigating: boolean) {
-  const key = `uninav:avoid:v1:${data.id}`;
-  const [rules, setRules] = useState<Rule[]>(() => {
-    try {
-      return parseRules(data, localStorage.getItem(key) ?? "[]", Date.now());
-    } catch {
-      return [];
-    }
-  });
+export function useAvoid(
+  initial: Rule[],
+  save: (rules: Rule[]) => boolean,
+  navigating: boolean,
+) {
+  const [rules, setRules] = useState<Rule[]>(() =>
+    activeRules(initial, Date.now()),
+  );
   const [previous, savePrevious] = useState<Rule[]>();
   const [paused, pause] = useState(false);
   const [failed, fail] = useState(false);
@@ -37,15 +30,7 @@ export function useAvoid(data: Campus, navigating: boolean) {
     savePrevious(undo ? undefined : rules);
     setRules(valid);
     pause(false);
-    try {
-      localStorage.setItem(
-        key,
-        JSON.stringify(valid.filter((r) => r.expires !== 0)),
-      );
-      fail(false);
-    } catch {
-      fail(true);
-    }
+    fail(!save(valid.filter((r) => r.expires !== 0)));
   }
   function resetTrip() {
     setRules((old) => old.filter((r) => r.expires !== 0));

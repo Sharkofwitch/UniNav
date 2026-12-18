@@ -6,6 +6,7 @@ import {
   type Personal,
 } from "@/lib/personal";
 import { profiles } from "@/lib/routing";
+import { activeRules } from "@/lib/avoid";
 import type { Campus, Place } from "@/lib/model";
 import { Share } from "./Share";
 
@@ -33,6 +34,7 @@ export default function Preferences({
   const t = (de: string, eng: string) => (en ? eng : de);
   const [v, set] = useState(current);
   const [preview, review] = useState<Personal>();
+  const importId = useRef(0);
   const [error, warn] = useState("");
   const look = lookLink(location.hash);
   const name = t("Einstellungen", "Settings");
@@ -57,7 +59,15 @@ export default function Preferences({
     const a = document.createElement("a");
     a.download = `uninav-${v.campus}.json`;
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify(v)], { type: "application/json" }),
+      new Blob(
+        [
+          JSON.stringify({
+            ...v,
+            avoid: activeRules(v.avoid ?? [], Date.now()),
+          }),
+        ],
+        { type: "application/json" },
+      ),
     );
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -292,8 +302,8 @@ export default function Preferences({
             <summary>{t("Daten und Teilen", "Data and sharing")}</summary>
             <p>
               {t(
-                "Export enthält auch Zuhause, Favoriten und Notizen. Der Link teilt nur die Darstellung.",
-                "Export includes home, favorites and notes. The link only shares appearance.",
+                "Die Datei enthält Kartenoptionen, gespeicherte Wegsperren, Zuhause, Favoriten und Notizen im Klartext. Der Link teilt nur die Darstellung.",
+                "The file includes map settings, saved exclusions, home, favorites and notes in plain text. The link only shares appearance.",
               )}
             </p>
             <button onClick={download}>
@@ -306,13 +316,16 @@ export default function Preferences({
                 accept=".json"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
+                  const id = ++importId.current;
                   review(undefined);
                   warn("");
                   if (!file) return;
                   try {
                     if (file.size > 1000000) throw Error();
-                    review(decodePersonal(await file.text(), data));
+                    const decoded = decodePersonal(await file.text(), data);
+                    if (id === importId.current) review(decoded);
                   } catch {
+                    if (id !== importId.current) return;
                     warn(
                       t(
                         "Ungültige Datei oder falscher Campus.",
@@ -326,13 +339,16 @@ export default function Preferences({
             {preview && (
               <button
                 onClick={() => {
-                  set(preview);
+                  set({ map: v.map, avoid: v.avoid, ...preview });
                   review(undefined);
                 }}
               >
                 {t("Entwurf ersetzen", "Replace draft")}:{" "}
                 {preview.favorites.length} {t("Favoriten", "favorites")},{" "}
                 {preview.entries.length} {t("Einträge", "entries")}
+                {preview.avoid &&
+                  ` · ${preview.avoid.length} ${t("Wegsperren", "exclusions")}`}
+                {preview.map && ` · ${t("Karte", "Map")} ${preview.map.pitch}°`}
               </button>
             )}
             <Share

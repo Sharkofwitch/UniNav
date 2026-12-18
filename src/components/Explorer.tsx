@@ -28,7 +28,8 @@ import { Overview, type OverviewFrame } from "@/components/Overview";
 import { Boundary } from "@/components/Boundary";
 import { Sheet } from "@/components/Sheet";
 import { PlacePreview } from "./PlacePreview";
-import { MapOptions, loadMap, type Options } from "./MapOptions";
+import { MapOptions } from "./MapOptions";
+import { defaults, type Options } from "@/lib/map-options";
 import type { Campus, Place, Point } from "@/lib/model";
 const Directions = dynamic(
   () => import("./Directions").then((m) => m.Directions),
@@ -104,12 +105,13 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
     !demo && location.hash.startsWith("#live=") ? "open" : "off",
   );
   const [members, pins] = useState<import("@/lib/live").Member[]>([]);
-  const [view, setView] = useState(() => loadMap(demo));
+  const [personal, setPersonal] = useState(() => loadPersonal(data));
+  const view = personal.map ?? defaults;
   const overview = useRef<OverviewFrame | undefined>(undefined);
   const [previous, saveFrame] = useState<OverviewFrame>();
   function changeView(next: Options) {
-    setView(next);
-    store(`map:v1:${demo}`, [JSON.stringify(next)]);
+    const updated = { ...personal, map: next };
+    if (!commit(updated)) setPersonal(updated);
   }
   const [initial, open] = useState<{
     center: Point;
@@ -119,7 +121,6 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
   const [en, language] = useState(() =>
     (read("language")[0] ?? navigator.language).startsWith("en"),
   );
-  const [personal, setPersonal] = useState(() => loadPersonal(data));
   const { favorites: saved, theme, opaque } = personal;
   const [settings, configure] = useState(() => !!lookLink(location.hash));
   function commit(value: Personal) {
@@ -648,6 +649,7 @@ function Explorer({ data, revision, index, preview }: Snapshot) {
         ) : place && routing ? (
           <Directions
             personal={personal}
+            saveRules={(avoid) => commit({ ...personal, avoid })}
             data={data}
             en={en}
             destination={place}

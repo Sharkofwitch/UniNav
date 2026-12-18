@@ -1,4 +1,4 @@
-# Prüfnachweise · Stand 17.12.2026
+# Prüfnachweise · Stand 18.12.2026
 
 ## Erweiterung
 
@@ -8,7 +8,7 @@
 |S10/S11|`avoid.spec.ts`, `profiles.spec.ts`, `route.spec.ts`, `unit/avoid.test.ts`|Kosten und Reihenfolge je Teilstrecke; Sperren nach Aktualisierung|
 |S12/S13|`live.spec.ts`, `unit/live.test.ts`, [DSFA](../14_DSFA_ENTWURF.md)|Einzelprozess, keine Rechtsfreigabe|
 |S14|`layers.spec.ts`, [Herkunft](../adr/008-orthophoto.md)|Keine Geländevermessung|
-|S15|`personal.spec.ts`, `unit/personal.test.ts`|Getrennte lokale Kartenoptionen und Ausschlüsse|
+|S15|`personal.spec.ts`: Migration, Export, Ablehnung, Vorschau, Bestätigung und Persistenz. `unit/personal.test.ts`, [Dialoge](dialogs/)|Einmalige Regeln bleiben an die laufende Route gebunden.|
 |S16|`progress.spec.ts`, `route.spec.ts`|Synthetische GPS-Messungen|
 |S17|`product.spec.ts`, `offline.spec.ts`, [Produktseite](../15_PRODUKTSEITE.md)|INP und physische Geräte offen|
 
@@ -34,13 +34,13 @@
 
 |NFR|Beleg und Einschränkung|
 |---|---|
-|01|[Lighthouse](lighthouse.json) lokaler Lauf Phase 13, [Protokoll](QUALITY_LOG.md). LCP des Ladezustands; INP und reale Bildrate offen.|
+|01|[Lighthouse](lighthouse.json) lokaler Lauf Phase 19, [Streuung](QUALITY_LOG.md). LCP des Ladezustands; INP und reale Bildrate offen.|
 |02–03|Such- und Routingtests wie oben; A* gegen unabhängige Kantenrelaxation ab A zu allen 21 verknüpften Orten, Standardprofil. Routengrenze in Node gemessen, nicht auf physischem Gerät.|
 |04|[axe und Tastatur](../../tests/e2e/a11y.spec.ts) in 320 px. Keine manuelle WCAG-Zertifizierung.|
 |05|[Rollen und Campusgrenzen](../../tests/e2e/admin.spec.ts), [getrennte Anmeldezähler](../../tests/unit/login.test.ts), `src/proxy.ts`, Audit. Keine vollständige ASVS-Prüfung.|
 |06|`src/app/info/page.tsx`, lokales Routing und selbst gehostete Dateien. Datenschutzfreigabe offen.|
 |07|Migrationen 001–004, Backup und Health im [Protokoll](QUALITY_LOG.md).|
 |08|ESLint, strict, V8-Kernabdeckung im Protokoll.|
-|09|Chromium automatisiert. Übrige Browser und Vorversionen offen.|
-|10|Dockerfile, Compose, `.env.example`, [README](../../README.md), [CI-Starttest](../../.github/workflows/check.yml) mit leerem und erneut eingebundenem Volume. Docker-Lauf offen.|
+|09|Chromium automatisiert. Kurzer Funktionstest in Firefox 162 und WebKit 27.2. Weitere Browser und Vorversionen offen.|
+|10|Dockerfile, Compose, `.env.example`, [README](../../README.md), [CI-Starttest](../../.github/workflows/check.yml) mit leerem und erneut eingebundenem Volume. [Compose erfolgreich](https://github.com/Sharkofwitch/UniNav/actions/runs/50256073799/job/155002822294); lokal kein Docker verfügbar.|
 |11|[Datenlizenzen](../../data/README.md), `/info`, Paket-Lizenzfelder. Keine abschließende Lizenzprüfung.|

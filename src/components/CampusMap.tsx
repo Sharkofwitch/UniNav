@@ -10,7 +10,8 @@ import { useEffect, useRef, useState, useEffectEvent } from "react";
 import { Compass, LocateFixed, Minus, Plus } from "lucide-react";
 import type { Campus, Place, Point } from "@/lib/model";
 import type { Feature, FeatureCollection } from "geojson";
-import { height, type Options } from "./MapOptions";
+import { height } from "./MapOptions";
+import type { Options } from "@/lib/map-options";
 
 type Props = {
   previous?: import("./Overview").OverviewFrame;

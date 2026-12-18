@@ -2,6 +2,7 @@ import { test, expect } from "vitest";
 import { demo } from "../../scripts/demo";
 import { appearance, decodePersonal, lookLink } from "../../src/lib/personal";
 import { route } from "../../src/lib/routing";
+import { defaults } from "../../src/lib/map-options";
 const data = demo();
 const prefs = {
   version: 1,
@@ -33,6 +34,29 @@ test("personal import rejects malformed or cross-campus data, links omit all per
   ]) {
     expect(() =>
       decodePersonal(JSON.stringify({ ...prefs, ...delta }), data),
+    ).toThrow();
+  }
+});
+test("import validates the whole map and saved exclusions; appearance stays separate", () => {
+  const rule = { target: "stairs", expires: null };
+  const full = { ...prefs, map: { ...defaults, pitch: 35 }, avoid: [rule] };
+  expect(decodePersonal(JSON.stringify(full), data)).toEqual(full);
+  expect(
+    appearance(decodePersonal(JSON.stringify(full), data)),
+  ).not.toHaveProperty("avoid");
+  expect(
+    appearance(decodePersonal(JSON.stringify(full), data)),
+  ).not.toHaveProperty("map");
+  for (const delta of [
+    { map: { ...defaults, pitch: 61 } },
+    { map: { ...defaults, mode: "hybrid" } },
+    { map: { ...defaults, outer: "blue" } },
+    { avoid: [rule, rule] },
+    { avoid: [{ target: "area:other", expires: null }] },
+    { avoid: [{ ...rule, expires: 0 }] },
+  ]) {
+    expect(() =>
+      decodePersonal(JSON.stringify({ ...full, ...delta }), data),
     ).toThrow();
   }
 });

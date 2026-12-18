@@ -37,7 +37,7 @@ Bei Updates auf Schema 4 vor dem Start `npm run db:setup` ausführen. Die Migrat
 
 ## Qualität und Architektur
 
-[Abnahmestand](docs/06_FINAL_REPORT.md) · [Nachweismatrix](docs/quality/TRACE.md)
+[Abnahmestand Phase 2](docs/16_FINAL_REPORT_PHASE2.md) · [Erster Abnahmestand](docs/06_FINAL_REPORT.md) · [Nachweismatrix](docs/quality/TRACE.md)
 
 ```sh
 npx playwright install chromium --only-shell

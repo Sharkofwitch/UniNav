@@ -4,12 +4,20 @@ test("S15 · migrate, export, reject invalid import and confirm before persisten
   page,
 }) => {
   await page.goto("/?lang=de");
-  await page.evaluate(() =>
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "map:v1:true",
+      JSON.stringify([JSON.stringify({ inside: 4 })]),
+    );
+    localStorage.setItem(
+      "uninav:avoid:v1:simulation",
+      JSON.stringify([{ target: "stairs", expires: null }]),
+    );
     localStorage.setItem(
       "simulation-favorites",
       JSON.stringify(["O2.267", "missing", "O2.267"]),
-    ),
-  );
+    );
+  });
   await page.goto("/app?demo");
   await page.getByText("Einstellungen").click();
   const dialog = page.locator(".personal-settings");
@@ -27,6 +35,7 @@ test("S15 · migrate, export, reject invalid import and confirm before persisten
   await input.setInputFiles(path);
   const replace = dialog.getByText(/Entwurf ersetzen: 1 Favoriten/);
   await expect(replace).toBeVisible();
+  await expect(replace).toContainText("1 Wegsperren");
   await input.setInputFiles({
     name: "bad.json",
     mimeType: "application/json",
@@ -43,7 +52,19 @@ test("S15 · migrate, export, reject invalid import and confirm before persisten
   expect(JSON.parse((await stored())!)).toMatchObject({
     accent: "green",
     favorites: ["O2.267"],
+    map: { inside: 4 },
+    avoid: [{ target: "stairs", expires: null }],
   });
+  await page.evaluate(() => {
+    localStorage.removeItem("map:v1:true");
+    localStorage.removeItem("uninav:avoid:v1:simulation");
+  });
+  await page.goto("/route?demo&from=bus&to=O2.267");
+  await expect(page.locator("ol")).toContainText("Aufzug");
+  await page.getByRole("button", { name: "Kartenansicht" }).click();
+  await expect(page.getByRole("slider", { name: /Innenkontur/ })).toHaveValue(
+    "4",
+  );
 });
 test("S15 · saved home, private notes and appearance-only import", async ({
   page,

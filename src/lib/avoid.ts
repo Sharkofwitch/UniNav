@@ -10,8 +10,19 @@ export function activeRules(rules: Rule[], now: number) {
   return rules.filter((r) => !r.expires || r.expires > now);
 }
 export function parseRules(data: Campus, raw: string, now: number): Rule[] {
-  const parsed: unknown = JSON.parse(raw);
-  if (!Array.isArray(parsed)) return [];
+  return decodeRules(data, JSON.parse(raw), now, false);
+}
+export function decodeRules(
+  data: Campus,
+  parsed: unknown,
+  now: number,
+  strict: boolean,
+): Rule[] {
+  if (!Array.isArray(parsed)) {
+    if (strict) throw Error("Invalid exclusions");
+    return [];
+  }
+  if (!parsed.length) return [];
   const valid = new Set<string>([
     ...avoidKinds,
     ...data.edges.map((e) => `edge:${e.id}`),
@@ -19,15 +30,22 @@ export function parseRules(data: Campus, raw: string, now: number): Rule[] {
   ]);
   const rules: Rule[] = [];
   for (const item of parsed) {
-    if (!item || !valid.delete(item.target)) continue;
-    const { target, expires } = item;
+    const expires = item?.expires;
     if (
-      expires === null ||
-      (Number.isSafeInteger(expires) &&
-        expires > now &&
-        expires <= now + 26 * 3600000)
-    )
-      rules.push({ target, expires });
+      !item ||
+      !(
+        expires === null ||
+        (Number.isSafeInteger(expires) &&
+          expires > 0 &&
+          expires <= now + 26 * 3600000)
+      ) ||
+      !valid.delete(item.target)
+    ) {
+      if (strict) throw Error("Invalid exclusion");
+      continue;
+    }
+    if (expires === null || expires > now)
+      rules.push({ target: item.target, expires });
   }
   return rules;
 }

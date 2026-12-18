@@ -1,47 +1,9 @@
 import { useRef, useState, useLayoutEffect } from "react";
 import { Layers, X } from "lucide-react";
-import { read } from "@/lib/preferences";
+import { defaults, type Options } from "@/lib/map-options";
 import heights from "../../data/heights.json";
 import type { Place } from "@/lib/model";
 
-export const defaults = {
-  mode: "standard",
-  pitch: 0,
-  xray: false,
-  outer: "#687994",
-  inner: "#2385c9",
-  outside: 1,
-  inside: 2,
-  floorWidth: 2,
-  floorColor: "#2385c9",
-};
-export type Options = typeof defaults;
-export function loadMap(demo: boolean): Options {
-  try {
-    const raw = { ...defaults, ...JSON.parse(read(`map:v1:${demo}`)[0]) };
-    const color = (x: unknown) =>
-      typeof x === "string" && /^#[a-f0-9]{6}$/i.test(x);
-    if (
-      !["standard", "real", "hybrid"].includes(raw.mode) ||
-      (demo && raw.mode !== "standard") ||
-      !color(raw.outer) ||
-      !color(raw.inner) ||
-      !color(raw.floorColor) ||
-      typeof raw.xray !== "boolean"
-    )
-      return defaults;
-    for (const k of ["pitch", "outside", "inside", "floorWidth"])
-      if (
-        !Number.isInteger(raw[k]) ||
-        raw[k] < 0 ||
-        raw[k] > (k === "pitch" ? 60 : 5)
-      )
-        return defaults;
-    return { ...defaults, ...raw };
-  } catch {
-    return defaults;
-  }
-}
 export function height(p: Place) {
   if (p.height) return p.height;
   const entry =

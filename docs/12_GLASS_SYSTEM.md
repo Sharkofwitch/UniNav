@@ -35,6 +35,8 @@ Im dritten Durchlauf (`1d96517`) enthielt der schmale Lauf zwei Aussetzer (183,3
 
 Die Automatik startet auf geeigneten Geräten mit Ausgewogen und misst mindestens 1,1 s im sichtbaren Tab. Unter 55 fps wird Einfach gewählt, ab 59,9 fps ist Hoch für große Fenster mit präzisem Zeiger und Filterunterstützung möglich. Bis zwei Kerne, bis 2 GB gemeldeter Speicher oder Datensparsignal führen automatisch zu Einfach. Datensparen ist kein Nachweis eines aktiven Batteriesparmodus. Manuelle Wahl respektiert fehlende Filter, erzwungene Farben, erhöhten Kontrast und reduzierte Transparenz. Bewegungsreduktion schaltet dynamisches Licht und Tastendruckbewegung aus. Die angezeigte Startprobe ist kein laufender Leistungsmonitor.
 
+Auch bei manueller Wahl bleiben Geräte mit höchstens zwei Kernen, höchstens 2 GB gemeldetem Speicher oder aktivem Datensparsignal auf Einfach. Das Labor zeigt die wirksame Stufe an.
+
 Nach `npm run build`:
 
 - `UNINAV_GLASS=loop1 npx playwright test glass` legt 126 Aufnahmen unter `test-results/loop1` ab. Pro Aufnahme vier Schriftflächen. Für die zusätzliche Messung werden die Labels unsichtbar, ihre Position und berechnete Farbe bleiben erhalten. Die Auswertung vergleicht jeden RGB-Pixel darunter mit der Schriftfarbe bei 4 % Tönung und 0 px Unschärfe. Die Schwelle ist auch bei den großen Labels 4,5:1.

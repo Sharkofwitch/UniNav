@@ -1,5 +1,31 @@
 # Prüfprotokoll
 
+## 2026-12-18 · Abnahme und unabhängige Rückmeldungen
+
+Unabhängige Sichtung: 72/100 für sechs App-Ausschnitte. Der angeschnittene nächste Werkzeugname war horizontal erreichbar; die Werkzeugzeilen brechen nun um. Fehlende Voraussetzungen für den Live-Check-in werden erklärt. Die vermuteten willkürlichen Primärfarben stimmen nicht mit den definierten Akzenten `#005dc6` und `#77baff` für Tag und Nacht überein. Abstände und typografische Hierarchie bleiben Gegenstand der Abnahme. Die dritte Produktprüfung bestätigte die CSS-Übereinstimmung von zwei Bildern (100/100); diese engere Fragestellung ersetzt die vorherige Gestaltungsbewertung nicht.
+
+Bewegungs- und Zugänglichkeitsprüfung: 68/100 vor Gegenprobe. Bei reduzierter Bewegung behielten Suche und Dialog im Produktionsbrowser eine durchgehende 3-px-Fokuskontur. Die Statusregion war als `role=status`, `display:block`, `visibility:visible` und 1 px breit vorhanden. Beide vermuteten kritischen Fehler ließen sich nicht reproduzieren. Der Griff ist eine Schaltfläche mit Stufenangabe im Namen. Werteattribute werden für die echten Regler mit Grad- und Pixelangabe verwendet. Eine eigene Statusregion meldet die Aktivierung der Außenortung. Eine Prüfung mit physischem Screenreader steht aus.
+
+Nach Überarbeitung der Redaktion und Kamera 24/24 aktive Fälle für Verwaltung, Campus und Glas, zwei gesonderte Messfälle ausgelassen. Die Auswahl von „Schließen“ beim Audimax traf auch den verborgenen QR-Dialog; der Test verwendet jetzt die sichtbare Schaltfläche. Die Zeichenfläche liegt bei allen sechs [Einstiegen](editor-entry/) im sichtbaren Bereich. Nach Anpassung von Radien und Beschriftungsabständen 14/14 für Campus, Suchsheet und Barrierefreiheit. [Tag](map/390-light.png) · [Nacht](map/390-dark.png).
+
+Gesamtlauf mit dynamischem Kartendialog und zwei unabhängig sendenden Browsern: 128 bestanden, 14 historische bzw. Trace-Fälle ausgelassen. „Alle da“ erst nach beiden Check-ins; nach einzelnem Widerruf verschwand die Bestätigung, die andere Person blieb sichtbar. Live-Median 1674 ms (1674/2192/1419), Außen-Worker 160,6 ms, Demo-Worker 147,6 ms. Danach folgten Kamerarückkehr, Nachtfarben und kompaktere Redaktion.
+
+19/19 Fälle für Dialoge, persönliche Daten, Routen und Live. [18 Dialogaufnahmen](dialogs/) bei 390, 820 und 1440 px, jeweils hell und dunkel, Fokus innerhalb des Dialogs, Escape, keine horizontale Überbreite, mobile axe-Prüfung. Weitere 12/12 Fälle für Redaktion und Einstellungen: Fremdpolygon W mit Kennung O abgewiesen, legitimer Entwurf weiterhin möglich. Export nach Altdatenmigration mit einem gültigen Favoriten, ungültige Datei nach gültiger Vorschau verworfen, Änderung erst nach Speichern dauerhaft.
+
+Playwright Firefox 162 und WebKit 27.2: DE, 390 × 844, reduzierte Bewegung. Produktseite → Karte → Audimax → Demo-Route → erster Schritt mit Folgehinweis und ETA. Ein alter, manuell ausgewählter Firefox 159 lieferte keinen verwendbaren Seiteninhalt. Der zum installierten Testwerkzeug gehörende Firefox bestand. Keine vollständige Testsuite auf diesen Engines.
+
+Lighthouse 13.8.0, mobil simuliert vor der verzögerten Erstellung des Kartendialogs. Drei lokale Läufe: `/` Performance 68/99/99, TBT 3852/9/9,5 ms; `/app` 95/100/100, TBT 271/14/14,5 ms. Die JSON-Kurzberichte zeigen je den dritten Lauf. Der erste Produktlauf enthielt einen nicht zugeordneten 4195-ms-Task. CI auf `e1b1edb` meldete für `/app` 86 und 72 Punkte bei 553 und 2157 ms TBT. Beide Compose-Läufe bestanden. Die Grenzwerte bleiben unverändert.
+
+Gesamtlauf vor Dialogmatrix und letzter Layoutanpassung: 120 bestanden, 14 ausgelassen. Vier Routen ab A in 297,4 ms und zwei Demorouten in 348,4 ms ab erster Worker-Konstruktion; Live-Median 1700 ms aus 1700/2486/1359 ms. 141335 Bytes gzip. [Karte in Bewegung](perf/map-pan.json): 59,80 fps rAF, Maximum 33,33 ms bei 298 Bewegungsereignissen. Kein GPU-Beleg.
+
+Erster Gesamtlauf nach dem Umzug: ein mehrdeutiger Selektor traf auch den Quellenhinweis des geschlossenen Kartendialogs. Auf `.poster small` präzisiert. Danach 114 bestanden, 14 historische bzw. Trace-Fälle ausgelassen. 14/14 gesonderte Fälle nach Erweiterung der Gebäuderedaktion und GPS-Tests. Der erste Lauf mit automatischen Messgrenzen ergab 20 grüne und zwei ausgelassene Fälle. [Messwerte und Vorbehalte](../16_FINAL_REPORT_PHASE2.md).
+
+Produktprüfung: erste Bewertung 7,0/10, nach Anpassung von Kontrast, Fokus, Radien und Typografie 7,8/10. Inter ist lokal eingebunden. Die beanstandete helle Footer-Farbe gehört zur dekorativen Linie. Browserprüfung für Textfarbe `rgb(19, 45, 38)` und mindestens 44 px hohe Navigationslinks ergänzt. Die Bewertung bleibt unter 9. Keine zusätzliche Schrift oder Glasfläche für die Produktseite.
+
+Tastatur und Bewegung: Zustandsangabe am Griff, Bild-Auf/Ab, Pfeiltasten für Profile und eigene Statusregionen für Routen und Mitglieder ergänzt. Keine sekündliche Ansage der Alterswerte. Der vermutete fehlende Bewegungsabbruch war bereits in `Sheet.snap` vorhanden. Die vermutete fehlende `sr-only`-Klasse wurde über die berechnete Breite von 1 px im Produktionsbrowser widerlegt.
+
+Performance: automatische Messungen für gzip, Worker und Live-Median ergänzt. Anfangsfehler bei der Offline-Installation werden angezeigt. Geräteschutz hat im Labor auch bei manueller Stufenwahl Vorrang. Browserzeiten und Eingaberaten sind kein Nachweis der physischen Bildausgabe.
+
 ## 2026-12-17 · Live-Standort
 
 `npm run test:e2e -- live --repeat-each=3`: 6/6 in getrennten Chromium-Kontexten. Klick bis entschlüsselter manueller Check-in 1883/1884/1892 ms (Median 1884 ms, localhost). Nur ansehen, Treffpunkt, Offline-Stopp, erneute Löschung, Größenlimit, maximale Gruppengröße und fremde Tokens geprüft. Unit-Gegenproben für Schlüssel, Senderbindung, IV und Manipulation. Kein Mobilfunk- oder Sicherheitsgutachten. [Entwurf](../14_DSFA_ENTWURF.md).
