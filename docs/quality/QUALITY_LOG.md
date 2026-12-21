@@ -1,5 +1,11 @@
 # Prüfprotokoll
 
+## 2026-12-21 · Aktualisierung der Wegführung
+
+`659f039`: Die [Browserprüfung](../../tests/e2e/avoid.spec.ts) veröffentlicht zuerst eine Textkorrektur, trennt anschließend die Verbindung und sperrt den Weg von der Haltestelle in der Simulation. Nach Wiederverbindung endet die Führung. Das Zurücksetzen stellt die Aufzugroute mit demselben stufenlosen Profil wieder her. Der Vergleich nutzt die publizierte Revision, keine privaten Entwürfe. Der Versionsabruf verwendet HEAD und umgeht den Offline-Cache. Eine ältere zwischengespeicherte GET-Antwort darf den neueren Versionshinweis nicht bestätigen.
+
+135 Chromium-Fälle bestanden, 14 gesonderte Fälle ausgelassen. 113 Unit-Tests, Lint, strikte Typprüfung und beide Graphen grün. Frischer Node-24-Klon mit Installation, Datenbanksetup und Produktionsbuild. Worker: 115,9 ms außen, 104,2 ms Simulation. Drei lokale Live-Zeiten: 1686, 1610 und 1350 ms. Die GitHub-Prüfungen des früheren Stands `e5d2153` einschließlich Lighthouse und Compose waren erfolgreich.
+
 ## 2026-12-18 · Redaktion, Rückmeldungen und Aktualität
 
 `f6ba6e3`: 134 Chromium-Tests bestanden, 14 historische bzw. Trace-Fälle ausgelassen. 113 Unit-Tests, Lint, strikte Typprüfung, beide Graphen und Paketprüfung erfolgreich. Frischer Node-24-Klon: `npm ci`, Einrichtung einschließlich Migration 005, Produktionsbuild. [Vier Außenrouten](perf/worker-upb.json) in 111,4 ms, [zwei Demorouten](perf/worker-demo.json) in 97,7 ms. [Live](perf/live-timing.json): Median 1555 ms auf localhost. [Kartenmessung](perf/map-pan.json): 300 Bewegungsereignisse, 60,00 fps rAF im emulierten SVG-Modus.

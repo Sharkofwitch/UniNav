@@ -1,11 +1,11 @@
-# Prüfnachweise · Stand 18.12.2026
+# Prüfnachweise · Stand 21.12.2026
 
 ## Erweiterung
 
 |Szenario|Prüfung|Grenze|
 |---|---|---|
 |S9|`sheet.spec.ts`, `glass.spec.ts`, [Geräteprotokoll](perf/glass-balanced-750x402.json)|Mittelklassegerät und Integration offen|
-|S10/S11|`avoid.spec.ts`, `profiles.spec.ts`, `route.spec.ts`, `unit/avoid.test.ts`|Kosten und Reihenfolge je Teilstrecke; Sperren nach Aktualisierung|
+|S10/S11|`avoid.spec.ts`, `profiles.spec.ts`, `route.spec.ts`, `unit/avoid.test.ts`|Kosten und Reihenfolge je Teilstrecke; veröffentlichte Sperren nach Versionsprüfung, offline letzter Stand|
 |S12/S13|`live.spec.ts`, `unit/live.test.ts`, [DSFA](../14_DSFA_ENTWURF.md)|Einzelprozess, keine Rechtsfreigabe|
 |S14|`layers.spec.ts`, [Herkunft](../adr/008-orthophoto.md)|Keine Geländevermessung|
 |S15|`personal.spec.ts`: Migration, Export, Ablehnung, Vorschau, Bestätigung und Persistenz. `unit/personal.test.ts`, [Dialoge](dialogs/)|Einmalige Regeln bleiben an die laufende Route gebunden.|

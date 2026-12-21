@@ -1,4 +1,4 @@
-# UniNav · Abnahmebericht Phase 2 · 18.12.2026
+# UniNav · Abnahmebericht Phase 2 · 21.12.2026
 
 **Status: Erprobung. Die Produktionsfreigabe bleibt offen.** [Start und Betrieb](../README.md) · [Prüfvertrag](11_REQUIREMENTS_PHASE2.md) · [Nachweise](quality/TRACE.md) · [Prüfprotokoll](quality/QUALITY_LOG.md).
 
@@ -13,15 +13,19 @@
 - **19:** Editor im Demo-Gebäude O kann eigene Pläne ausrichten, Räume und Türen zeichnen und interne Verbindungen ergänzen. Nur die Administration veröffentlicht oder stellt frühere Revisionen wieder her. Die schreibgeschützte Vorschau enthält keine Redaktionsfunktionen.
 - **Redaktion und Datenschutz:** Die Administration kann Wegpunkte verschieben, Abschnitte ändern, Hotspots pflegen, fehlende Angaben filtern und Feldänderungen vergleichen. Beim Verschieben ersetzt die Luftlinie die Länge direkt angeschlossener Wege auf derselben Ebene. Die beiden Campusdatensätze bleiben fest. Freiwillige Rückmeldungen sind standardmäßig aus. Bei Aktivierung bleiben nur Summen pro Kategorie und Campus. Veraltete Live-Beiträge verlieren nach 30 Sekunden ihre Kartenmarkierung und Ankunftszeit.
 
+### Veröffentlichte Sperren
+
+Im selbst gehosteten Betrieb prüft der sichtbare Routenplaner beim Öffnen, bei Rückkehr in den Tab, nach Wiederverbindung und alle 30 Sekunden die veröffentlichte Version. Die Anfrage enthält nur die Auswahl Außenkarte oder Simulation. Bei Änderungen am Wegenetz stoppt die laufende Wegführung einschließlich ihrer Ortung. Start und Route müssen erneut geprüft werden. Dies gilt vorsorglich auch für Änderungen außerhalb der gewählten Strecke. Reine Textkorrekturen unterbrechen die Führung nicht. Die Karte und die Ortssuche übernehmen den vollständigen neuen Stand beim Neuladen. Offline bleibt der letzte verfügbare Stand mit einem Hinweis aktiv.
+
 ## Messungen
 
 |Prüfung|Lokaler Befund und Aussagegrenze|
 |---|---|
 |Kern|113 Unit-Tests; Modell, Suche und Routing: 97,28 % Anweisungen, 92,69 % Zweige, 99,01 % Zeilen. Lint, strikte Typprüfung und beide Graphen grün. `npm audit --package-lock-only` ohne gemeldeten Fund.|
-|Browser|134 Chromium-Fälle auf `f6ba6e3` bestanden, 14 historische bzw. Trace-Fälle ausgelassen. Initiale Tastaturinteraktion auf `/`: 16 ms im Event-Timing-Test, kein Feld-INP.|
+|Browser|135 Chromium-Fälle auf `659f039` bestanden, 14 historische bzw. Trace-Fälle ausgelassen. Initiale Tastaturinteraktion auf `/`: 16 ms im Event-Timing-Test, kein Feld-INP.|
 |Neuinstallation|Frischer Klon `ee152aa`, Node 24: `npm ci` ohne Auditfund, Datenbanksetup, 110 Unit-Tests, Build, Lint, Typprüfung, beide Graphen und Health. Chromium 160, Firefox 162 und WebKit 27.2: Audimax und erste Anweisung der simulierten Route auf Englisch. [Audimax-Übergang](quality/lk012-after.png) auf `1a1fb6b`.|
-|Erster Worker|[Vier Außenrouten](quality/perf/worker-upb.json) 111,4 ms; [zwei Demorouten](quality/perf/worker-demo.json) 97,7 ms. Je ein frischer Chromium-Kontext, Start vor Worker-Konstruktion bis Empfang inklusive Kopieren. Grenzwert 400 ms.|
-|Live|[Drei Check-ins](quality/perf/live-timing.json): Median 1555 ms zwischen Klick und lesbarer Anzeige auf localhost. Keine Mobilfunkmessung.|
+|Erster Worker|[Vier Außenrouten](quality/perf/worker-upb.json) 115,9 ms; [zwei Demorouten](quality/perf/worker-demo.json) 104,2 ms. Je ein frischer Chromium-Kontext, Start vor Worker-Konstruktion bis Empfang inklusive Kopieren. Grenzwert 400 ms.|
+|Live|[Drei Check-ins](quality/perf/live-timing.json): Median 1610 ms zwischen Klick und lesbarer Anzeige auf localhost. Keine Mobilfunkmessung.|
 |Produktseite|141335 Bytes gzip für initial in Chromium angeforderte Skripte. [Lighthouse](quality/product.json) und [App](quality/lighthouse.json) getrennt; die Ladeansicht misst keine Kartenbereitschaft. Performance lokal 99/99/99 und 100/92/100. Beide separaten CI-Messreihen auf `6a9c37f` bestanden. Frühere Ausreißer und Auswertungsmethode im [Protokoll](quality/QUALITY_LOG.md).|
 |Material|[Gerätelauf](quality/perf/glass-balanced-750x402.json) iPhone 16 Pro, 59,99 fps im Labor. [Produktkarte](quality/perf/map-pan.json) 60,00 fps bei 300 Bewegungsereignissen im emulierten 390-px-Viewport, Chromium, SVG. Keine Mittelklasse- oder GPU-Bestätigung.|
 
