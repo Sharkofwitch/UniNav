@@ -100,6 +100,7 @@ export default function Home({ children }: { children: React.ReactNode }) {
   return <Explorer {...snapshot} />;
 }
 function Explorer({ data, revision, index, preview, feedback }: Snapshot) {
+  const [network, updateNetwork] = useState({data, revision});
   const demo = data.provenance === "demo";
   const [meeting, meet] = useState("");
   const [live, setLive] = useState<"off" | "open" | "hidden" | "picking">(() =>
@@ -485,7 +486,7 @@ function Explorer({ data, revision, index, preview, feedback }: Snapshot) {
         <Live
           home={personal.home}
           defaultDuration={personal.liveDuration}
-          data={data}
+          data={network.data}
           en={en}
           open={live === "open"}
           meeting={meeting}
@@ -669,7 +670,9 @@ function Explorer({ data, revision, index, preview, feedback }: Snapshot) {
           <Directions
             personal={personal}
             saveRules={(avoid) => commit({ ...personal, avoid })}
-            data={data}
+            data={network.data}
+            revision={network.revision}
+            updateNetwork={preview ? undefined : updateNetwork}
             en={en}
             destination={place}
             center={() => {

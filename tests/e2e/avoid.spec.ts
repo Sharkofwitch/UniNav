@@ -3,6 +3,90 @@ import { evidence } from "./evidence";
 import { demo } from "../../scripts/demo";
 import { indexPlaces } from "../../src/lib/search";
 test.use({ locale: "de-DE", reducedMotion: "reduce" });
+test("published closures interrupt guidance, rollback restores the open planner", async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  const campus = "simulation";
+  const post = async (data: object) => {
+    const response = await request.post("/api/admin", {
+      headers: { Origin: baseURL!, "X-UniNav": "1" },
+      data,
+    });
+    expect(response.status()).toBe(200);
+    return response.json();
+  };
+  await post({
+    action: "login",
+    name: "admin",
+    password: process.env.UNINAV_TEST_KEY + "admin",
+  });
+  const before = await post({ action: "read", campus });
+  const data = before.published;
+  data.places[0].en = "Updated label";
+  const refresh = () =>
+    page.evaluate(() => window.dispatchEvent(new Event("online")));
+  const initial = page.waitForResponse(
+    (r) =>
+      r.request().method() === "HEAD" && r.url().endsWith("/api/campus?demo"),
+  );
+  await page.goto("/route?demo&from=bus&to=O2.267&profile=stepfree");
+  expect((await initial).headers()["x-uninav-revision"]).toBe(
+    String(before.history[0].id),
+  );
+  await page.getByRole("button", { name: "Starten" }).click();
+  await expect(page.locator(".guidance")).toBeVisible();
+  let published = await post({
+    action: "publish",
+    campus,
+    version: before.version,
+    data,
+  });
+  try {
+    let checks = 0;
+    const updated = page.waitForResponse(
+      (r) =>
+        r.request().method() === "HEAD" &&
+        r.headers()["x-uninav-revision"] === String(published.history[0].id) &&
+        ++checks === 2,
+    );
+    await refresh();
+    await updated;
+    await expect(page.locator(".guidance")).toBeVisible();
+    await page.context().setOffline(true);
+    await expect(page.getByText(/Sperrungen nicht abrufbar/)).toBeVisible();
+    await expect(page.locator(".guidance")).toBeVisible();
+    data.edges.find(
+      (edge: { id: string }) => edge.id === "stop-fork",
+    ).closedUntil = Date.now() + 600000;
+    published = await post({
+      action: "publish",
+      campus,
+      version: published.version,
+      data,
+    });
+    await page.context().setOffline(false);
+    await refresh();
+    await expect(page.getByText(/Wegführung gestoppt/)).toBeVisible();
+    await expect(page.locator(".guidance")).toHaveCount(0);
+    await expect(page.locator(".route-summary")).toHaveCount(0);
+    await expect(page.getByText(/Zeitweilige Sperrungen/)).toBeVisible();
+  } finally {
+    await post({
+      action: "rollback",
+      campus,
+      version: published.version,
+      revision: before.history[0].id,
+    });
+  }
+  await refresh();
+  await expect(page.locator(".route-summary")).toBeVisible();
+  await expect(page.getByText(/Aufzug bis Etage 2/)).toBeVisible();
+  await expect(page.getByText(/Zeitweilige Sperrungen/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Starten" }).click();
+  await expect(page.locator(".guidance")).not.toContainText("gestoppt");
+});
 test("the open planner recalculates when a published closure expires", async ({
   page,
 }) => {

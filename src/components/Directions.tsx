@@ -19,6 +19,31 @@ function duration(seconds: number) {
   const total = Math.round(seconds);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")} min`;
 }
+// A change to a room description, media or audit timestamps alone does not
+// invalidate the current instructions. Keep the active worker result in place.
+function networkKey(c: Campus) {
+  return JSON.stringify([
+    c.wait,
+    c.nodes.map((n) => [n.id, n.position, n.kind, n.level]),
+    c.edges.map((e) => [
+      e.id,
+      e.from,
+      e.to,
+      e.kind,
+      e.length,
+      e.width,
+      e.stepFree,
+      e.covered,
+      e.oneWay,
+      e.extra,
+      e.closedUntil,
+      e.verified,
+      e.provenance,
+    ]),
+    c.levels.map((l) => [l.id, l.building, l.ordinal]),
+    c.places.map((p) => [p.id, p.node, p.level, p.position]),
+  ]);
+}
 function Arrival({ seconds, en }: { seconds: number; en: boolean }) {
   const [now, tick] = useState(() => Date.now());
   useEffect(() => {
@@ -38,6 +63,8 @@ function Arrival({ seconds, en }: { seconds: number; en: boolean }) {
 
 export function Directions({
   data: campus,
+  revision,
+  updateNetwork,
   personal,
   saveRules,
   en,
@@ -52,6 +79,8 @@ export function Directions({
   level,
 }: {
   data: Campus;
+  revision: number;
+  updateNetwork?: (next: { data: Campus; revision: number }) => void;
   personal: import("@/lib/personal").Personal;
   saveRules: (rules: import("@/lib/avoid").Rule[]) => boolean;
   en: boolean;
@@ -66,9 +95,13 @@ export function Directions({
   level: (f?: string) => void;
 }) {
   const t = (de: string, eng: string) => (en ? eng : de);
+  const [step, advance] = useState(-1);
+  const planning = step < 0;
+  const [guidanceData, keepGuidance] = useState<Campus>();
+  const network = planning ? campus : (guidanceData ?? campus);
   const data = useMemo(
-    () => ({ ...campus, walkingSpeed: personal.speed }),
-    [campus, personal.speed],
+    () => ({ ...network, walkingSpeed: personal.speed }),
+    [network, personal.speed],
   );
   const demo = data.provenance === "demo";
   const lengthText = (meters: number) =>
@@ -83,10 +116,13 @@ export function Directions({
   const [profile, change] = useState<Profile>(
     () => profiles.find((p) => p === params.get("profile")) ?? personal.profile,
   );
-  const wishes =
-    profile === "standard" && (weights.stairs || weights.uncovered)
-      ? weights
-      : undefined;
+  const wishes = useMemo(
+    () =>
+      profile === "standard" && (weights.stairs || weights.uncovered)
+        ? weights
+        : undefined,
+    [profile, weights],
+  );
   const criteria: Record<Profile, [string, string]> = {
     standard: [
       t("Schnellste", "Fastest"),
@@ -133,8 +169,6 @@ export function Directions({
   };
   const [note, notify] = useState("");
   const [local, setPoint] = useState<Point>();
-  const [step, advance] = useState(-1);
-  const planning = step < 0;
   const [checkedAt, checkClosures] = useState(Date.now);
   const expiry = data.edges.reduce(
     (next, edge) =>
@@ -203,6 +237,90 @@ export function Directions({
     conflict?: boolean;
   }>();
   const [variant, choose] = useState(() => Number(params.get("variant") ?? 0));
+  const [revisionNotice, setRevisionNotice] = useState<
+    "updated" | "paused" | "offline"
+  >();
+  const applyRevision = useEffectEvent(
+    (next: { data: Campus; revision: number }) => {
+      if (next.data.id !== campus.id || next.revision <= revision) return;
+      if (!planning && networkKey(campus) === networkKey(next.data)) {
+        setRevisionNotice(undefined);
+        updateNetwork?.({ data: next.data, revision: next.revision });
+        return;
+      }
+      if (!planning) {
+        watch(false);
+        advance(-1);
+        setPoint(undefined);
+      }
+      choose(0);
+      checkClosures(Date.now());
+      setRevisionNotice(planning ? "updated" : "paused");
+      updateNetwork?.({ data: next.data, revision: next.revision });
+    },
+  );
+  useEffect(() => {
+    if (!updateNetwork) return;
+    const url = "/api/campus" + (demo ? "?demo" : "");
+    let active = true,
+      busy = false;
+    async function check() {
+      if (document.hidden || busy) return;
+      if (!navigator.onLine) {
+        setRevisionNotice("offline");
+        return;
+      }
+      busy = true;
+      try {
+        const options = {
+          cache: "no-store",
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          signal: AbortSignal.timeout(8000),
+        } as const;
+        const head = await fetch(url, { ...options, method: "HEAD" });
+        const latest = Number(head.headers.get("X-UniNav-Revision"));
+        if (!active) return;
+        if (!head.ok || !Number.isSafeInteger(latest) || latest < revision)
+          throw Error();
+        if (latest === revision) {
+          setRevisionNotice((value) =>
+            value === "offline" ? undefined : value,
+          );
+          return;
+        }
+        const response = await fetch(url, options);
+        if (!response.ok) throw Error();
+        const next = await response.json();
+        // The service worker may have supplied the previous offline snapshot.
+        if (
+          !Number.isSafeInteger(next.revision) ||
+          next.revision < latest ||
+          next.data?.id !== campus.id
+        )
+          throw Error();
+        if (active) applyRevision(next);
+      } catch {
+        if (active) setRevisionNotice("offline");
+      } finally {
+        busy = false;
+      }
+    }
+    queueMicrotask(() => {
+      if (active) void check();
+    });
+    const timer = window.setInterval(check, 30000);
+    window.addEventListener("online", check);
+    window.addEventListener("offline", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("online", check);
+      window.removeEventListener("offline", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [campus.id, demo, revision, updateNetwork]);
   useEffect(() => {
     if (!request) return;
     let worker: Worker | undefined;
@@ -416,12 +534,34 @@ export function Directions({
     );
   }
   function goToStep(index: number) {
+    if (index === 0) {
+      keepGuidance(campus);
+      setRevisionNotice((value) => (value === "offline" ? value : undefined));
+    }
     if (index > 0 || steps[index].level) watch(false);
     advance(index);
     level(steps[index].level);
     document.querySelector(".sheet .scroll")?.scrollTo(0, 0);
   }
   const active = steps[step];
+  const revisionMessage = revisionNotice && (
+    <p role="status">
+      {revisionNotice === "offline"
+        ? t(
+            "Sperrungen nicht abrufbar. Letzter bekannter Stand gilt.",
+            "Cannot check closures. Using last known data.",
+          )
+        : revisionNotice === "paused"
+          ? t(
+              "Wegführung gestoppt: Das Wegenetz wurde aktualisiert. Start und Route erneut prüfen.",
+              "Guidance stopped: the network changed. Review your start and route.",
+            )
+          : t(
+              "Wegenetz aktualisiert. Route neu geprüft.",
+              "Network updated. Route checked again.",
+            )}
+    </p>
+  );
   if (active) {
     const remaining = steps.slice(step);
     let walked = 0;
@@ -468,6 +608,7 @@ export function Directions({
       );
     return (
       <section aria-label={t("Wegführung", "Guidance")} className="guidance">
+        {revisionMessage}
         <div aria-live="polite" aria-atomic="true">
           <small>
             {floorName} · {step + 1} / {steps.length} · {placeName(end)}
@@ -517,6 +658,7 @@ export function Directions({
   }
   return (
     <section className="block route-panel">
+      {revisionMessage}
       <div className="row">
         <h2>{end ? `${t("Nach", "To")} ${placeName(end)}` : "Route"}</h2>
         <button aria-label={t("Schließen", "Close")} onClick={close}>
