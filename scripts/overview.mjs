@@ -10,8 +10,8 @@ for (const dark of [false, true]) {
         "#183c53",
         "#36393d",
         "#363f40",
-        "#464e50",
-        "#535b60",
+        "#495556",
+        "#849595",
       ]
     : ["#f2f1e9", "#cfe6c5", "#acdbea", "#e1e3e3", "#d4d7dc", "#fff", "#fff"];
   const parts = [
@@ -28,13 +28,15 @@ for (const dark of [false, true]) {
     const line = kind === "road" || kind === "foot";
     const color = colors[[1, 2, 3, 5, 6, 4][i]];
     const attrs = line
-      ? `stroke="${color}" fill="none" stroke-width="${kind === "road" ? 7 : 2}" stroke-linejoin="round"`
+      ? `stroke="${color}" fill="none" stroke-width="${kind === "road" ? 7 : dark ? 2.4 : 2}" stroke-linejoin="round"`
       : `fill="${color}" stroke="${kind === "building" ? (dark ? "#657078" : "#aab5c2") : color}" stroke-width=".55"`;
     parts.push(`<g ${attrs}>`);
-    for (const shape of shapes.filter((s) => s.kind === kind))
-      parts.push(
-        `<path d="M${shape.points.map(xy).join(" ")}${line ? "" : "Z"}"/>`,
-      );
+    const paths = shapes
+      .filter((s) => s.kind === kind)
+      .map((shape) => `M${shape.points.map(xy).join(" ")}`);
+    // Independent open subpaths share one stroke. Keep polygon fills independent.
+    if (line) parts.push(`<path d="${paths.join("")}"/>`);
+    else for (const path of paths) parts.push(`<path d="${path}Z"/>`);
     parts.push("</g>");
   }
   writeFileSync(

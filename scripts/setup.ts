@@ -21,6 +21,8 @@ async function setup() {
       sql.exec(readFileSync("src/db/003.sql", "utf8"));
     if (sql.pragma("user_version", { simple: true }) === 3)
       sql.exec(readFileSync("src/db/004.sql", "utf8"));
+    if (sql.pragma("user_version", { simple: true }) === 4)
+      sql.exec(readFileSync("src/db/005.sql", "utf8"));
     for (const data of [
       validate(JSON.parse(readFileSync("data/upb.json", "utf8"))),
       demo(),

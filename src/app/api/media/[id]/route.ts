@@ -7,10 +7,15 @@ export async function GET(
 ) {
   const { id } = await params;
   const media = sql
-    .prepare("SELECT kind,campus FROM media WHERE id=?")
-    .get(id) as { kind: string; campus: string } | undefined;
+    .prepare("SELECT kind,campus,author FROM media WHERE id=?")
+    .get(id) as { kind: string; campus: string; author: string } | undefined;
+  const user = session((await cookies()).get("uninav")?.value ?? "");
   const admin =
-    session((await cookies()).get("uninav")?.value ?? "")?.role === "admin";
+    user?.role === "admin" ||
+    (user?.role === "editor" &&
+      media?.author === user.login &&
+      media.campus === "simulation" &&
+      media.kind === "plan");
   if (
     !media ||
     (!admin &&

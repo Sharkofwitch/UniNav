@@ -1,30 +1,58 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Viewer } from "@photo-sphere-viewer/core";
 import { MarkersPlugin } from "@photo-sphere-viewer/markers-plugin";
 import { GyroscopePlugin } from "@photo-sphere-viewer/gyroscope-plugin";
 import "@photo-sphere-viewer/core/index.css";
 import "@photo-sphere-viewer/markers-plugin/index.css";
 import type { Campus } from "@/lib/model";
-import { X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
+
+type Views = NonNullable<Campus["panoramas"]>;
+
+function projectViews(views: Views, places: Campus["places"]) {
+  const codes = new Map(places.map((p) => [p.id, p.code]));
+  const xs = views.map((v) => v.position[0]),
+    ys = views.map((v) => v.position[1]);
+  const left = Math.min(...xs),
+    right = Math.max(...xs);
+  const bottom = Math.min(...ys),
+    top = Math.max(...ys);
+  const scale =
+    60 / Math.max(1, (right - left) * 69000, (top - bottom) * 111200);
+  return new Map(
+    views.map((v) => [
+      v.id,
+      {
+        name: codes.get(v.place) ?? v.place,
+        x: 60 + (v.position[0] - (left + right) / 2) * 69000 * scale,
+        y: 60 - (v.position[1] - (top + bottom) / 2) * 111200 * scale,
+      },
+    ]),
+  );
+}
 
 export default function Tour({
   views,
+  places,
   initial,
   en,
   close,
 }: {
-  views: NonNullable<Campus["panoramas"]>;
+  views: Views;
+  places: Campus["places"];
   initial: string;
   en: boolean;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
-    container = useRef<HTMLDivElement>(null);
+    container = useRef<HTMLDivElement>(null),
+    cone = useRef<SVGGElement>(null);
   const [id, change] = useState(initial),
-    [yaw, rotate] = useState(0),
-    [failed, fail] = useState(false);
+    [failed, fail] = useState<string>();
   const active = views.find((v) => v.id === id)!;
+  const points = useMemo(() => projectViews(views, places), [views, places]);
+  const current = points.get(id)!;
   const demo = active.provenance === "demo";
   useEffect(() => {
     const d = dialog.current!;
@@ -44,10 +72,24 @@ export default function Tour({
           keyboard: "always",
           defaultYaw: `${active.heading}deg`,
           plugins: [MarkersPlugin, GyroscopePlugin],
-          navbar: ["zoom", "gyroscope", "fullscreen"],
+          navbar: ["zoomOut", "zoomIn", "gyroscope", "fullscreen"],
+          ...(!en && {
+            lang: {
+              zoomOut: "Verkleinern",
+              zoomIn: "Vergrößern",
+              fullscreen: "Vollbild",
+              gyroscope: "Bewegungssteuerung",
+              loading: "Wird geladen …",
+              loadError: "Das Panorama kann nicht geladen werden.",
+              menu: "Menü",
+              close: "Schließen",
+              webglError: "WebGL ist nicht verfügbar.",
+            },
+          }),
         });
         const markers = viewer.getPlugin<MarkersPlugin>(MarkersPlugin);
         viewer.addEventListener("ready", () => {
+          fail(undefined);
           for (const link of active.links)
             markers.addMarker({
               id: link.to,
@@ -56,33 +98,32 @@ export default function Tour({
             });
         });
         markers.addEventListener("select-marker", (e) => change(e.marker.id));
-        viewer.addEventListener("position-updated", (e) =>
-          rotate(e.position.yaw),
-        );
-        viewer.addEventListener("panorama-error", () => fail(true));
+        viewer.addEventListener("position-updated", (e) => {
+          cone.current?.setAttribute(
+            "transform",
+            `translate(${current.x} ${current.y}) rotate(${(e.position.yaw * 180) / Math.PI})`,
+          );
+        });
+        viewer.addEventListener("panorama-error", () => fail(active.id));
       } catch {
-        queueMicrotask(() => fail(true));
+        queueMicrotask(() => fail(active.id));
       }
     });
     return () => {
       cancelAnimationFrame(frame);
       viewer?.destroy();
     };
-  }, [active]);
-  const xs = views.map((v) => v.position[0]),
-    ys = views.map((v) => v.position[1]);
-  const x = (a: number) =>
-    20 +
-    (80 * (a - Math.min(...xs))) / (Math.max(...xs) - Math.min(...xs) || 1);
-  const y = (a: number) =>
-    100 -
-    (80 * (a - Math.min(...ys))) / (Math.max(...ys) - Math.min(...ys) || 1);
+  }, [active, current, en]);
   return (
     <dialog className="tour" ref={dialog} onCancel={close} aria-label="360°">
       <div ref={container} className="absolute inset-0" />
       <div className="tour-head row glass">
-        <strong>360° · {active.place}</strong>
-        <button aria-label={en ? "Close" : "Schließen"} onClick={close}>
+        <strong>360° · {current.name}</strong>
+        <button
+          className="icon"
+          aria-label={en ? "Close" : "Schließen"}
+          onClick={close}
+        >
           <X />
         </button>
         {demo && (
@@ -97,7 +138,7 @@ export default function Tour({
             </a>
           </small>
         )}
-        {failed && (
+        {failed === id && (
           <p role="alert">
             {en ? "Panorama unavailable" : "Rundumblick nicht verfügbar"}
           </p>
@@ -106,34 +147,67 @@ export default function Tour({
       <div className="mini glass">
         <svg
           viewBox="0 0 120 120"
-          width="120"
+          width="92"
           role="img"
           aria-label={
             en ? "Position and direction" : "Position und Blickrichtung"
           }
         >
-          {views.map((v) => (
-            <circle
-              key={v.id}
-              cx={x(v.position[0])}
-              cy={y(v.position[1])}
-              r="5"
-              fill="var(--muted)"
-            />
+          {active.links.map((link) => {
+            const target = points.get(link.to)!;
+            return (
+              <line
+                key={link.to}
+                x1={current.x}
+                y1={current.y}
+                x2={target.x}
+                y2={target.y}
+                stroke="var(--muted)"
+                strokeDasharray="3 4"
+              />
+            );
+          })}
+          {[...points].map(([key, v]) => (
+            <circle key={key} cx={v.x} cy={v.y} r="5" fill="var(--muted)">
+              <title>{v.name}</title>
+            </circle>
           ))}
           <g
-            transform={`translate(${x(active.position[0])} ${y(active.position[1])}) rotate(${(yaw * 180) / Math.PI})`}
+            ref={cone}
+            transform={`translate(${current.x} ${current.y}) rotate(${active.heading})`}
             fill="var(--accent)"
           >
             <path d="M0 0 L-14 -26 L14 -26Z" opacity=".5" />
             <circle r="7" />
           </g>
         </svg>
-        {active.links.map((l) => (
-          <button key={l.to} onClick={() => change(l.to)}>
-            → {views.find((v) => v.id === l.to)?.place}
-          </button>
-        ))}
+        <div>
+          <strong>{current.name}</strong>
+          {active.links.map((l) => {
+            const target = views.find((v) => v.id === l.to)!;
+            return (
+              <button key={l.to} onClick={() => change(l.to)}>
+                {/* Use the published preview directly, including in the offline demo. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  alt=""
+                  width="56"
+                  height="36"
+                  src={
+                    target.media === "demo"
+                      ? "/demo.webp"
+                      : `/api/media/${target.media}?preview`
+                  }
+                  onError={(e) => {
+                    e.currentTarget.hidden = true;
+                  }}
+                />
+                <ArrowUpRight size={18} />
+                {points.get(l.to)!.name}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </dialog>
   );

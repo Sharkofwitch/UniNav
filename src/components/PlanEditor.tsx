@@ -6,6 +6,7 @@ import {
   type Vertex,
   distance,
   simple,
+  withinFootprint,
 } from "@/lib/model";
 import { upload } from "@/lib/admin-client";
 type Tool =
@@ -18,12 +19,16 @@ type Tool =
   | "Gebäude"
   | "POI";
 type Props = {
+  scope?: string;
   data: Campus;
   update: (d: Campus) => void;
   report: (s: string) => void;
 };
-export function PlanEditor({ data, update, report }: Props) {
-  const [floor, level] = useState(data.levels[0]?.id ?? "");
+export function PlanEditor({ data, update, report, scope }: Props) {
+  const floors = data.levels.filter(
+    (l) => scope === undefined || l.building === scope,
+  );
+  const [floor, level] = useState(floors[0]?.id ?? "");
   const [tool, choose] = useState<Tool>("Raum");
   const [points, draw] = useState<Point[]>([]);
   const [code, name] = useState("");
@@ -33,6 +38,7 @@ export function PlanEditor({ data, update, report }: Props) {
   const [kind, nodeType] = useState<Vertex["kind"]>("hall");
   const [opacity, fade] = useState(0.55);
   const [first, connect] = useState("");
+  const [moving, move] = useState("");
   const [image, show] = useState("");
   const [building, focus] = useState(
     data.places.find((p) => p.kind === "building")?.id ?? "",
@@ -62,13 +68,40 @@ export function PlanEditor({ data, update, report }: Props) {
   const nodes = data.nodes.filter(
     (n) =>
       n.level === (floor || undefined) ||
-      (n.kind === "entrance" && l?.ordinal === 0),
+      (scope === undefined && n.kind === "entrance" && l?.ordinal === 0),
   );
   const lookup = new Map(nodes.map((n) => [n.id, project(n.position)]));
+  const vertex = nodes.find((n) => n.id === moving);
+  const linked = vertex && data.places.filter((p) => p.node === vertex.id);
+  function relocate(position: Point) {
+    if (scope !== undefined || !vertex) return;
+    const edges = data.edges.map((edge) => {
+      if (edge.from !== vertex.id && edge.to !== vertex.id) return edge;
+      const other = data.nodes.find(
+        (n) => n.id === (edge.from === vertex.id ? edge.to : edge.from),
+      );
+      const length =
+        other && other.level === vertex.level
+          ? Math.max(0.1, distance(position, other.position))
+          : edge.length;
+      return { ...edge, length, verified: false };
+    });
+    update({
+      ...data,
+      edges,
+      nodes: data.nodes.map((n) =>
+        n === vertex ? { ...n, position, verified: false } : n,
+      ),
+    });
+    move("");
+  }
   function click(pos: Point) {
     const p = inverse(pos),
       id = crypto.randomUUID();
     const nearby = nodes.find((n) => distance(p, n.position) < 9 / scale);
+    if (vertex) return relocate(p);
+    if (scope && (!b?.ring || !withinFootprint(b.ring, p)))
+      return report("Punkt innerhalb des zugewiesenen Gebäudes wählen.");
     if (tool === "POI") {
       if (!code.trim()) return report("Name des Orts eingeben.");
       update({
@@ -103,7 +136,11 @@ export function PlanEditor({ data, update, report }: Props) {
         connect(nearby.id);
         return;
       }
-      const from = data.nodes.find((n) => n.id === first)!;
+      const from = data.nodes.find((n) => n.id === first);
+      if (!from) {
+        connect("");
+        return report("Startknoten fehlt. Bitte erneut wählen.");
+      }
       if (first === nearby.id)
         return report("Zwei verschiedene Knoten wählen.");
       const vertical =
@@ -183,6 +220,13 @@ export function PlanEditor({ data, update, report }: Props) {
       if (!l || !b) return report("Etage auswählen.");
       if (!image || points.length !== 3 || !simple([...points, points[0]]))
         return report("Bild und drei nicht kollineare Punkte erforderlich.");
+      const [a, u, v] = points;
+      if (
+        scope &&
+        (!b.ring ||
+          !withinFootprint(b.ring, [u[0] + v[0] - a[0], u[1] + v[1] - a[1]]))
+      )
+        return report("Die vierte Planecke liegt außerhalb des Gebäudes.");
       const controls: [Point, Point][] = points.map((p, i) => [
         [i === 1 ? 1 : 0, i === 2 ? 1 : 0],
         p,
@@ -261,95 +305,98 @@ export function PlanEditor({ data, update, report }: Props) {
         value={floor}
         onChange={(e) => {
           level(e.target.value);
+          move("");
           draw([]);
           select("");
           show("");
           if (tool === "Gebäude") choose("Raum");
         }}
       >
-        <option value="">Außenbereich</option>
-        {data.levels.map((l) => (
+        {scope === undefined && <option value="">Außenbereich</option>}
+        {floors.map((l) => (
           <option key={l.id} value={l.id}>
             {data.places.find((p) => p.id === l.building)?.code} · {l.name}
           </option>
         ))}
       </select>
-      <details>
-        <summary>Etagen verwalten</summary>
-        <div className="block">
-          <select
-            aria-label="Gebäude"
-            value={building}
-            onChange={(e) => focus(e.target.value)}
-          >
-            {data.places
-              .filter((p) => p.kind === "building")
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.code}
-                </option>
-              ))}
-          </select>
-          <label>
-            Ebenennummer
-            <input
-              type="number"
-              step={1}
-              value={ordinal}
-              onChange={(e) => number(+e.target.value)}
-            />
-          </label>
-          <button
-            disabled={!building || !Number.isInteger(ordinal)}
-            onClick={() => {
-              if (
-                data.levels.some(
-                  (x) => x.building === building && x.ordinal === ordinal,
-                )
-              )
-                return report("Etage existiert bereits.");
-              const id = crypto.randomUUID();
-              update({
-                ...data,
-                levels: [
-                  ...data.levels,
-                  {
-                    ...meta,
-                    id,
-                    building,
-                    ordinal,
-                    name: ordinal ? String(ordinal) : "EG",
-                  },
-                ],
-              });
-              level(id);
-              choose("Raum");
-              draw([]);
-            }}
-          >
-            Etage anlegen
-          </button>
-          {l && (
+      {scope === undefined && (
+        <details>
+          <summary>Etagen verwalten</summary>
+          <div className="block">
+            <select
+              aria-label="Gebäude"
+              value={building}
+              onChange={(e) => focus(e.target.value)}
+            >
+              {data.places
+                .filter((p) => p.kind === "building")
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code}
+                  </option>
+                ))}
+            </select>
+            <label>
+              Ebenennummer
+              <input
+                type="number"
+                step={1}
+                value={ordinal}
+                onChange={(e) => number(+e.target.value)}
+              />
+            </label>
             <button
+              disabled={!building || !Number.isInteger(ordinal)}
               onClick={() => {
                 if (
-                  confirm(
-                    "Ausgewählte Etage entfernen? Verbleibende Verweise blockieren die Freigabe.",
+                  data.levels.some(
+                    (x) => x.building === building && x.ordinal === ordinal,
                   )
-                ) {
-                  update({
-                    ...data,
-                    levels: data.levels.filter((x) => x !== l),
-                  });
-                  level("");
-                }
+                )
+                  return report("Etage existiert bereits.");
+                const id = crypto.randomUUID();
+                update({
+                  ...data,
+                  levels: [
+                    ...data.levels,
+                    {
+                      ...meta,
+                      id,
+                      building,
+                      ordinal,
+                      name: ordinal ? String(ordinal) : "EG",
+                    },
+                  ],
+                });
+                level(id);
+                choose("Raum");
+                draw([]);
               }}
             >
-              Etage entfernen
+              Etage anlegen
             </button>
-          )}
-        </div>
-      </details>
+            {l && (
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Ausgewählte Etage entfernen? Verbleibende Verweise blockieren die Freigabe.",
+                    )
+                  ) {
+                    update({
+                      ...data,
+                      levels: data.levels.filter((x) => x !== l),
+                    });
+                    level("");
+                  }
+                }}
+              >
+                Etage entfernen
+              </button>
+            )}
+          </div>
+        </details>
+      )}
       <div className="chipbar">
         {(
           [
@@ -362,20 +409,23 @@ export function PlanEditor({ data, update, report }: Props) {
             "Gebäude",
             "POI",
           ] as const
-        ).map((x) => (
-          <button
-            key={x}
-            aria-pressed={x === tool}
-            onClick={() => {
-              choose(x);
-              draw([]);
-              connect("");
-              if (x === "Gebäude") level("");
-            }}
-          >
-            {x}
-          </button>
-        ))}
+        )
+          .filter((x) => scope === undefined || !["Gebäude", "POI"].includes(x))
+          .map((x) => (
+            <button
+              key={x}
+              aria-pressed={x === tool}
+              onClick={() => {
+                choose(x);
+                move("");
+                draw([]);
+                connect("");
+                if (x === "Gebäude") level("");
+              }}
+            >
+              {x}
+            </button>
+          ))}
       </div>
       {["Raum", "Gebäude", "POI"].includes(tool) && (
         <input
@@ -416,7 +466,13 @@ export function PlanEditor({ data, update, report }: Props) {
           value={kind}
           onChange={(e) => nodeType(e.target.value as Vertex["kind"])}
         >
-          {["hall", "stairs", "lift", "ramp", "entrance", "path"].map((k) => (
+          {[
+            "hall",
+            "stairs",
+            "lift",
+            "ramp",
+            ...(scope === undefined ? ["entrance", "path"] : []),
+          ].map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
@@ -432,7 +488,7 @@ export function PlanEditor({ data, update, report }: Props) {
                 const f = e.target.files?.[0];
                 if (f)
                   try {
-                    show(await upload(data.id, "plan", f));
+                    show(await upload(data.id, "plan", f, scope));
                     draw([]);
                   } catch (e) {
                     report(String(e));
@@ -553,7 +609,7 @@ export function PlanEditor({ data, update, report }: Props) {
             key={n.id}
             cx={project(n.position)[0]}
             cy={project(n.position)[1]}
-            r={first === n.id ? 10 : 6}
+            r={first === n.id || vertex === n ? 10 : 6}
             fill={n.kind === "door" ? "var(--danger)" : "var(--ink)"}
           >
             <title>
@@ -577,6 +633,104 @@ export function PlanEditor({ data, update, report }: Props) {
           />
         ))}
       </svg>
+      {scope === undefined && (
+        <details
+          onToggle={(e) => {
+            if (!e.currentTarget.open) move("");
+          }}
+        >
+          <summary>Wegpunkt bearbeiten</summary>
+          <label>
+            Wegpunkt auf dieser Ebene
+            <select
+              value={vertex?.id ?? ""}
+              onChange={(e) => {
+                move(e.target.value);
+                connect("");
+                draw([]);
+              }}
+            >
+              <option value="">Auswählen</option>
+              {nodes.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.id} · {n.kind}
+                </option>
+              ))}
+            </select>
+          </label>
+          {vertex && (
+            <>
+              <p>
+                Auf die Karte tippen oder Koordinaten eingeben. Auf derselben
+                Ebene ersetzt die Luftlinie die bisherigen Abschnittslängen.
+                Prüfvermerke der betroffenen Wege entfallen.
+              </p>
+              <form
+                key={vertex.id}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  relocate([Number(form.get("lon")), Number(form.get("lat"))]);
+                }}
+              >
+                <label>
+                  Längengrad
+                  <input
+                    required
+                    name="lon"
+                    type="number"
+                    step="any"
+                    min="-180"
+                    max="180"
+                    defaultValue={vertex.position[0]}
+                  />
+                </label>
+                <label>
+                  Breitengrad
+                  <input
+                    required
+                    name="lat"
+                    type="number"
+                    step="any"
+                    min="-90"
+                    max="90"
+                    defaultValue={vertex.position[1]}
+                  />
+                </label>
+                <button type="submit">Wegpunkt verschieben</button>
+              </form>
+              {!!linked?.length && (
+                <p>
+                  Vor dem Entfernen die Zuordnung lösen:{" "}
+                  {linked.map((p) => p.code).join(", ")}
+                </p>
+              )}
+              <button
+                disabled={!!linked?.length}
+                onClick={() => {
+                  if (
+                    !confirm(
+                      `${vertex.id} und alle angeschlossenen Abschnitte entfernen?`,
+                    )
+                  )
+                    return;
+                  update({
+                    ...data,
+                    nodes: data.nodes.filter((n) => n !== vertex),
+                    edges: data.edges.filter(
+                      (e) => e.from !== vertex.id && e.to !== vertex.id,
+                    ),
+                  });
+                  move("");
+                }}
+              >
+                Wegpunkt entfernen
+              </button>
+              <button onClick={() => move("")}>Abbrechen</button>
+            </>
+          )}
+        </details>
+      )}
       {["Raum", "Passpunkte", "Gebäude"].includes(tool) && (
         <div className="row">
           <button

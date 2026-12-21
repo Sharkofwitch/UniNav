@@ -18,3 +18,22 @@ test("CSV reports unknown id without partial writes", () => {
   );
   expect(c).toEqual(demo());
 });
+test("partial CSV keeps capacity and duplicate GeoJSON IDs reject the entire batch", () => {
+  const c = demo();
+  const room = c.places.find((p) => p.kind === "room")!;
+  room.capacity = 32;
+  const csv = `id,code,name,en\n${room.id},${room.code},Labor,Lab`;
+  expect(
+    preview(c, "csv", csv).data.places.find((p) => p.id === room.id),
+  ).toMatchObject({ name: "Labor", capacity: 32 });
+  const collection = JSON.parse(serialize(c, "geojson"));
+  const item = collection.features[0];
+  collection.features = [item, item];
+  expect(() => preview(c, "geojson", JSON.stringify(collection))).toThrow(
+    /Feature 2.*doppelt/,
+  );
+  expect(() => preview(c, "csv", csv.replace("name,en", "name,name"))).toThrow(
+    /Spalten/,
+  );
+  expect(() => preview(c, "txt", serialize(c, "json"))).toThrow(/CSV/);
+});

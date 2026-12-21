@@ -1,8 +1,24 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { Box, LocateFixed, Minus, Plus, Compass } from "lucide-react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
+import { LocateFixed, Minus, Plus, MapPinned } from "lucide-react";
 import type { Campus, Place, Point } from "@/lib/model";
+export type OverviewFrame = {
+  pan: Point;
+  zoom: number;
+  center: Point;
+  mapZoom: number;
+  backgroundPosition: string;
+  backgroundSize: string;
+};
 export function Overview({
+  previous,
+  snapshotRef,
   data,
   dark,
   en,
@@ -10,6 +26,8 @@ export function Overview({
   open,
   report,
 }: {
+  previous?: OverviewFrame;
+  snapshotRef: RefObject<OverviewFrame | undefined>;
   data: Campus;
   dark: boolean;
   en: boolean;
@@ -22,11 +40,40 @@ export function Overview({
   const [panel, setPanel] = useState<DOMRect>();
   const [w, h] = bounds;
   const mobile = w <= 700;
-  const [pan, move] = useState<Point>([0, 0]);
-  const [zoom, set] = useState(0);
+  const [pan, move] = useState<Point>(previous?.pan ?? [0, 0]);
+  const [zoom, set] = useState(previous?.zoom ?? 0);
   const scale = 1.18 * 2 ** zoom;
   const x = w / 2 + (mobile ? 0 : 175) + pan[0],
     y = h * (mobile ? 0.29 : 0.5) + pan[1];
+  // Match SVG metres to the 512-pixel Mercator world at zoom zero.
+  const mapZoom = Math.log2((scale * 69000 * 360) / 512);
+  const backgroundPosition = `${x - 1000 * scale}px ${y - 700 * scale}px`;
+  const backgroundSize = `${2000 * scale}px ${1400 * scale}px`;
+  useLayoutEffect(() => {
+    snapshotRef.current = {
+      pan,
+      zoom,
+      mapZoom,
+      backgroundPosition,
+      backgroundSize,
+      center: [
+        8.771 + (w / 2 - x) / scale / 69000,
+        51.708 + (y - h / 2) / scale / 111200,
+      ],
+    };
+  }, [
+    snapshotRef,
+    pan,
+    zoom,
+    mapZoom,
+    w,
+    h,
+    x,
+    y,
+    scale,
+    backgroundPosition,
+    backgroundSize,
+  ]);
   const drag = useRef<Point | undefined>(undefined);
   const moved = useRef(false);
   useEffect(() => {
@@ -49,6 +96,7 @@ export function Overview({
       size = Math.max(22, p.code.length * 4.5 + 10);
     if (
       p.code.length > 18 ||
+      (dark && p.category === "parking" && zoom <= 0) ||
       left < size ||
       left > w - size ||
       top < 26 ||
@@ -64,7 +112,8 @@ export function Overview({
     if (
       labels.some(
         (l) =>
-          Math.abs(l.top - top) < 44 && Math.abs(l.left - left) < l.size + size,
+          Math.abs(l.top - top) < (dark ? 52 : 44) &&
+          Math.abs(l.left - left) < l.size + size + (dark ? 8 : 0),
       )
     )
       continue;
@@ -83,8 +132,8 @@ export function Overview({
         ref={root}
         style={{
           backgroundImage: `url(/overview-${dark ? "dark" : "light"}.svg)`,
-          backgroundPosition: `${x - 1000 * scale}px ${y - 700 * scale}px`,
-          backgroundSize: `${2000 * scale}px ${1400 * scale}px`,
+          backgroundPosition,
+          backgroundSize,
         }}
         onPointerDown={(e) => {
           moved.current = false;
@@ -164,7 +213,13 @@ export function Overview({
           <button
             key={p.id}
             className="maplabel"
-            style={{ left, top }}
+            style={
+              {
+                left,
+                top,
+                "--label-inset": p.code.length > 5 ? "-5px" : "4px",
+              } as React.CSSProperties
+            }
             onClick={() => select(p)}
           >
             {p.code}
@@ -172,15 +227,17 @@ export function Overview({
         ))}
       </div>
       <div className="tools glass">
-        <button
-          aria-label={en ? "Center campus" : "Campus zentrieren"}
-          onClick={() => {
-            move([0, 0]);
-            set(0);
-          }}
-        >
-          <Compass />
-        </button>
+        {(zoom !== 0 || pan[0] !== 0 || pan[1] !== 0) && (
+          <button
+            aria-label={en ? "Center campus" : "Campus zentrieren"}
+            onClick={() => {
+              move([0, 0]);
+              set(0);
+            }}
+          >
+            <MapPinned />
+          </button>
+        )}
         <button
           onClick={() =>
             open(
@@ -188,11 +245,10 @@ export function Overview({
                 8.771 - pan[0] / scale / 69000,
                 51.708 + pan[1] / scale / 111200,
               ],
-              16.8 + zoom,
+              mapZoom,
             )
           }
         >
-          <Box size={16} />
           3D
         </button>
         <button

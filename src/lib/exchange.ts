@@ -40,6 +40,14 @@ export function preview(c: Campus, format: string, source: string) {
       throw Error(
         parsed.errors.map((e) => `${e.row}: ${e.message}`).join("; "),
       );
+    const fields = parsed.meta.fields ?? [];
+    if (
+      Object.keys(parsed.meta.renamedHeaders ?? {}).length ||
+      !["id", "code", "name", "en"].every((k) => fields.includes(k))
+    )
+      throw Error(
+        "CSV: eindeutige Spalten id, code, name und en erforderlich.",
+      );
     const seen = new Set();
     for (const [i, row] of parsed.data.entries()) {
       const room = next.places.find(
@@ -52,22 +60,37 @@ export function preview(c: Campus, format: string, source: string) {
         name: row.name,
         en: row.en,
         code: row.code,
-        capacity: row.capacity ? Number(row.capacity) : undefined,
+        ...(fields.includes("capacity")
+          ? { capacity: row.capacity ? Number(row.capacity) : undefined }
+          : {}),
       });
     }
   } else if (format === "geojson") {
     const json = JSON.parse(source);
     if (json.type !== "FeatureCollection" || !Array.isArray(json.features))
       throw Error("FeatureCollection erwartet");
-    for (const f of json.features) {
-      const p = next.places.find((p) => p.id === f.properties?.id);
-      if (!p) throw Error(`Unbekannte ID: ${f.properties?.id}`);
-      if (f.geometry.type === "Polygon" && f.geometry.coordinates.length === 1)
+    const places = new Map(next.places.map((p) => [p.id, p]));
+    const seen = new Set<string>();
+    for (const [i, f] of json.features.entries()) {
+      const id = f?.properties?.id;
+      const p = places.get(id);
+      if (f?.type !== "Feature" || !p || seen.has(id))
+        throw Error(`Feature ${i + 1}: ID unbekannt oder doppelt (${id})`);
+      seen.add(id);
+      if (
+        f.geometry?.type === "Polygon" &&
+        f.geometry.coordinates?.length === 1
+      )
         p.ring = f.geometry.coordinates[0];
-      else if (f.geometry.type === "Point") p.position = f.geometry.coordinates;
-      else throw Error("Point oder einfacher Polygonring erwartet");
+      else if (f.geometry?.type === "Point")
+        p.position = f.geometry.coordinates;
+      else
+        throw Error(
+          `Feature ${i + 1}: Point oder einfacher Polygonring erwartet`,
+        );
     }
-  } else next = JSON.parse(source);
+  } else if (format === "json") next = JSON.parse(source);
+  else throw Error("JSON, GeoJSON oder CSV erwartet");
   const data = schema.parse(next);
   if (data.id !== c.id || data.provenance !== c.provenance)
     throw Error("Falscher Campus oder Demo-Modus");

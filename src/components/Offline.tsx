@@ -14,7 +14,20 @@ export function Offline({ en }: { en: boolean }) {
     };
     navigator.serviceWorker
       .register("/sw.js")
-      .then(() => navigator.serviceWorker.ready)
+      .then((registration) => {
+        const worker = registration.installing;
+        if (worker && !registration.active) {
+          const check = () => {
+            if (active && worker.state === "redundant" && !registration.active)
+              set("failed");
+            if (worker.state === "redundant" || worker.state === "activated")
+              worker.removeEventListener("statechange", check);
+          };
+          worker.addEventListener("statechange", check);
+          check();
+        }
+        return navigator.serviceWorker.ready;
+      })
       .then(() => {
         if (!active) return;
         update();
